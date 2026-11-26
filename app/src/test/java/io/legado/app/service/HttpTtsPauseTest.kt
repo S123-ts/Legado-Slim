@@ -100,8 +100,10 @@ class HttpTtsPauseTest {
         assertTrue(dataSource.contains("getSpeakStream(httpTts, speakText, sessionId)"))
         assertTrue(dataSource.contains("isSessionActive(sessionId)"))
         assertTrue(speakStream.contains("ensureSessionActive(sessionId)"))
-        assertTrue(createSpeakFile.contains("runInterruptible"))
-        assertTrue(createSpeakFile.contains("file.delete()"))
+        // 下载中断与临时文件清理已封装为 downloadCancellable + HttpTtsFileCache 原子写入
+        assertTrue(createSpeakFile.contains("downloadCancellable(download = {"))
+        assertTrue(createSpeakFile.contains("cancel = input::close"))
+        assertTrue(createSpeakFile.contains("HttpTtsFileCache.write("))
         assertTrue(queueWait.contains("if (pause)"))
         assertTrue(queueWait.contains("delay(1_000L)"))
         assertTrue(ttsPlayStop.contains("speakJob?.cancel()"))

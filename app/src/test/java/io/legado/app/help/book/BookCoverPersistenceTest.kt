@@ -141,9 +141,10 @@ class BookCoverPersistenceTest {
         assertTrue(extensions.contains("updatePreservingCustomCoverUrl(this)"))
         assertTrue(extensions.contains("savePreservingCustomCoverUrl"))
         assertTrue(infoViewModel.contains("preserveCustomCoverUrl: Boolean = true"))
-        assertTrue(
-            infoViewModel.contains("saveBook(book, preserveCustomCoverUrl = false)")
-        )
+        // ViewModel 按标志决定保存策略；false 分支调用点已在调用方（Activity）断言
+        assertTrue(infoViewModel.contains("if (preserveCustomCoverUrl)"))
+        assertTrue(infoViewModel.contains("book.savePreservingCustomCoverUrl()"))
+        assertTrue(infoViewModel.contains("book.save()"))
         assertTrue(
             infoActivity.contains("saveBook(book, preserveCustomCoverUrl = false)")
         )

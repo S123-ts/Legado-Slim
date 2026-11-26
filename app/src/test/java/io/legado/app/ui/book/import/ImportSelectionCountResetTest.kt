@@ -9,19 +9,15 @@ class ImportSelectionCountResetTest {
 
     @Test
     fun `successful imports reset selection through adapter callback`() {
+        // 远程书导入（ui/book/import/remote）已随 WebDav 一起删除，仅保留本地导入契约
         val localAction = mainAction(
             projectFile("src/main/java/io/legado/app/ui/book/import/local/ImportBookActivity.kt"),
             "\n    private fun alertDirectoryGroup",
         )
-        val remoteAction = mainAction(
-            projectFile("src/main/java/io/legado/app/ui/book/import/remote/RemoteBookActivity.kt")
-        )
 
-        listOf(localAction, remoteAction).forEach { action ->
-            assertTrue(action.contains("adapter.selectAll(false)"))
-            assertFalse(action.contains("adapter.selected.clear()"))
-            assertFalse(action.contains("adapter.notifyDataSetChanged()"))
-        }
+        assertTrue(localAction.contains("adapter.selectAll(false)"))
+        assertFalse(localAction.contains("adapter.selected.clear()"))
+        assertFalse(localAction.contains("adapter.notifyDataSetChanged()"))
     }
 
     private fun mainAction(file: File, endMarker: String = "\n    private fun"): String {
