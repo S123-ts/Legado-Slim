@@ -1,6 +1,7 @@
 package io.legado.app.service
 
 import android.app.PendingIntent
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import io.legado.app.R
@@ -14,14 +15,17 @@ import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
+import io.legado.app.ui.book.read.page.entities.TextChapter
 import io.legado.app.utils.GSON
 import io.legado.app.utils.LogUtils
 import io.legado.app.utils.buildMainHandler
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.servicePendingIntent
 import io.legado.app.utils.toastOnUi
+import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 internal fun pendingSpeechPageMoves(currentPageIndex: Int, targetPageIndex: Int): Int =
@@ -37,6 +41,29 @@ internal fun speechChunkEnd(text: String, start: Int, limit: Int): Int {
     return end
 }
 
+/** 估算朗读 chunk 内落在页边界上的章内字符位置，供无逐字回调的引擎同步视觉页。 */
+internal fun estimatedPageBoundaries(
+    chapter: TextChapter,
+    fromPageIndex: Int,
+    chunkStart: Int,
+    chunkEnd: Int
+): List<Int> {
+    if (fromPageIndex < 0 || chunkEnd <= chunkStart) return emptyList()
+    val boundaries = mutableListOf<Int>()
+    for (index in (fromPageIndex + 1) until chapter.pageSize) {
+        val boundary = chapter.getReadLength(index)
+        if (boundary >= chunkEnd) break
+        if (boundary > chunkStart) boundaries.add(boundary)
+    }
+    return boundaries
+}
+
+/** 按标定的每字毫秒数估算读到页边界还需多久。 */
+internal fun estimatedBoundaryDelayMs(msPerChar: Float, fromPosition: Int, boundary: Int): Long {
+    if (msPerChar <= 0f || boundary <= fromPosition) return 0L
+    return ((boundary - fromPosition) * msPerChar).toLong().coerceAtLeast(0L)
+}
+
 /**
  * 本地朗读
  */
@@ -50,6 +77,15 @@ class TTSReadAloudService : BaseReadAloudService() {
     private val playbackSessionId = AtomicLong()
     private val callbackHandler by lazy { buildMainHandler() }
     private val TAG = "TTSReadAloudService"
+
+    // 无 onRangeStart 的引擎（如 MultiTTS）用真实朗读时长标定视觉页推进
+    private val utteranceEnds = ConcurrentHashMap<String, Int>()
+    private var estimatedPageJob: Coroutine<*>? = null
+    private var rangeProgressAvailable = false
+    private var utteranceStartedAt = 0L
+    private var utteranceStartPosition = 0
+    private var estimatedProgressPosition = 0
+    private var msPerChar = 250f
 
     override fun onCreate() {
         super.onCreate()
@@ -87,6 +123,9 @@ class TTSReadAloudService : BaseReadAloudService() {
     fun clearTTS() {
         ttsInitGeneration++
         playbackSessionId.incrementAndGet()
+        cancelEstimatedPageProgress()
+        utteranceEnds.clear()
+        rangeProgressAvailable = false
         textToSpeech?.runCatching {
             stop()
             shutdown()
@@ -112,6 +151,8 @@ class TTSReadAloudService : BaseReadAloudService() {
     @Synchronized
     override fun play() {
         val sessionId = playbackSessionId.incrementAndGet()
+        cancelEstimatedPageProgress()
+        utteranceEnds.clear()
         if (!ttsInitFinish) return
         if (!requestFocus()) return
         if (contentList.isEmpty()) {
@@ -188,6 +229,7 @@ class TTSReadAloudService : BaseReadAloudService() {
     override fun playStop() {
         playbackSessionId.incrementAndGet()
         speakJob?.cancel()
+        cancelEstimatedPageProgress()
         textToSpeech?.runCatching {
             stop()
         }
@@ -248,6 +290,7 @@ class TTSReadAloudService : BaseReadAloudService() {
                     val position = utterancePosition(s)
                     moveToSpeechPage(position)
                     upTtsProgress(position)
+                    startEstimatedPageProgress(s, position)
                 }
             }
         }
@@ -255,6 +298,7 @@ class TTSReadAloudService : BaseReadAloudService() {
         override fun onDone(s: String) {
             dispatchCurrentCallback(s) {
                 LogUtils.d(TAG, "onDone utteranceId:$s")
+                finishEstimatedPageProgress(s)
                 if (s.substringAfterLast(':') != "false") nextParagraph()
             }
         }
@@ -262,6 +306,10 @@ class TTSReadAloudService : BaseReadAloudService() {
         override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
             super.onRangeStart(utteranceId, start, end, frame)
             dispatchCurrentCallback(utteranceId) {
+                if (!rangeProgressAvailable) {
+                    rangeProgressAvailable = true
+                    estimatedPageJob?.cancel()
+                }
                 val msg =
                     "onRangeStart nowSpeak:$nowSpeak pageIndex:$pageIndex utteranceId:$utteranceId start:$start end:$end frame:$frame"
                 LogUtils.d(TAG, msg)
@@ -281,6 +329,10 @@ class TTSReadAloudService : BaseReadAloudService() {
                     TAG,
                     "onError nowSpeak:$nowSpeak pageIndex:$pageIndex utteranceId:$utteranceId errorCode:$errorCode"
                 )
+                if (utteranceId != null) {
+                    utteranceEnds.remove(utteranceId)
+                    cancelEstimatedPageProgress()
+                }
                 if (utteranceId?.substringAfterLast(':') != "false") nextParagraph()
             }
         }
@@ -302,20 +354,75 @@ class TTSReadAloudService : BaseReadAloudService() {
         override fun onError(s: String) {
             dispatchCurrentCallback(s) {
                 LogUtils.d(TAG, "onError nowSpeak:$nowSpeak pageIndex:$pageIndex s:$s")
+                utteranceEnds.remove(s)
+                cancelEstimatedPageProgress()
                 if (s.substringAfterLast(':') != "false") nextParagraph()
             }
         }
 
-        private fun moveToSpeechPage(position: Int): Boolean {
-            val targetPageIndex = textChapter?.getPageIndexByCharIndex(position) ?: return false
-            val moves = pendingSpeechPageMoves(pageIndex, targetPageIndex)
-            repeat(moves) {
-                pageIndex++
-                ReadBook.moveToNextPage(syncReadAloudFollow = true)
-            }
-            return moves > 0
-        }
+    }
 
+    private fun moveToSpeechPage(position: Int): Boolean {
+        val targetPageIndex = textChapter?.getPageIndexByCharIndex(position) ?: return false
+        val moves = pendingSpeechPageMoves(pageIndex, targetPageIndex)
+        repeat(moves) {
+            pageIndex++
+            ReadBook.moveToNextPage(syncReadAloudFollow = true)
+        }
+        return moves > 0
+    }
+
+    private fun startEstimatedPageProgress(utteranceId: String, position: Int) {
+        if (rangeProgressAvailable) return
+        val chapter = textChapter ?: return
+        val chunkEnd = utteranceEnds[utteranceId] ?: return
+        val boundaries = estimatedPageBoundaries(chapter, pageIndex, position, chunkEnd)
+        val sessionId = playbackSessionId.get()
+        utteranceStartedAt = SystemClock.elapsedRealtime()
+        utteranceStartPosition = position
+        estimatedProgressPosition = position
+        estimatedPageJob?.cancel()
+        if (boundaries.isEmpty()) return
+        // 朗读回调运行在主线程，估算推进同样在主线程，避免与页面状态竞争
+        estimatedPageJob = execute(context = Main) {
+            for (boundary in boundaries) {
+                delay(estimatedBoundaryDelayMs(msPerChar, estimatedProgressPosition, boundary))
+                ensureActive()
+                if (!isCurrentPlayback(sessionId) || rangeProgressAvailable) return@execute
+                if (!shouldSyncSpeechNavigation()) return@execute
+                moveToSpeechPage(boundary)
+                upTtsProgress(boundary)
+                estimatedProgressPosition = boundary
+            }
+        }
+    }
+
+    private fun finishEstimatedPageProgress(utteranceId: String) {
+        val chunkEnd = utteranceEnds.remove(utteranceId)
+        if (chunkEnd != null && utteranceStartedAt > 0L && !rangeProgressAvailable) {
+            val elapsed = SystemClock.elapsedRealtime() - utteranceStartedAt
+            val chars = chunkEnd - utteranceStartPosition
+            if (chars > 0 && elapsed > 0L) {
+                msPerChar = (elapsed.toFloat() / chars).coerceIn(80f, 600f)
+            }
+            // 估算偏慢时补翻，避免退化成「读完才翻」；已翻到段末所在页则不动
+            val chapter = textChapter
+            if (chapter != null && estimatedProgressPosition < chunkEnd) {
+                val reachedPage = chapter.getPageIndexByCharIndex(estimatedProgressPosition)
+                val endPage = chapter.getPageIndexByCharIndex(chunkEnd)
+                if (endPage > reachedPage && shouldSyncSpeechNavigation()) {
+                    moveToSpeechPage(chunkEnd)
+                    upTtsProgress(chunkEnd)
+                }
+            }
+        }
+        cancelEstimatedPageProgress()
+    }
+
+    private fun cancelEstimatedPageProgress() {
+        estimatedPageJob?.cancel()
+        estimatedPageJob = null
+        utteranceStartedAt = 0L
     }
 
     private fun utterancePosition(id: String?): Int =
@@ -336,9 +443,12 @@ class TTSReadAloudService : BaseReadAloudService() {
         synchronized(this) {
             if (!isCurrentPlayback(sessionId)) return null
             val tts = textToSpeech ?: return TextToSpeech.ERROR
+            val id = utteranceId(sessionId, index, position, last)
+            utteranceEnds[id] = position + text.length
             return tts.runCatching {
-                speak(text, queueMode, null, utteranceId(sessionId, index, position, last))
+                speak(text, queueMode, null, id)
             }.getOrElse {
+                utteranceEnds.remove(id)
                 AppLog.put("tts出错\n${it.localizedMessage}", it, true)
                 TextToSpeech.ERROR
             }
