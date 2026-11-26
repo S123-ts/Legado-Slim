@@ -537,7 +537,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             alert(R.string.webview_ssl_error_title) {
                 setMessage(R.string.webview_ssl_error_message)
                 noButton { handler?.cancel() }
-                yesButton { handler?.proceed() }
+                yesButton {
+                    if (!isFinishing && !isDestroyed) handler?.proceed() else handler?.cancel()
+                }
             }
         }
 

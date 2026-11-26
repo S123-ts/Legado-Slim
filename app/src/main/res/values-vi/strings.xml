@@ -994,7 +994,6 @@
     <string name="upload_book_fail">Tải lên thất bại</string>
     <string name="download_book_success">Tải xuống thành công</string>
     <string name="download_book_fail">Tải xuống thất bại</string>
-    <string name="add_remote_book">Sách từ xa</string>
     <string name="bitmap_cache_size_summary">Kích thước bộ đệm tối đa hiện tại %1$s MB</string>
     <string name="bitmap_cache_size">Kích thước bộ đệm bitmap</string>
     <string name="image_retain_number_summary">Giữ lại số chương đã đọc %s</string>

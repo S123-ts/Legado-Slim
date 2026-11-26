@@ -63,8 +63,8 @@ object BookSourceUpdate {
     fun packageUrl(baseUrl: String, manifest: SourceManifest): String {
         val name = manifest.fileName.takeIf { it.isNotBlank() } ?: PACKAGE_NAME
         // 清单来自网络，fileName 必须是纯文件名，防止清单被篡改后
-        // 把包地址指向任意主机或路径
-        require(name.none { it == '/' || it == '\\' || it == ':' } && ".." !in name) {
+        // 把包地址指向任意主机或路径；只允许常见文件名字符，编码斜杠/点段也一并拒绝
+        require(name.matches(Regex("""[A-Za-z0-9._-]+""")) && ".." !in name) {
             "书源清单 fileName 非法: $name"
         }
         return "${baseUrl.trimEnd('/')}/$name"

@@ -216,8 +216,14 @@ object Restore {
         }
     }
 
+    /**
+     * 恢复已解压到 [path] 的备份目录，不经过 zip 解压与清单校验。
+     * 仅供调用方已自行完成来源校验的场景；当前全仓无调用方。
+     * 从 zip/uri 恢复请走 restore() / restoreOrThrow()，二者经 extractBackup() 校验清单。
+     */
     suspend fun restoreLocked(path: String, lanTransfer: Boolean = false) {
         backupRestoreMutex.withLock {
+            if (!lanTransfer) verifyBackupManifest(File(path))
             restoreUnpacked(path, lanTransfer)
         }
     }
