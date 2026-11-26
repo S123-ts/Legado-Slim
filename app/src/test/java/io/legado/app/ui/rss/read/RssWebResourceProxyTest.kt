@@ -137,7 +137,7 @@ class RssWebResourceProxyTest {
     }
 
     @Test
-    fun activityUsesTheCronetSubresourceProxyContract() {
+    fun activityUsesTheSubresourceProxyContract() {
         val source = java.io.File(
             "src/main/java/io/legado/app/ui/rss/read/ReadRssActivity.kt"
         ).readText().replace("\r\n", "\n")

@@ -78,7 +78,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import splitties.init.appCtx
 import java.io.File
-import java.io.FileInputStream
 import java.util.UUID
 
 internal fun parseCookieBackup(json: String): List<Cookie> {
@@ -192,6 +191,28 @@ object Restore {
             }
         } else {
             ZipUtils.unZipToPath(File(uri.path!!), targetPath)
+        }
+        verifyBackupManifest(File(targetPath))
+    }
+
+    /**
+     * 新备份带 sha256 清单时逐项校验；旧备份无清单直接跳过。
+     * 清单自身不参与哈希，避免自引用。
+     */
+    private fun verifyBackupManifest(backupRoot: File) {
+        val manifest = File(backupRoot, BackupManifest.NAME).takeIf { it.exists() }
+            ?: return
+        val hashes = runCatching {
+            GSON.fromJsonObject<Map<String, String>>(manifest.readText()).getOrThrow()
+        }.getOrElse {
+            throw NoStackTraceException("备份清单损坏，已中止恢复")
+        }
+        hashes.forEach { (name, expected) ->
+            val file = File(backupRoot, name)
+            if (!file.isFile) throw NoStackTraceException("备份缺少 $name，已中止恢复")
+            if (!BackupManifest.sha256(file).equals(expected, ignoreCase = true)) {
+                throw NoStackTraceException("备份文件 $name 校验失败，已中止恢复")
+            }
         }
     }
 
@@ -321,16 +342,23 @@ object Restore {
             }
             appDb.bookGroupDao.insert(*groups.toTypedArray())
         }
-        fileToListT<BookSource>(path, "bookSource.json")?.let {
+        fileToListT<BookSource>(path, "bookSource.json", aes)?.let {
             appDb.bookSourceDao.insert(*it.toTypedArray())
         } ?: run {
-            val bookSourceFile = File(path, "bookSource.json")
-            if (bookSourceFile.exists()) {
-                val json = bookSourceFile.readText()
-                ImportOldData.importOldSource(json)
+            // 旧版书源格式兜底；密文文件在这里只记录日志，不再喂给旧解析器
+            runCatching {
+                val bookSourceFile = File(path, "bookSource.json")
+                if (bookSourceFile.exists()) {
+                    val json = readBackupText(bookSourceFile, aes, password)
+                    if (BackupAES.looksLikePlainJson(json)) {
+                        ImportOldData.importOldSource(json)
+                    }
+                }
+            }.onFailure {
+                AppLog.put("旧版书源兜底读取出错\n${it.localizedMessage}", it)
             }
         }
-        fileToListT<RssSource>(path, "rssSources.json")?.let {
+        fileToListT<RssSource>(path, "rssSources.json", aes)?.let {
             appDb.rssSourceDao.insert(*it.toTypedArray())
         }
         fileToListT<RssStar>(path, "rssStar.json")?.let {
@@ -349,7 +377,7 @@ object Restore {
         fileToListT<TxtTocRule>(path, "txtTocRule.json")?.let {
             appDb.txtTocRuleDao.insert(*it.toTypedArray())
         }
-        fileToListT<HttpTTS>(path, "httpTTS.json")?.let {
+        fileToListT<HttpTTS>(path, "httpTTS.json", aes)?.let {
             appDb.httpTTSDao.insert(*it.toTypedArray())
         }
         fileToListT<KeyboardAssist>(path, "keyboardAssists.json")?.let {
@@ -404,7 +432,7 @@ object Restore {
         File(path, DirectLinkUpload.ruleFileName).takeIf {
             !lanTransfer && it.exists()
         }?.runCatching {
-            val json = readText()
+            val json = readBackupText(this, aes, password)
             ACache.get(cacheDir = false).put(DirectLinkUpload.ruleFileName, json)
         }?.onFailure {
             AppLog.put("恢复直链上传出错\n${it.localizedMessage}", it)
@@ -418,14 +446,6 @@ object Restore {
             ThemeConfig.upConfig()
         }?.onFailure {
             AppLog.put("恢复主题出错\n${it.localizedMessage}", it)
-        }
-        File(path, BookCover.configFileName).takeIf {
-            it.exists()
-        }?.runCatching {
-            val json = readText()
-            BookCover.saveCoverRule(json)
-        }?.onFailure {
-            AppLog.put("恢复封面规则出错\n${it.localizedMessage}", it)
         }
         if (!BackupConfig.ignoreReadConfig) {
             //恢复阅读界面配置
@@ -448,14 +468,11 @@ object Restore {
                 AppLog.put("恢复阅读界面出错\n${it.localizedMessage}", it)
             }
         }
-        //AppWebDav.downBgs()
         restoredPreferences?.let { map ->
             val edit = appCtx.defaultSharedPreferences.edit()
 
             map.forEach { (key, value) ->
-                if (BackupConfig.keyIsNotIgnore(key) &&
-                    (!lanTransfer || key !in lanTransferIgnoredPrefKeys)
-                ) {
+                if (BackupConfig.keyIsNotIgnore(key)) {
                     when (key) {
                         "readRecordSort" -> (value as? Int)?.let {
                             LocalConfig.edit().putInt(key, it.coerceIn(0, 2)).apply()
@@ -479,20 +496,6 @@ object Restore {
                             } else (value as? String).orEmpty().takeIf { File(it).isFile }.orEmpty()
                             edit.putString(key, fontPath)
                         }
-                        PreferKey.webDavPassword -> {
-                            kotlin.runCatching {
-                                aes.decryptStr(value.toString())
-                            }.getOrNull()?.let {
-                                edit.putString(key, it)
-                            } ?: let {
-                                if (appCtx.getPrefString(PreferKey.webDavPassword)
-                                        .isNullOrBlank()
-                                ) {
-                                    edit.putString(key, value.toString())
-                                }
-                            }
-                        }
-
                         else -> when (value) {
                             is Int -> edit.putInt(key, value)
                             is Boolean -> edit.putBoolean(key, value)
@@ -548,7 +551,6 @@ object Restore {
                 edit.remove(PreferKey.coverFont)
             }
             if (PreferKey.autoBackup !in map) edit.putBoolean(PreferKey.autoBackup, true)
-            if (PreferKey.autoBackupWebDav !in map) edit.putBoolean(PreferKey.autoBackupWebDav, true)
             if (PreferKey.autoBackupIntervalDays !in map) edit.putInt(PreferKey.autoBackupIntervalDays, 1)
             if ("readRecordSimpleLayout" !in map) edit.putBoolean("readRecordSimpleLayout", true)
             if ("readRecordUseDays" !in map) edit.putBoolean("readRecordUseDays", false)
@@ -598,15 +600,18 @@ object Restore {
         }
     }
 
-    private inline fun <reified T> fileToListT(path: String, fileName: String): List<T>? {
+    private inline fun <reified T> fileToListT(
+        path: String,
+        fileName: String,
+        aes: BackupAES? = null
+    ): List<T>? {
         try {
             val file = File(path, fileName)
             if (file.exists()) {
                 LogUtils.d(TAG, "阅读恢复备份 $fileName 文件大小 ${file.length()}")
-                FileInputStream(file).use {
-                    return GSON.fromJsonArray<T>(it).getOrThrow().also { list ->
-                        LogUtils.d(TAG, "阅读恢复备份 $fileName 列表大小 ${list.size}")
-                    }
+                val json = readBackupText(file, aes, LocalConfig.password)
+                return GSON.fromJsonArray<T>(json).getOrThrow().also { list ->
+                    LogUtils.d(TAG, "阅读恢复备份 $fileName 列表大小 ${list.size}")
                 }
             } else {
                 LogUtils.d(TAG, "阅读恢复备份 $fileName 文件不存在")
@@ -616,6 +621,24 @@ object Restore {
             appCtx.toastOnUi("$fileName\n读取文件出错\n${e.localizedMessage}")
         }
         return null
+    }
+
+    /**
+     * 兼容读取：JSON 以 [ 或 { 开头视为旧版明文，其余按 AES 密文解密。
+     * 新备份的敏感配置在设置密码后加密写入，旧备份明文不受影响。
+     */
+    private fun readBackupText(file: File, aes: BackupAES?, password: String?): String {
+        val raw = file.readText()
+        if (BackupAES.looksLikePlainJson(raw)) return raw
+        if (password.isNullOrBlank()) {
+            throw NoStackTraceException(appCtx.getString(R.string.encrypted_backup_password_required))
+        }
+        // v2 用 PBKDF2 + 随机盐；旧版 MD5 密文继续用 BackupAES 读取
+        return if (BackupCryptoV2.isV2(raw)) {
+            BackupCryptoV2.decrypt(password, raw)
+        } else {
+            (aes ?: BackupAES(password)).decryptStr(raw)
+        }
     }
 
     private fun applyLegacyHighlightOwners(highlights: List<BookHighlight>) {

@@ -46,7 +46,6 @@ class ExploreCategoriesTest {
     private val context = instrumentation.targetContext.applicationContext
     private val preferences = context.defaultSharedPreferences
     private val originalCategories = preferences.all[PreferKey.showExploreCategories]
-    private val originalCronet = preferences.all[PreferKey.cronet]
     private val slowStarted = CountDownLatch(1)
     private val releaseSlow = CountDownLatch(1)
     private val slowFinished = CountDownLatch(1)
@@ -79,8 +78,7 @@ class ExploreCategoriesTest {
 
     @Before
     fun setUp() {
-        preferences.edit().remove(PreferKey.showExploreCategories)
-            .putBoolean(PreferKey.cronet, false).commit()
+        preferences.edit().remove(PreferKey.showExploreCategories).commit()
         server.start()
         source = BookSource(
             bookSourceUrl = "http://127.0.0.1:${server.listeningPort}/${UUID.randomUUID()}",
@@ -107,8 +105,6 @@ class ExploreCategoriesTest {
         preferences.edit().apply {
             if (originalCategories == null) remove(PreferKey.showExploreCategories)
             else putBoolean(PreferKey.showExploreCategories, originalCategories as Boolean)
-            if (originalCronet == null) remove(PreferKey.cronet)
-            else putBoolean(PreferKey.cronet, originalCronet as Boolean)
         }.commit()
     }
 

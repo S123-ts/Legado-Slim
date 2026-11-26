@@ -14,7 +14,6 @@ import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.help.config.AppConfig
-import io.legado.app.model.BookCover
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.mapParallelSafe
 import kotlinx.coroutines.Dispatchers.IO
@@ -115,33 +114,7 @@ class ChangeCoverViewModel(application: Application) : BaseViewModel(application
             bookSourceParts.clear()
             bookSourceParts.addAll(appDb.bookSourceDao.allEnabledPart)
             initSearchPool()
-            searchWithBookCover()
-        }
-    }
-
-    private fun searchWithBookCover() {
-        viewModelScope.launch(IO) {
-            searchStateData.postValue(1)
-            try {
-                val tempBook = Book(name = name, author = author)
-                val coverUrl = BookCover.searchCover(tempBook)
-                if (!coverUrl.isNullOrEmpty()) {
-                    val searchBook = SearchBook(
-                        originName = "封面规则",
-                        name = name,
-                        author = author,
-                        coverUrl = coverUrl,
-                        originOrder = -1
-                    )
-                    searchSuccess?.invoke(searchBook)
-                    searchStateData.postValue(2)
-                } else {
-                    search()
-                }
-            } catch (e: Exception) {
-                AppLog.put("封面规则搜索出错\n${e.localizedMessage}", e)
-                search()
-            }
+            search()
         }
     }
 

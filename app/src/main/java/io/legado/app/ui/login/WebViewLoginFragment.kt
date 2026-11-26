@@ -23,6 +23,7 @@ import io.legado.app.databinding.FragmentWebViewLoginBinding
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.webView.PooledWebView
+import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.utils.NetworkUtils
@@ -144,7 +145,18 @@ class WebViewLoginFragment : BaseFragment(R.layout.fragment_web_view_login) {
                 handler: SslErrorHandler?,
                 error: SslError?
             ) {
-                handler?.proceed()
+                // 登录页可能输入账号密码，证书异常必须让用户确认
+                if (!isAdded || isRemoving || parentFragmentManager.isStateSaved) {
+                    handler?.cancel()
+                    return
+                }
+                alert(R.string.webview_ssl_error_title) {
+                    setMessage(R.string.webview_ssl_error_message)
+                    noButton { handler?.cancel() }
+                    yesButton {
+                        if (isAdded && !isRemoving) handler?.proceed() else handler?.cancel()
+                    }
+                }
             }
         }
         webView.webChromeClient = object : WebChromeClient() {

@@ -321,13 +321,11 @@ class HighlightGroupUiTest {
         }
         val previousRule = DirectLinkUpload.getConfig()
         val preferences = context.defaultSharedPreferences
-        val previousCronet = preferences.all[PreferKey.cronet] as Boolean?
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         var previousClip: android.content.ClipData? = null
         scenario!!.onActivity { previousClip = clipboard.primaryClip }
         server.start()
         try {
-            preferences.edit().putBoolean(PreferKey.cronet, false).commit()
             val url = "http://127.0.0.1:${server.listeningPort}/HighlightRules.json"
             val summary = "Local export regression server"
             DirectLinkUpload.putConfig(DirectLinkUpload.Rule(
@@ -368,9 +366,6 @@ class HighlightGroupUiTest {
             scenario!!.onActivity { assertEquals(url, clipboard.primaryClip?.getItemAt(0)?.text?.toString()) }
         } finally {
             if (previousRule == null) DirectLinkUpload.delConfig() else DirectLinkUpload.putConfig(previousRule)
-            preferences.edit().apply {
-                if (previousCronet == null) remove(PreferKey.cronet) else putBoolean(PreferKey.cronet, previousCronet)
-            }.commit()
             scenario!!.onActivity {
                 previousClip?.let(clipboard::setPrimaryClip) ?: clipboard.clearPrimaryClip()
             }

@@ -76,12 +76,6 @@ jobs:
           distribution: 'temurin'
           java-version: 21
 
-      - name: Verify Cronet Bundle
-        if: ${{ matrix.type == 'release' }}
-        run: |
-          chmod +x .github/scripts/verify-cronet.sh
-          .github/scripts/verify-cronet.sh
-
       - name: Verify APK Collector
         if: ${{ matrix.type == 'release' }}
         run: bash .github/scripts/test-collect-apks.sh

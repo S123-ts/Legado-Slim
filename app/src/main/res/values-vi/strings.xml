@@ -11,8 +11,6 @@
     <string name="menu_backup">Sao lưu</string>
     <string name="menu_restore">Khôi phục</string>
     <string name="menu_import_old">Nhập dữ liệu Legado cũ</string>
-    <string name="webdav_cache_backup">Sao lưu sách đệm ngoại tuyến</string>
-    <string name="webdav_cache_backup_s">Xuất ra bộ nhớ cục bộ và sao lưu vào thư mục exports trong thư mục Legado</string>
     <string name="backup_path">Đường dẫn sao lưu</string>
     <string name="select_backup_path">Vui lòng chọn đường dẫn sao lưu.</string>
     <string name="menu_import_old_version">Nhập dữ liệu phiên bản cũ</string>
@@ -96,7 +94,7 @@
     <string name="offline_cache_s">Lưu trữ các chương đã chọn vào bộ nhớ đệm</string>
     <string name="change_origin">Đổi nguồn</string>
     <string name="about_description">Đây là một phần mềm đọc mã nguồn mở được phát triển mới bằng Kotlin, chào mừng bạn tham gia.</string>
-    <string name="app_share_description">Link tải Legado (YueDu 3.0):\n https://github.com/LegadoTeam/legado/releases</string>
+    <string name="app_share_description">Legado (YueDu 3.0)</string>
     <string name="version_name">Phiên bản %s</string>
     <string name="pt_background_verification">Xác minh trong nền</string>
     <string name="ps_background_verification">Bạn có thể thao tác tự do khi đang xác minh nguồn sách</string>
@@ -105,8 +103,6 @@
     <string name="pt_auto_download">Tự động tải xuống</string>
     <string name="ps_auto_download">Tự động tải các chương mới nhất khi cập nhật sách</string>
     <string name="backup_restore">Sao lưu và khôi phục</string>
-    <string name="web_dav_set">Cài đặt WebDav</string>
-    <string name="web_dav_set_import_old">Cài đặt WebDav/Nhập dữ liệu cũ</string>
     <string name="backup">Sao lưu</string>
     <string name="restore">Khôi phục</string>
     <string name="backup_permission">Sao lưu cần quyền truy cập bộ nhớ</string>
@@ -599,12 +595,6 @@
     <string name="load_toc">Tải chương</string>
     <string name="load_info">Tải chi tiết sách</string>
     <string name="tts">TTS</string>
-    <string name="web_dav_pw">Mật khẩu WebDav</string>
-    <string name="web_dav_pw_s">Nhập mật khẩu WebDav của bạn</string>
-    <string name="web_dav_url_s">Nhập địa chỉ máy chủ của bạn</string>
-    <string name="web_dav_url">Địa chỉ máy chủ WebDav</string>
-    <string name="web_dav_account">Tài khoản WebDav</string>
-    <string name="web_dav_account_s">Nhập tài khoản WebDav của bạn</string>
     <string name="rss_source">Nguồn RSS</string>
     <string name="rss_source_edit">Sửa nguồn RSS</string>
     <string name="screen">Bộ lọc</string>
@@ -734,8 +724,7 @@
     <string name="text_bottom_justify">Văn bản căn dưới</string>
     <string name="auto_page_speed">Tốc độ tự động cuộn</string>
     <string name="sort_by_url">Sắp xếp theo URL</string>
-    <string name="backup_summary">Sao lưu cục bộ và WebDav đồng thời</string>
-    <string name="restore_summary">Khôi phục từ WebDAV trước, nhấn giữ để khôi phục từ bản sao lưu cục bộ</string>
+    <string name="restore_summary">Restore from the local backup</string>
     <string name="import_old_summary">Chọn một thư mục sao lưu cũ</string>
     <string name="enabled">Đã bật</string>
     <string name="disabled">Đã tắt</string>
@@ -842,7 +831,6 @@
     <string name="copy_toc_url">Sao chép URL chương</string>
     <string name="export_folder">Thư mục xuất</string>
     <string name="export_charset">Mã hóa văn bản xuất</string>
-    <string name="export_to_web_dav">Xuất sang WebDav</string>
     <string name="reverse_content">Đảo ngược nội dung</string>
     <string name="debug">Gỡ lỗi</string>
     <string name="crash_log">Nhật ký sự cố</string>
@@ -890,7 +878,6 @@
     <string name="check_source_show_debug_message">Kiểm tra nguồn sách hiển thị thông báo gỡ lỗi</string>
     <string name="check_source_show_debug_message_summary">Hiển thị trạng thái mạng và dấu thời gian trong quá trình kiểm tra nguồn</string>
     <string name="need_login">cần đăng nhập</string>
-    <string name="pref_cronet_summary">Sử dụng thành phần mạng Cronet</string>
     <string name="anti_alias">Chống răng cưa</string>
     <string name="pref_anti_alias_summary">Chống răng cưa khi vẽ ảnh</string>
     <string name="upload_url">tải lên url</string>
@@ -985,8 +972,6 @@
     <string name="url_option">Tham số URL</string>
     <string name="only_wifi">Chỉ WIFI</string>
     <string name="only_wifi_summary">Chỉ tải bìa mạng khi có WIFI</string>
-    <string name="cover_rule">Quy tắc bìa</string>
-    <string name="cover_rule_summary">Sử dụng quy tắc bìa để lấy lại bìa khi vào trang chi tiết</string>
     <string name="scroll_to_dur_source">Định vị đến nguồn sách hiện tại</string>
     <string name="sys_tts_config">Cài đặt TTS hệ thống</string>
     <string name="sys_tts_config_summary">Mở giao diện cài đặt TTS hệ thống</string>
@@ -1009,7 +994,6 @@
     <string name="upload_book_fail">Tải lên thất bại</string>
     <string name="download_book_success">Tải xuống thành công</string>
     <string name="download_book_fail">Tải xuống thất bại</string>
-    <string name="upload_to_remote">Tải lên</string>
     <string name="add_remote_book">Sách từ xa</string>
     <string name="bitmap_cache_size_summary">Kích thước bộ đệm tối đa hiện tại %1$s MB</string>
     <string name="bitmap_cache_size">Kích thước bộ đệm bitmap</string>
@@ -1065,7 +1049,6 @@
     <string name="toggle_search_scope">Chuyển đổi</string>
     <string name="sure_clear_search_history">Bạn có chắc chắn muốn xóa tất cả lịch sử tìm kiếm không</string>
     <string name="no_anim_scroll_page">Vô hiệu hóa hoạt ảnh nhấp chuột cuộn</string>
-    <string name="webdav_device_name">Tên thiết bị</string>
     <string name="read_aloud_wake_lock">Khóa đánh thức dịch vụ đọc thành tiếng</string>
     <string name="read_aloud_wake_lock_summary">Khóa đánh thức được bật khi đọc thành tiếng được bật và khóa đánh thức trên một số điện thoại di động sẽ bị tắt ở chế độ nền.</string>
     <string name="audio_play_wake_lock">Khóa đánh thức dịch vụ âm thanh</string>
@@ -1081,7 +1064,6 @@
     <string name="same_title_removed">Xóa tiêu đề trùng lặp</string>
     <string name="update_book_fail">Cập nhật thất bại</string>
     <string name="notification_permission_rationale">Đọc cần gửi thông báo để hiển thị điều khiển đọc và tiến trình tải xuống</string>
-    <string name="webdav_after_local_restore_confirm">Nguồn sách webDav mới hơn nguồn cục bộ, có khôi phục không</string>
     <string name="c_whitelist">Danh sách trắng(contentWhitelist)</string>
     <string name="c_blacklist">Danh sách đen(contentBlacklist)</string>
     <string name="confirm">Xác nhận</string>
@@ -1098,7 +1080,6 @@
     <string name="import_dict_rule">Nhập quy tắc từ điển</string>
     <string name="keep_group">Giữ nhóm</string>
     <string name="server_config">Cấu hình máy chủ</string>
-    <string name="sure_upload">URL webDav từ xa đã tồn tại, tiếp tục?</string>
     <string name="unsupport_archivefile_entry">Không thể tìm thấy các tệp được hỗ trợ trong kho lưu trữ</string>
     <string name="no_books_dir">Không có vị trí lưu sách nào được đặt!</string>
     <string name="delete_alert">Xóa cảnh báo</string>
@@ -1118,7 +1099,6 @@
     <string name="set_local_password_summary">Mật khẩu cục bộ được sử dụng để mã hóa và giải mã thông tin nhạy cảm của bản sao lưu, nếu cần đồng bộ hóa giữa các thiết bị khác nhau, mật khẩu cục bộ phải nhất quán.</string>
     <string name="only_latest_backup_t">Chỉ giữ bản sao lưu mới nhất</string>
     <string name="only_latest_backup_s">Sao lưu cục bộ chỉ giữ tệp sao lưu mới nhất</string>
-    <string name="webdav_application_authorization_error">Không thể ủy quyền ứng dụng WebDav</string>
     <string name="load_word_count">Tải số từ</string>
     <string name="replace_exclude_scope">Phạm vi loại trừ, tên sách tùy chọn hoặc URL nguồn sách</string>
     <string name="format_js_rule">Quy tắc định dạng (formatJs)</string>

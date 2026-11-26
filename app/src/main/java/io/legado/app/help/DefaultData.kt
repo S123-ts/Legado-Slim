@@ -15,7 +15,6 @@ import io.legado.app.help.source.BuiltinSourceRegistry
 import io.legado.app.help.source.BuiltinSourceSync
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.source.clearSharedGlobalState
-import io.legado.app.model.BookCover
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
 import io.legado.app.utils.fromJsonObject
@@ -25,6 +24,15 @@ import splitties.init.appCtx
 import java.io.File
 
 object DefaultData {
+
+    /**
+     * 2026-11-25 移除的内置 RSS 源。
+     * 按 URL 精确删除，避免把用户自己放进 legado 分组的 RSS 源一起清掉。
+     */
+    private val removedDefaultRssSourceUrls = setOf(
+        "https://www.yuque.com/legado",
+        "https://www.lanzout.com/b0bw8jwoh",
+    )
 
     fun upVersion() {
         if (LocalConfig.versionCode < AppConst.appInfo.versionCode) {
@@ -97,14 +105,6 @@ object DefaultData {
                 .readBytes()
         )
         GSON.fromJsonArray<RssSource>(json).getOrDefault(emptyList())
-    }
-
-    val coverRule: BookCover.CoverRule by lazy {
-        val json = String(
-            appCtx.assets.open("defaultData${File.separator}coverRule.json")
-                .readBytes()
-        )
-        GSON.fromJsonObject<BookCover.CoverRule>(json).getOrThrow()
     }
 
     val keyboardAssists: List<KeyboardAssist> by lazy {
@@ -292,10 +292,8 @@ object DefaultData {
     }
 
     fun importDefaultRssSources() {
-        appDb.rssSourceDao.all
-            .filter { it.sourceGroup == "legado" }
-            .forEach { it.clearSharedGlobalState() }
-        appDb.rssSourceDao.deleteDefault()
+        // 只删历史内置的两条，避免误删用户自己放进 legado 分组的 RSS 源
+        removedDefaultRssSourceUrls.forEach { appDb.rssSourceDao.delete(it) }
         appDb.rssSourceDao.insert(*rssSources.toTypedArray())
     }
 

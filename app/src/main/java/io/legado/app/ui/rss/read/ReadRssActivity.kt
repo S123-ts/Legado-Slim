@@ -99,12 +99,12 @@ import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.help.webView.toWebViewRequestConfig
 import io.legado.app.help.webView.shouldInjectPreloadJs
+import io.legado.app.lib.dialogs.alert
 import io.legado.app.model.Download
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers.IO
 import java.lang.ref.WeakReference
 import splitties.systemservices.powerManager
-import java.net.URLDecoder
 import androidx.core.graphics.createBitmap
 
 internal fun shouldPreserveRssArticleOnRefresh(
@@ -372,10 +372,10 @@ class ReadRssActivity :
             return@setOnLongClickListener false
         }
         currentWebView.setDownloadListener { url, _, contentDisposition, _, _ ->
-            var fileName = URLUtil.guessFileName(url, contentDisposition, null)
-            fileName = URLDecoder.decode(fileName, "UTF-8")
+            val rawName = URLUtil.guessFileName(url, contentDisposition, null)
+            val fileName = Download.sanitizeFileName(rawName)
             currentWebView.longSnackbar(fileName, getString(R.string.action_download)) {
-                Download.start(this, url, fileName)
+                Download.start(this, url, rawName)
             }
         }
     }
@@ -695,7 +695,7 @@ class ReadRssActivity :
                     if (!matched) return createEmptyResource()
                 }
             }
-            if (AppConfig.isCronet && RssWebResourceProxy.shouldProxy(
+            if (RssWebResourceProxy.shouldProxy(
                     url = url,
                     method = request.method,
                     isForMainFrame = request.isForMainFrame,
@@ -736,7 +736,7 @@ class ReadRssActivity :
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                AppLog.put("RSS 子资源 Cronet 请求失败\n$url\n${error.localizedMessage}", error)
+                AppLog.put("RSS 子资源请求失败\n$url\n${error.localizedMessage}", error)
                 return createProxyErrorResource()
             }
 
@@ -915,7 +915,17 @@ class ReadRssActivity :
         override fun onReceivedSslError(
             view: WebView?, handler: SslErrorHandler?, error: SslError?
         ) {
-            handler?.proceed()
+            if (isFinishing || isDestroyed) {
+                handler?.cancel()
+                return
+            }
+            alert(R.string.webview_ssl_error_title) {
+                setMessage(R.string.webview_ssl_error_message)
+                noButton { handler?.cancel() }
+                yesButton {
+                    if (!isFinishing && !isDestroyed) handler?.proceed() else handler?.cancel()
+                }
+            }
         }
 
     }

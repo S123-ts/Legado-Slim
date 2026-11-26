@@ -16,7 +16,6 @@ import com.script.rhino.ReadOnlyJavaObject
 import com.script.rhino.RhinoScriptEngine
 import com.script.rhino.RhinoWrapFactory
 import io.legado.app.base.AppContextWrapper
-import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppConst.channelIdDownload
 import io.legado.app.constant.AppConst.channelIdReadAloud
 import io.legado.app.constant.AppConst.channelIdAutoTask
@@ -44,7 +43,6 @@ import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ThemeConfig.applyDayNight
 import io.legado.app.help.config.ThemeConfig.applyDayNightInit
 import io.legado.app.help.coroutine.Coroutine
-import io.legado.app.help.http.Cronet
 import io.legado.app.help.http.ObsoleteUrlFactory
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.help.rhino.NativeBaseSource
@@ -62,7 +60,6 @@ import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.isDebuggable
 import kotlinx.coroutines.launch
-import org.chromium.base.ThreadUtils
 import splitties.init.appCtx
 import splitties.systemservices.notificationManager
 import java.net.URL
@@ -78,9 +75,6 @@ class App : Application() {
         CrashHandler(this)
         // JS 宿主（help/webView）通过该接口打开界面，避免直接依赖 ui.*
         SourceNavigationHolder.register(DefaultSourceNavigation)
-        if (isDebuggable) {
-            ThreadUtils.hasSubtleSideEffectsSetThreadAssertsDisabledForTesting(true)
-        }
         oldConfig = Configuration(resources.configuration)
         ResourceThemeGeneration.observeSystemNight(
             oldConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
@@ -95,11 +89,6 @@ class App : Application() {
             LogUtils.init(this@App)
             LogUtils.d("App", "onCreate")
             LogUtils.logDeviceInfo()
-            //预下载Cronet so
-            if (AppConfig.isCronet) {
-                runCatching { Cronet.preDownload() }
-                    .onFailure { AppLog.put("预下载Cronet失败", it) }
-            }
             createNotificationChannels()
             LiveEventBus.config()
                 .lifecycleObserverAlwaysActive(true)

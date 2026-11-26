@@ -22,8 +22,6 @@ object AppConst {
 
     const val MAX_THREAD = 9
 
-    const val DEFAULT_WEBDAV_ID = -1L
-
     val timeFormat: FastDateFormat by lazy {
         FastDateFormat.getInstance("HH:mm")
     }

@@ -105,6 +105,15 @@ class AppUpdateTest {
     }
 
     @Test
+    fun manifestSha256MustBeSixtyFourHexDigits() {
+        assertTrue(AppUpdate.isValidSha256("a".repeat(64)))
+        assertTrue(AppUpdate.isValidSha256("0123456789ABCDEF".repeat(4)))
+        assertFalse(AppUpdate.isValidSha256(""))
+        assertFalse(AppUpdate.isValidSha256("a".repeat(63)))
+        assertFalse(AppUpdate.isValidSha256("g".repeat(64)))
+    }
+
+    @Test
     fun compareVersionNameComparesNumericParts() {
         assertEquals(1, compareVersionName("3.26111522", "3.26111410"))
         assertEquals(-1, compareVersionName("3.26111410", "3.26111522"))

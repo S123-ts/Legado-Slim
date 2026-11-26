@@ -20,8 +20,6 @@ enum class ReaderMenuItem(
     EditContent("editContent", intArrayOf(R.id.menu_edit_content), R.string.edit_content),
     ViewOriginal("viewOriginal", intArrayOf(R.id.menu_view_original), R.string.view_original_content),
     PageAnim("pageAnim", intArrayOf(R.id.menu_page_anim), R.string.book_page_anim),
-    GetProgress("getProgress", intArrayOf(R.id.menu_get_progress), R.string.get_book_progress),
-    CoverProgress("coverProgress", intArrayOf(R.id.menu_cover_progress), R.string.cover_book_progress),
     ReverseContent("reverseContent", intArrayOf(R.id.menu_reverse_content), R.string.reverse_content),
     SimulatedReading(
         "simulatedReading",

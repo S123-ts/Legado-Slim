@@ -110,7 +110,6 @@ class CoverConfigFragment : PreferenceFragment(),
             ConfigTag.COVER_FONT_CONFIG -> startActivity<ConfigActivity> {
                 putExtra("configTag", ConfigTag.COVER_FONT_CONFIG)
             }
-            "coverRule" -> showDialogFragment(CoverRuleConfigDialog())
             in coverKeys ->
                 if (getPrefString(preference.key).isNullOrEmpty()) {
                     selectImage.launch {

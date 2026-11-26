@@ -249,15 +249,32 @@ class SearchContentActivity :
                 val chapterList = withContext(IO) {
                     appDb.bookChapterDao.getChapterList(viewModel.bookUrl)
                 }
-                val anchorPos = if (options.scope == ContentSearchScope.ALL) -1 else {
+                // 锚点只在排版/缓存就绪时可用；缺失时降级为全书搜索，
+                // 而不是让用户的定向搜索直接失败（上次选过 UP/DOWN 时必现）
+                var effectiveScope = options.scope
+                var anchorPos = if (effectiveScope == ContentSearchScope.ALL) -1 else {
                     chapterList.indexOfFirst { it.index == durChapterIndex }
                 }
-                val anchor = if (options.scope == ContentSearchScope.ALL) null else {
-                    if (anchorPos < 0) throw ContentSearchAnchorException()
-                    viewModel.searchAnchor?.takeIf { it.chapterIndex == durChapterIndex }
-                        ?: throw ContentSearchAnchorException()
+                var anchor = if (effectiveScope == ContentSearchScope.ALL) null else {
+                    if (anchorPos < 0) null
+                    else viewModel.searchAnchor?.takeIf { it.chapterIndex == durChapterIndex }
                 }
-                val chapters = when (options.scope) {
+                var anchorDegraded = false
+                if (effectiveScope != ContentSearchScope.ALL && anchor == null) {
+                    effectiveScope = ContentSearchScope.ALL
+                    anchorPos = -1
+                    anchorDegraded = true
+                    viewModel.searchResultMessage = R.string.content_search_anchor_unavailable
+                    adapter.addItem(
+                        SearchResult(resultText = getString(R.string.content_search_anchor_unavailable))
+                    )
+                }
+                val effectiveOptions = if (effectiveScope == options.scope) {
+                    options
+                } else {
+                    options.copy(scope = effectiveScope)
+                }
+                val chapters = when (effectiveScope) {
                     ContentSearchScope.ALL -> chapterList
                     ContentSearchScope.DOWN -> chapterList.subList(anchorPos, chapterList.size)
                     ContentSearchScope.UP -> chapterList.subList(0, anchorPos + 1).asReversed()
@@ -265,11 +282,10 @@ class SearchContentActivity :
                 for (bookChapter in chapters) {
                     ensureActive()
                     if (!isLocalBook && !viewModel.cacheChapterNames.contains(bookChapter.getFileName())) {
-                        if (anchor?.chapterIndex == bookChapter.index) throw ContentSearchAnchorException()
                         continue
                     }
                     val searchResults = withContext(IO) {
-                        viewModel.searchChapter(query, bookChapter, options,
+                        viewModel.searchChapter(query, bookChapter, effectiveOptions,
                             anchor?.takeIf { it.chapterIndex == bookChapter.index })
                     }
                     ensureActive()
@@ -282,7 +298,7 @@ class SearchContentActivity :
                         adapter.addItems(searchResults)
                     }
                 }
-                if (viewModel.searchResultCounts == 0) {
+                if (viewModel.searchResultCounts == 0 && !anchorDegraded) {
                     viewModel.searchResultMessage = R.string.search_content_empty
                     adapter.addItem(SearchResult(resultText = getString(R.string.search_content_empty)))
                 }
@@ -295,6 +311,10 @@ class SearchContentActivity :
                 adapter.addItem(SearchResult(resultText = getString(R.string.content_search_anchor_unavailable)))
             } catch (e: Exception) {
                 AppLog.put("全文搜索出错\n${e.localizedMessage}", e)
+                if (generation != searchGeneration) return@launch
+                val message = getString(R.string.error) + ": " + (e.localizedMessage ?: e.toString())
+                viewModel.searchResultMessage = null
+                adapter.addItem(SearchResult(resultText = message))
             } finally {
                 if (generation == searchGeneration) {
                     binding.fbStop.invisible()

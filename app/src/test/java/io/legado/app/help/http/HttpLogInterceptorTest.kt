@@ -103,11 +103,9 @@ class HttpLogInterceptorTest {
             .resolve("io/legado/app/help/http/HttpHelper.kt")
             .readText()
         val logger = source.indexOf("builder.addInterceptor(HttpLogInterceptor())")
-        val cronet = source.indexOf("Cronet.interceptor?.let")
         val decompressor = source.indexOf("builder.addInterceptor(DecompressInterceptor)")
 
         assertTrue(logger >= 0)
-        assertTrue(cronet > logger)
         assertTrue(decompressor > logger)
     }
 

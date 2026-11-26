@@ -27,6 +27,7 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PersistableBundle
 import android.os.Process
 import android.provider.Settings
 import androidx.annotation.ColorRes
@@ -319,6 +320,11 @@ fun Context.shareWithQr(
 
 fun Context.sendToClip(text: String) {
     val clipData = ClipData.newPlainText(null, text)
+    // 复制的可能是书源 JSON 或登录 header，标记后系统不会写进剪贴板历史/云同步
+    val extras = clipData.description.extras ?: PersistableBundle().also {
+        clipData.description.extras = it
+    }
+    extras.putBoolean("android.content.extra.IS_SENSITIVE", true)
     clipboardManager.setPrimaryClip(clipData)
     longToastOnUi(R.string.copy_complete)
 }

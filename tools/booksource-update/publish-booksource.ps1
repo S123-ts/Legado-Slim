@@ -166,12 +166,15 @@ $sha256 = ([System.BitConverter]::ToString($hash) -replace "-", "").ToLower()
 $sha.Dispose()
 Write-Step ("包体积 {0} bytes，sha256 {1}" -f $bytes.Length, $sha256)
 
-# ---------- 版本：默认从 assets 现有版本戳读取，也可 -Version 指定 ----------
+# ---------- 版本：默认取内置版本戳 +1，也可 -Version 指定 ----------
+# 客户端 onlineBookSourceVersion 缺省回退到 bookSourceVersion，
+# 若清单版本等于内置戳，新装/从未在线更新的设备会判定「已是最新」，
+# 因此默认发布必须比内置戳高一级
 if ($Version -le 0) {
     $lcSrc = [System.IO.File]::ReadAllText($localConfigFile)
     $vMatch = [regex]::Match($lcSrc, 'isLastVersion\((\d+),\s*"bookSourceVersion"\)')
     if (-not $vMatch.Success) { throw "没能从 LocalConfig.kt 读取 bookSourceVersion，请用 -Version 指定" }
-    $Version = [int]$vMatch.Groups[1].Value
+    $Version = [int]$vMatch.Groups[1].Value + 1
 }
 Write-Step ("清单版本 version = $Version")
 

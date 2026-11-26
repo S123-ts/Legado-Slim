@@ -97,7 +97,7 @@ class ReadAloudMenuUiTest {
         PreferKey.readAloudControlsDrag, PreferKey.readAloudControlsDock, PreferKey.readAloudControlsWidth,
         PreferKey.readAloudControlsX, PreferKey.readAloudControlsY,
         PreferKey.readAloudWakeLock, PreferKey.ttsTimer, PreferKey.readAloudStart,
-        PreferKey.preDownloadNum, PreferKey.cronet,
+        PreferKey.preDownloadNum,
         PreferKey.readAloudByPage).associateWith { prefs.all[it] }
     private val savedRunning = BaseReadAloudService.isRun
     private val savedPaused = BaseReadAloudService.pause
@@ -439,7 +439,7 @@ class ReadAloudMenuUiTest {
             BackupConfig.contentKeys.forEach { BackupConfig.ignoreConfig[it] = true }
             BackupConfig.ignoreConfig[BackupConfig.settingContentKey] = false
             prefs.edit().putBoolean(PreferKey.onlyLatestBackup, true).commit()
-            runBlocking(Dispatchers.IO) { Backup.backupLocked(context, directory.path, uploadWebDav = false) }
+            runBlocking(Dispatchers.IO) { Backup.backupLocked(context, directory.path) }
             val archive = directory.listFiles()!!.single { it.extension == "zip" }
             ZipFile(archive).use { zip ->
                 val entry = zip.getEntry("config.xml") ?: error("Settings missing from real backup")
@@ -670,7 +670,7 @@ class ReadAloudMenuUiTest {
             BookChapter(bookUrl = fixture.bookUrl, url = "$base/chapter/$index", index = index,
                 title = "Speech chapter $index", baseUrl = base)
         }.also { speechChapters = it }
-        prefs.edit().putBoolean(PreferKey.cronet, false).putInt(PreferKey.preDownloadNum, 0)
+        prefs.edit().putInt(PreferKey.preDownloadNum, 0)
             .putBoolean(PreferKey.readAloudByPage, false).commit()
         appDb.bookSourceDao.insert(source)
         appDb.bookDao.insert(fixture)

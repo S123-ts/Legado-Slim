@@ -64,7 +64,6 @@ import io.legado.app.model.Download
 import splitties.systemservices.powerManager
 import splitties.views.bottomPadding
 import java.lang.ref.WeakReference
-import java.net.URLDecoder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 import androidx.core.graphics.createBitmap
@@ -290,10 +289,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             return@setOnLongClickListener false
         }
         currentWebView.setDownloadListener { url, _, contentDisposition, _, _ ->
-            var fileName = URLUtil.guessFileName(url, contentDisposition, null)
-            fileName = URLDecoder.decode(fileName, "UTF-8")
+            val rawName = URLUtil.guessFileName(url, contentDisposition, null)
+            val fileName = Download.sanitizeFileName(rawName)
             currentWebView.longSnackbar(fileName, getString(R.string.action_download)) {
-                Download.start(this, url, fileName)
+                Download.start(this, url, rawName)
             }
         }
     }
@@ -530,7 +529,16 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             handler: SslErrorHandler?,
             error: SslError?
         ) {
-            handler?.proceed()
+            // 默认拒绝：书源登录页可能带账号密码，不能无条件放行中间人证书
+            if (isFinishing || isDestroyed) {
+                handler?.cancel()
+                return
+            }
+            alert(R.string.webview_ssl_error_title) {
+                setMessage(R.string.webview_ssl_error_message)
+                noButton { handler?.cancel() }
+                yesButton { handler?.proceed() }
+            }
         }
 
     }

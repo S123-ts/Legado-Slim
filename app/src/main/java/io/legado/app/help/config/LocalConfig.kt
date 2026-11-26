@@ -17,7 +17,7 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
     private const val versionCodeKey = "appVersionCode"
 
     /**
-     * 本地密码,用来对需要备份的敏感信息加密,如 webdav 配置等
+     * 本地密码,用来对需要备份的敏感信息加密
      */
     var password: String?
         get() = getString("password", null)
@@ -53,9 +53,6 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
     val bookSourcesHelpVersionIsLast: Boolean
         get() = isLastVersion(1, "bookSourceHelpVersion", "firstOpenBookSources")
 
-    val webDavBookHelpVersionIsLast: Boolean
-        get() = isLastVersion(1, "webDavBookHelpVersion", "firstOpenWebDavBook")
-
     val ruleHelpVersionIsLast: Boolean
         get() = isLastVersion(1, "ruleHelpVersion")
 
@@ -66,7 +63,8 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         get() = !isLastVersion(3, "txtTocRuleVersion")
 
     val needUpRssSources: Boolean
-        get() = !isLastVersion(7, "rssSourceVersion")
+        // 2026-11-25 提到 8：内置 RSS 两条全部删除，不提版本老设备不会触发清理
+        get() = !isLastVersion(8, "rssSourceVersion")
 
     val needUpBookSources: Boolean
         // 2026-11-23 提到 9：内置书源 43→1（按用户要求只保留 https://sudugu520.com），不提版本老设备不会触发导入与剔除
@@ -149,12 +147,6 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         get() = getBoolean("deleteBookOriginal")
         set(value) {
             putBoolean("deleteBookOriginal", value)
-        }
-
-    var uploadImportedBookToWebDav: Boolean
-        get() = getBoolean("uploadImportedBookToWebDav")
-        set(value) {
-            putBoolean("uploadImportedBookToWebDav", value)
         }
 
     var appCrash: Boolean

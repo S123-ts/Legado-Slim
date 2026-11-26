@@ -6,4 +6,11 @@
     <exclude
         domain="sharedpref"
         path="js_source_api_credentials.xml.bak" />
+    <!-- 备份密码、cookie 等敏感数据不进入系统备份 -->
+    <exclude
+        domain="sharedpref"
+        path="local.xml" />
+    <exclude
+        domain="database"
+        path="legado.db" />
 </full-backup-content>

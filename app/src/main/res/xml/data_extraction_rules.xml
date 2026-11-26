@@ -7,6 +7,12 @@
         <exclude
             domain="sharedpref"
             path="js_source_api_credentials.xml.bak" />
+        <exclude
+            domain="sharedpref"
+            path="local.xml" />
+        <exclude
+            domain="database"
+            path="legado.db" />
     </cloud-backup>
     <device-transfer>
         <exclude
@@ -15,5 +21,11 @@
         <exclude
             domain="sharedpref"
             path="js_source_api_credentials.xml.bak" />
+        <exclude
+            domain="sharedpref"
+            path="local.xml" />
+        <exclude
+            domain="database"
+            path="legado.db" />
     </device-transfer>
 </data-extraction-rules>

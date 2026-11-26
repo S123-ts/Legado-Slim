@@ -70,6 +70,8 @@ class BackstageWebView(
     private val mHandler = Handler(Looper.getMainLooper())
     private var callback: Callback? = null
     private var pooledWebView: PooledWebView? = null
+    // 全局固定 key 会让并发章节的 result 互相覆盖，用实例 id 隔离
+    private val resultCacheKey = "webview_result_${System.identityHashCode(this)}"
 
     suspend fun getStrResponse(): StrResponse = withTimeout(timeout ?: 60000L) {
         suspendCancellableCoroutine { block ->
@@ -129,7 +131,7 @@ class BackstageWebView(
                         }
                     }
                     result?.let {
-                        CacheManager.put("webview_result", it)
+                        CacheManager.put(resultCacheKey, it)
                     }
                     webView.loadDataWithBaseURL(url, html, "text/html", getEncoding(), url)
                 }
@@ -230,7 +232,7 @@ class BackstageWebView(
             if (!ownsWebView(view, navigationContext)) return
             setCookie(url)
             result?.let {
-                view.evaluateJavascript("window.result = $nameCache.getFromMemory('webview_result')", null)
+                view.evaluateJavascript("window.result = $nameCache.getFromMemory('$resultCacheKey')", null)
             }
             val runnable = runnable ?: EvalJsRunnable(view, url, getJs()).also {
                 runnable = it

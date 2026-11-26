@@ -9,7 +9,6 @@ import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.help.AppWebDav
 import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.LocalConfig
@@ -74,7 +73,6 @@ internal fun selectedBackupFileNames(isEnabled: (String) -> Boolean): List<Strin
                     "autoTask.json",
                     "servers.json",
                     DirectLinkUpload.ruleFileName,
-                    BookCover.configFileName,
                 )
             )
         }
@@ -93,14 +91,6 @@ internal fun selectedBackupFileNames(isEnabled: (String) -> Boolean): List<Strin
         }
     }
 
-internal val lanTransferIgnoredPrefKeys = setOf(
-    PreferKey.remoteServerId,
-    PreferKey.webDavUrl,
-    PreferKey.webDavAccount,
-    PreferKey.webDavPassword,
-    PreferKey.webDavDir,
-)
-
 /**
  * 备份
  */
@@ -116,12 +106,7 @@ object Backup {
     private fun getNowZipFileName(): String {
         val backupDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
             .format(Date(System.currentTimeMillis()))
-        val deviceName = AppConfig.webDavDeviceName
-        return if (deviceName?.isNotBlank() == true) {
-            "backup${backupDate}-${deviceName}.zip"
-        } else {
-            "backup${backupDate}.zip"
-        }.normalizeFileName()
+        return "backup${backupDate}.zip".normalizeFileName()
     }
 
     internal fun shouldBackup(now: Long = System.currentTimeMillis()): Boolean {
@@ -141,7 +126,7 @@ object Backup {
         backupRestoreMutex.withLock {
             if (AppConfig.autoBackup && shouldBackup()) {
                 withContext(IO) {
-                    check(backup(context, AppConfig.backupPath, uploadWebDav = AppConfig.autoBackupWebDav)) {
+                    check(backup(context, AppConfig.backupPath)) {
                         "生成备份失败"
                     }
                 }
@@ -149,10 +134,10 @@ object Backup {
         }
     }
 
-    suspend fun backupLocked(context: Context, path: String?, uploadWebDav: Boolean = true) {
+    suspend fun backupLocked(context: Context, path: String?) {
         backupRestoreMutex.withLock {
             withContext(IO) {
-                check(backup(context, path, uploadWebDav = uploadWebDav)) { "生成备份失败" }
+                check(backup(context, path)) { "生成备份失败" }
             }
         }
     }
@@ -161,7 +146,6 @@ object Backup {
         context: Context,
         path: String?,
         lanTransfer: Boolean = false,
-        uploadWebDav: Boolean = !lanTransfer,
         contentKeys: Set<String>? = null,
         workingZipFile: File = File(zipFilePath),
     ): Boolean {
@@ -232,8 +216,17 @@ object Backup {
             writeEmpty = true
         )
         writeListToJson(appDb.bookGroupDao.all, "bookGroup.json", backupPath)
-        writeListToJson(appDb.bookSourceDao.all, "bookSource.json", backupPath)
-        writeListToJson(appDb.rssSourceDao.all, "rssSources.json", backupPath)
+        // 书源/RSS/TTS 的 header 常带 Cookie，设置备份密码时一并加密；
+        // 恢复端按内容特征识别密文，旧备份的明文仍可正常恢复。
+        val sensitivePassword = password.takeIf { !it.isNullOrBlank() && !lanTransfer }
+        writeListToJson(
+            appDb.bookSourceDao.all, "bookSource.json", backupPath,
+            encryptPassword = sensitivePassword
+        )
+        writeListToJson(
+            appDb.rssSourceDao.all, "rssSources.json", backupPath,
+            encryptPassword = sensitivePassword
+        )
         writeListToJson(appDb.rssStarDao.all, "rssStar.json", backupPath)
         writeListToJson(
             ReplacePreviewConfig.withSamples(appDb.replaceRuleDao.all),
@@ -249,16 +242,17 @@ object Backup {
         writeListToJson(appDb.searchKeywordDao.all, "searchHistory.json", backupPath)
         writeListToJson(appDb.ruleSubDao.all, "sourceSub.json", backupPath)
         writeListToJson(appDb.txtTocRuleDao.all, "txtTocRule.json", backupPath)
-        writeListToJson(appDb.httpTTSDao.all, "httpTTS.json", backupPath)
+        writeListToJson(
+            appDb.httpTTSDao.all, "httpTTS.json", backupPath,
+            encryptPassword = sensitivePassword
+        )
         writeListToJson(appDb.keyboardAssistsDao.all, "keyboardAssists.json", backupPath)
         writeListToJson(appDb.autoTaskRuleDao.all(), "autoTask.json", backupPath)
         GSON.toJson(appDb.serverDao.all).let { json ->
-            aes.runCatching {
-                encryptBase64(json)
-            }.getOrDefault(json).let {
-                FileUtils.createFileIfNotExist(backupPath + File.separator + "servers.json")
-                    .writeText(it)
-            }
+            // 加密失败必须中止备份，不能静默把服务器凭据写成明文
+            val encrypted = aes.encryptBase64(json)
+            FileUtils.createFileIfNotExist(backupPath + File.separator + "servers.json")
+                .writeText(encrypted)
         }
         if (BackupConfig.cookieContentKey in enabledContentKeys) {
             val encryptedCookies = aes.encryptBase64(GSON.toJson(appDb.cookieDao.all))
@@ -286,13 +280,10 @@ object Backup {
             FileUtils.createFileIfNotExist(backupPath + File.separator + ThemeConfig.configFileName)
                 .writeText(it)
         }
-        DirectLinkUpload.getConfig()?.takeUnless { lanTransfer }?.let {
+        DirectLinkUpload.getConfig()?.takeUnless { lanTransfer }?.let { config ->
+            val json = GSON.toJson(config)
             FileUtils.createFileIfNotExist(backupPath + File.separator + DirectLinkUpload.ruleFileName)
-                .writeText(GSON.toJson(it))
-        }
-        BookCover.getConfig()?.let {
-            FileUtils.createFileIfNotExist(backupPath + File.separator + BookCover.configFileName)
-                .writeText(GSON.toJson(it))
+                .writeText(sensitivePassword?.let { BackupCryptoV2.encrypt(it, json) } ?: json)
         }
         currentCoroutineContext().ensureActive()
         val preferenceSnapshot = HashMap<String, Any?>(appCtx.defaultSharedPreferences.all)
@@ -302,26 +293,16 @@ object Backup {
         writePreferenceSnapshot(appCtx, backupPath, "config") {
             putInt("readRecordSort", LocalConfig.getInt("readRecordSort", 0))
             preferenceSnapshot.forEach { (key, value) ->
-                if (BackupConfig.keyIsNotIgnore(key) &&
-                    (!lanTransfer || key !in lanTransferIgnoredPrefKeys)
-                ) {
-                    when (key) {
-                        PreferKey.webDavPassword -> {
-                            putString(key, aes.runCatching {
-                                encryptBase64(value.toString())
-                            }.getOrDefault(value.toString()))
-                        }
-
-                        else -> when (value) {
-                            is Int -> putInt(key, value)
-                            is Boolean -> putBoolean(key, value)
-                            is Long -> putLong(key, value)
-                            is Float -> putFloat(key, value)
-                            is String -> putString(key, value)
-                            is Set<*> -> {
-                                @Suppress("UNCHECKED_CAST")
-                                putStringSet(key, value as Set<String>)
-                            }
+                if (BackupConfig.keyIsNotIgnore(key)) {
+                    when (value) {
+                        is Int -> putInt(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        is Long -> putLong(key, value)
+                        is Float -> putFloat(key, value)
+                        is String -> putString(key, value)
+                        is Set<*> -> {
+                            @Suppress("UNCHECKED_CAST")
+                            putStringSet(key, value as Set<String>)
                         }
                     }
                 }
@@ -364,6 +345,8 @@ object Backup {
             }
         }
         FileUtils.delete(workingZipFile.absolutePath.replace("tmp_", ""))
+        // 完整性清单：只覆盖顶层 json 配置，旧备份无此文件时恢复端跳过校验
+        BackupManifest.write(File(backupPath), paths)?.let { paths.add(it.absolutePath) }
         val backupFileName = if (AppConfig.onlyLatestBackup) {
             "backup.zip"
         } else {
@@ -384,14 +367,6 @@ object Backup {
                     copyBackup(workingZipFile, File(path), backupFileName)
                 }
             }
-            if (uploadWebDav) {
-                AppWebDav.backUpWebDav(zipFileName)
-                if (backupBackgrounds) {
-                    backgroundPaths.map {
-                        if (it.contains(File.separator)) File(it) else appCtx.externalFiles.getFile("bg", it)
-                    }.let { AppWebDav.upBgs(it.toTypedArray()) }
-                }
-            }
             currentCoroutineContext().ensureActive()
             if (!lanTransfer) LocalConfig.lastBackup = System.currentTimeMillis()
             return true
@@ -405,15 +380,26 @@ object Backup {
         list: List<Any>,
         fileName: String,
         path: String,
-        writeEmpty: Boolean = false
+        writeEmpty: Boolean = false,
+        encryptPassword: String? = null
     ) {
         currentCoroutineContext().ensureActive()
         withContext(IO) {
             if (list.isNotEmpty() || writeEmpty) {
                 LogUtils.d(TAG, "阅读备份 $fileName 列表大小 ${list.size}")
                 val file = FileUtils.createFileIfNotExist(path + File.separator + fileName)
-                file.outputStream().buffered().use {
-                    GSON.writeToOutputStream(it, list)
+                if (encryptPassword == null) {
+                    file.outputStream().buffered().use {
+                        GSON.writeToOutputStream(it, list)
+                    }
+                } else {
+                    val bytes = java.io.ByteArrayOutputStream().use { out ->
+                        GSON.writeToOutputStream(out, list)
+                        out.toByteArray()
+                    }
+                    file.writeText(
+                        BackupCryptoV2.encrypt(encryptPassword, String(bytes, Charsets.UTF_8))
+                    )
                 }
                 LogUtils.d(TAG, "阅读备份 $fileName 写入大小 ${file.length()}")
             } else {

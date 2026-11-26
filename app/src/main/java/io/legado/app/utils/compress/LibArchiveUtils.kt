@@ -227,12 +227,16 @@ object LibArchiveUtils {
     ): List<File> {
         destDir ?: throw NullPointerException("解压路径不能为空")
         val files = arrayListOf<File>()
-
+        var totalBytes = 0L
 
         try {
             var entry: Long
 
             while (Archive.readNextHeader(archive).also { entry = it } != 0L) {
+                // 与 ZipUtils 同一上限，7z/rar 等格式也不能靠超大包耗尽磁盘
+                if (files.size >= ZipUtils.MAX_UNZIP_ENTRIES) {
+                    throw SecurityException("压缩包条目数超过 ${ZipUtils.MAX_UNZIP_ENTRIES}，已中止")
+                }
                 val entryName =
                     getEntryString(ArchiveEntry.pathnameUtf8(entry), ArchiveEntry.pathname(entry))
                         ?: continue
@@ -251,10 +255,15 @@ object LibArchiveUtils {
 
                 ParcelFileDescriptor.open(entryFile, ParcelFileDescriptor.MODE_WRITE_ONLY).use {
                     Archive.readDataIntoFd(archive, it.fd)
-                    files.add(entryFile)
                 }
-
-
+                totalBytes += entryFile.length()
+                if (totalBytes > ZipUtils.MAX_UNZIP_BYTES) {
+                    entryFile.delete()
+                    throw SecurityException(
+                        "压缩包解压超过 ${ZipUtils.MAX_UNZIP_BYTES / 1024 / 1024}MB，已中止"
+                    )
+                }
+                files.add(entryFile)
             }
         } finally {
             Archive.free(archive)

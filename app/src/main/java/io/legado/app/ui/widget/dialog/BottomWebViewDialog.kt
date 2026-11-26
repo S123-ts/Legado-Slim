@@ -83,6 +83,7 @@ import io.legado.app.help.webView.WebJsExtensions.Companion.nameUrl
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.lib.dialogs.SelectItem
+import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.selector
 import io.legado.app.model.Download
 import io.legado.app.ui.file.HandleFileContract
@@ -99,7 +100,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.lang.ref.WeakReference
-import java.net.URLDecoder
 import java.util.ArrayDeque
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -790,10 +790,10 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
             return@setOnLongClickListener false
         }
         currentWebView.setDownloadListener { url, _, contentDisposition, _, _ ->
-            var fileName = URLUtil.guessFileName(url, contentDisposition, null)
-            fileName = URLDecoder.decode(fileName, "UTF-8")
+            val rawName = URLUtil.guessFileName(url, contentDisposition, null)
+            val fileName = Download.sanitizeFileName(rawName)
             currentWebView.longSnackbar(fileName, getString(R.string.action_download)) {
-                Download.start(requireContext(), url, fileName)
+                Download.start(requireContext(), url, rawName)
             }
         }
     }
@@ -1233,7 +1233,17 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
         override fun onReceivedSslError(
             view: WebView?, handler: SslErrorHandler?, error: SslError?
         ) {
-            handler?.proceed()
+            if (!isAdded || isRemoving || parentFragmentManager.isStateSaved) {
+                handler?.cancel()
+                return
+            }
+            alert(R.string.webview_ssl_error_title) {
+                setMessage(R.string.webview_ssl_error_message)
+                noButton { handler?.cancel() }
+                yesButton {
+                    if (isAdded && !isRemoving) handler?.proceed() else handler?.cancel()
+                }
+            }
         }
 
         private var jsInjected = false

@@ -122,7 +122,6 @@ class ContentReversalUiTest {
     @Test fun refreshUsesThemeChangesAndTheExplicitPreloadRange() {
         scenario?.close()
         scenario = null
-        val originalCronet = prefs.all[PreferKey.cronet] as Boolean?
         val config = ReadBookConfig.durConfig
         val originalColor = ReadBookConfig.textColor
         val bodyVersion = AtomicInteger(1)
@@ -183,7 +182,7 @@ class ContentReversalUiTest {
                 title = "Chapter ${it + 1}", baseUrl = base)
         }
         try {
-            prefs.edit().putBoolean(PreferKey.cronet, false).putInt(PreferKey.preDownloadNum, 2).commit()
+            prefs.edit().putInt(PreferKey.preDownloadNum, 2).commit()
             source.getContentRule().content = "@js:chapter.putVariable('refreshVersion', " +
                 "result.substring(result.lastIndexOf('Version '))); chapter.putImgUrl(''); result"
             appDb.bookSourceDao.insert(source)
@@ -497,9 +496,7 @@ class ContentReversalUiTest {
             scenario = null
             server.stop()
             config.setCurTextColor(originalColor)
-            prefs.edit().apply {
-                if (originalCronet == null) remove(PreferKey.cronet) else putBoolean(PreferKey.cronet, originalCronet)
-            }.commit()
+            prefs.edit().commit()
             BookHelp.clearCache(book)
         }
     }

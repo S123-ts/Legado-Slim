@@ -158,9 +158,10 @@ class BookSourceUpdateDialog : BaseDialogFragment(R.layout.dialog_booksource_upd
                 val sources = GSON.fromJsonArray<BookSource>(json).getOrThrow()
                 RuleUpdate.cacheBookSourceMap[BookSourceUpdate.packageUrl(baseUrl, manifest)] = sources
             }
-            LocalConfig.onlineBookSourceVersion = manifest.version
         }.onSuccess {
             if (!isAdded || view == null) return@onSuccess
+            // 下载与解析都成功后才推进版本戳；失败时保留旧值以便重试
+            LocalConfig.onlineBookSourceVersion = manifest.version
             if (useBuiltinSync) {
                 toastOnUi(getString(R.string.booksource_synced))
                 dismiss()

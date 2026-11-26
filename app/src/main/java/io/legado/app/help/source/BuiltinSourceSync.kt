@@ -86,7 +86,14 @@ object BuiltinSourceSync {
                 oldUrl != entry.source.bookSourceUrl -> {
                     // 换 URL：删旧、插新
                     toDelete.add(oldUrl)
-                    toInsert.add(entry.source)
+                    // 用户删除时登记的是当时的 URL。换域名后新 URL 不在黑名单，
+                    // 若只看新 URL 会把用户删过的源自动恢复。
+                    // 旧 URL 在黑名单则只删不插。
+                    if (BuiltinSourceRegistry.isRemoved(oldUrl)) {
+                        removed++
+                    } else {
+                        toInsert.add(entry.source)
+                    }
                     updated++
                 }
 

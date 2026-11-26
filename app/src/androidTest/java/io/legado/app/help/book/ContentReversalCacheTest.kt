@@ -58,7 +58,6 @@ class ContentReversalCacheTest {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val context = instrumentation.targetContext
             val preferences = context.defaultSharedPreferences
-            val oldCronet = preferences.all[PreferKey.cronet] as Boolean?
             val oldPreload = preferences.all[PreferKey.preDownloadNum] as Int?
             val savedBook = ReadBook.book
             val originalColor = ReadBookConfig.textColor
@@ -138,7 +137,6 @@ class ContentReversalCacheTest {
                     .also { appDb.bookChapterDao.insert(*it.toTypedArray()) }
             }
             try {
-                preferences.edit().putBoolean(PreferKey.cronet, false).commit()
                 appDb.bookSourceDao.insert(source)
                 withContext(Main) { ReadBook.book = Book(bookUrl = "$base/foreground", name = "Unrelated foreground") }
                 books.forEachIndexed { id, book -> refreshBookResources(source, book, chapters[id]) }
@@ -295,7 +293,6 @@ class ContentReversalCacheTest {
                 server.stop()
                 appDb.bookSourceDao.delete(source)
                 preferences.edit().apply {
-                    if (oldCronet == null) remove(PreferKey.cronet) else putBoolean(PreferKey.cronet, oldCronet)
                     if (oldPreload == null) remove(PreferKey.preDownloadNum) else putInt(PreferKey.preDownloadNum, oldPreload)
                 }.commit()
             }
@@ -333,11 +330,9 @@ class ContentReversalCacheTest {
                 }
             }
             val preferences = InstrumentationRegistry.getInstrumentation().targetContext.defaultSharedPreferences
-            val previousCronet = preferences.all[PreferKey.cronet] as Boolean?
             server.start()
             val src = "http://127.0.0.1:${server.listeningPort}/bubble.png"
             try {
-                preferences.edit().putBoolean(PreferKey.cronet, false).commit()
                 val file = BookHelp.getImage(book, src)
                 BookHelp.writeImage(book, src, oldBytes)
                 assertEquals(Size(4, 2), BitmapUtils.getImageSize(file.absolutePath))
@@ -363,9 +358,6 @@ class ContentReversalCacheTest {
                 release.countDown()
                 server.stop()
                 ImageProvider.clearImage(book, src)
-                preferences.edit().apply {
-                    if (previousCronet == null) remove(PreferKey.cronet) else putBoolean(PreferKey.cronet, previousCronet)
-                }.commit()
             }
         }
     }

@@ -210,14 +210,19 @@ object LogUpload {
     }
 
     /**
-     * 脱敏：日志里出现的 Cookie / Authorization / token 只保留键名。
+     * 脱敏：日志里出现的凭据键只保留键名，URL query 里的密钥值也一并打码。
      */
     private val sensitivePattern = Regex(
-        "(?i)(cookie|authorization|x-legado-token|token)\\s*[:=]\\s*[^\\s,;]+"
+        """(?i)(cookie|set-cookie|authorization|auth|token|password|passwd|pwd|secret|apikey|api_key|signature|sign|session|jsessionid)\s*[:=]\s*[^\s,;]+"""
+    )
+
+    private val sensitiveQueryPattern = Regex(
+        """(?i)([?&](?:token|password|passwd|pwd|secret|apikey|api_key|key|sign|signature|auth|session)=)[^&\s]+"""
     )
 
     private fun maskSensitive(text: String): String =
         text.replace(sensitivePattern) { match -> "${match.groupValues[1]}=******" }
+            .replace(sensitiveQueryPattern) { match -> "${match.groupValues[1]}******" }
 
     /**
      * info.txt：设备与版本信息 + 内存里的 AppLog，看日志时先看这个

@@ -14,7 +14,6 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.saveReadRecordSnapshot
-import io.legado.app.help.AppWebDav
 import io.legado.app.help.DefaultData
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.addType
@@ -350,17 +349,6 @@ class MainViewModel(application: Application) : BaseViewModel(application) {
                 }
             }
         }
-    }
-
-    fun restoreWebDav(name: String, restoredLastBackup: Long) {
-        executeLazy {
-            AppWebDav.restoreWebDav(name)
-        }.onSuccess {
-            LocalConfig.lastBackup = maxOf(LocalConfig.lastBackup, restoredLastBackup)
-        }.onError {
-            AppLog.put("WebDav恢复出错\n${it.localizedMessage}", it)
-            context.toastOnUi("${context.getString(R.string.restore_fail)}\n${it.localizedMessage}")
-        }.start()
     }
 
     private fun deleteNotShelfBook() {

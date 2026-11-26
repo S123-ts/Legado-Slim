@@ -79,7 +79,7 @@ class ReaderSourceReimportUiTest {
     private val context = instrumentation.targetContext
     private val prefs = context.defaultSharedPreferences
     private val prefKeys = listOf(PreferKey.readerMenuConfig, PreferKey.preDownloadNum,
-        PreferKey.clickActionMC, PreferKey.cronet, PreferKey.autoBackup, PreferKey.onlyLatestBackup, PreferKey.importReplaceSource,
+        PreferKey.clickActionMC, PreferKey.autoBackup, PreferKey.onlyLatestBackup, PreferKey.importReplaceSource,
         PreferKey.importRememberGroup, PreferKey.importLastGroup, PreferKey.importLastGroupAdd,
         PreferKey.importKeepName, PreferKey.importKeepGroup, PreferKey.importKeepEnable)
     private val savedPrefs = prefKeys.associateWith { prefs.all[it] }
@@ -114,7 +114,7 @@ class ReaderSourceReimportUiTest {
 
     @Before fun setUp() {
         prefs.edit().putInt(PreferKey.preDownloadNum, 0).putInt(PreferKey.clickActionMC, 0)
-            .putBoolean(PreferKey.cronet, false).putBoolean(PreferKey.autoBackup, false)
+            .putBoolean(PreferKey.autoBackup, false)
             .putBoolean(PreferKey.onlyLatestBackup, true)
             .putBoolean(PreferKey.importReplaceSource, true).putBoolean(PreferKey.importRememberGroup, false)
             .putBoolean(PreferKey.importKeepName, true).putBoolean(PreferKey.importKeepGroup, true)
@@ -357,7 +357,7 @@ class ReaderSourceReimportUiTest {
             backupDir.mkdirs()
             BackupConfig.contentKeys.forEach { BackupConfig.ignoreConfig[it] = it != BackupConfig.settingContentKey }
             BackupConfig.ignoreConfig["readConfig"] = false
-            Backup.backupLocked(context, backupDir.path, uploadWebDav = false)
+            Backup.backupLocked(context, backupDir.path)
             saveReaderMenuConfig(context, ReaderMenuConfig.default())
             Restore.restoreOrThrow(context, File(backupDir, "backup.zip").toUri(), lanTransfer = true)
         }

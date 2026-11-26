@@ -10,8 +10,6 @@
     <string name="menu_backup">備份</string>
     <string name="menu_restore">復原</string>
     <string name="menu_import_old">匯入閱讀資料</string>
-    <string name="webdav_cache_backup">離線快取書籍備份</string>
-    <string name="webdav_cache_backup_s">匯出本機同時備份到legado資料夾下exports目錄</string>
     <string name="backup_path">備份路徑</string>
     <string name="select_backup_path">請選擇備份路徑</string>
     <string name="menu_import_old_version">匯入舊版資料</string>
@@ -93,9 +91,7 @@
     <string name="about_description">
         \u3000\u3000這是一款使用Kotlin全新開發的開源的閱讀軟體，歡迎您的加入。
     </string>
-    <string name="app_share_description">
-        閱讀3.0下載網址：\nhttps://github.com/LegadoTeam/legado/releases
-    </string>
+    <string name="app_share_description">閱讀3.0</string>
     <string name="version_name">Version %s</string>
     <string name="pt_background_verification">後臺校驗書源</string>
     <string name="ps_background_verification">打開後可以在校驗書源時自由操作</string>
@@ -104,8 +100,6 @@
     <string name="pt_auto_download">自動下載最新章節</string>
     <string name="ps_auto_download">更新書籍時自動下載最新章節</string>
     <string name="backup_restore">備份與復原</string>
-    <string name="web_dav_set">WebDav設定</string>
-    <string name="web_dav_set_import_old">WebDav設定/匯入舊版本資料</string>
     <string name="backup">備份</string>
     <string name="restore">復原</string>
     <string name="backup_permission">備份請給予儲存權限</string>
@@ -616,12 +610,6 @@
     <string name="load_toc">載入目錄</string>
     <string name="load_info">載入詳情頁</string>
     <string name="tts">文字轉語音</string>
-    <string name="web_dav_pw">WebDav 密碼</string>
-    <string name="web_dav_pw_s">輸入你的WebDav授權密碼</string>
-    <string name="web_dav_url_s">輸入你的伺服器地址</string>
-    <string name="web_dav_url">WebDav 伺服器地址</string>
-    <string name="web_dav_account">WebDav 帳號</string>
-    <string name="web_dav_account_s">輸入你的WebDav帳號</string>
     <string name="rss_source">訂閱源</string>
     <string name="rss_source_edit">編輯訂閱源</string>
     <string name="screen">篩選</string>
@@ -766,8 +754,7 @@
     <string name="punctuation_compress_all">全部半形</string>
     <string name="auto_page_speed">自動翻頁速度</string>
     <string name="sort_by_url">地址排序</string>
-    <string name="backup_summary">本機和 WebDav 一起備份</string>
-    <string name="restore_summary">優先從 WebDav 復原，長按從本機復原</string>
+    <string name="restore_summary">Restore from the local backup</string>
     <string name="import_old_summary">選擇舊版備份資料夾</string>
     <string name="enabled">已啟用</string>
     <string name="disabled">已禁用</string>
@@ -790,7 +777,7 @@
     <string name="restore_ignore">復原忽略列表</string>
     <string name="restore_ignore_summary">復原時忽略一些內容不復原，方便不同手機配置不同</string>
     <string name="backup_content">備份內容</string>
-    <string name="backup_content_summary">選擇本機與 WebDAV 備份中包含的資料和媒體</string>
+    <string name="backup_content_summary">Select the data and media included in the local backup</string>
     <string name="backup_content_bookshelf">書架與分組</string>
     <string name="backup_content_annotations">書籤與標註</string>
     <string name="backup_content_sources">書源與訂閱</string>
@@ -892,7 +879,6 @@
     <string name="export_folder">匯出資料夾</string>
     <string name="export_charset">匯出編碼</string>
     <string name="export_no_chapter_name">TXT不匯出章節名</string>
-    <string name="export_to_web_dav">匯出到WebDav</string>
     <string name="reverse_content">反轉內容</string>
     <string name="debug">除錯</string>
     <string name="crash_log">當機日誌</string>
@@ -945,7 +931,6 @@
     <string name="check_source_show_debug_message">校驗書源顯示詳細資訊</string>
     <string name="check_source_show_debug_message_summary">書源校驗時顯示網路請求步驟和時間</string>
     <string name="need_login">需登入</string>
-    <string name="pref_cronet_summary">使用Cronet網路元件</string>
     <string name="anti_alias">抗鋸齒</string>
     <string name="pref_anti_alias_summary">繪製圖片時抗鋸齒</string>
     <string name="upload_url">上傳URL</string>
@@ -1049,8 +1034,6 @@
     <string name="url_option">Url參數</string>
     <string name="only_wifi">僅WIFI</string>
     <string name="only_wifi_summary">僅在wifi下載入網路封面</string>
-    <string name="cover_rule">封面規則</string>
-    <string name="cover_rule_summary">進入詳情頁時使用封面規則重新獲取封面</string>
     <string name="scroll_to_dur_source">定位到目前書源</string>
     <string name="sys_tts_config">系統tts設定</string>
     <string name="sys_tts_config_summary">打開系統tts設定介面</string>
@@ -1073,7 +1056,6 @@
     <string name="upload_book_fail">上傳失敗</string>
     <string name="download_book_success">下載成功</string>
     <string name="download_book_fail">下載失敗</string>
-    <string name="upload_to_remote">上傳</string>
     <string name="add_remote_book">远程書籍</string>
     <string name="bitmap_cache_size_summary">目前最大快取 %1$s MB</string>
     <string name="bitmap_cache_size">圖片繪製快取</string>
@@ -1134,7 +1116,6 @@
     <string name="toggle_search_scope">切換</string>
     <string name="sure_clear_search_history">是否確認清除所有搜尋歷史記錄</string>
     <string name="no_anim_scroll_page">禁用滾動點擊動畫</string>
-    <string name="webdav_device_name">裝置名稱</string>
     <string name="read_aloud_wake_lock">朗讀服務喚醒鎖</string>
     <string name="read_aloud_wake_lock_summary">開啟朗讀的時候啟用喚醒鎖，有些手機開啟喚醒鎖會被殺後台</string>
     <string name="audio_play_wake_lock">音訊服務喚醒鎖</string>
@@ -1150,7 +1131,6 @@
     <string name="same_title_removed">移除重复标题</string>
     <string name="update_book_fail">更新失败</string>
     <string name="notification_permission_rationale">阅读需要发送通知来显示朗读控制和下载进度</string>
-    <string name="webdav_after_local_restore_confirm">webDav书源比本地新,是否恢复</string>
     <string name="c_whitelist">白名单(contentWhitelist)</string>
     <string name="c_blacklist">黑名单(contentBlacklist)</string>
     <string name="confirm">确认</string>
@@ -1167,7 +1147,6 @@
     <string name="import_dict_rule">导入字典规则</string>
     <string name="keep_group">保留分组</string>
     <string name="server_config">服务器配置</string>
-    <string name="sure_upload">远程webDav链接已存在，是否继续</string>
     <string name="unsupport_archivefile_entry">压缩文件内没有支持的文件</string>
     <string name="no_books_dir">没有设置书籍保存位置!</string>
     <string name="delete_alert">删除提醒</string>
@@ -1188,7 +1167,6 @@
     <string name="source_variables_backup_password_required">備份或復原來源變數前，請先設定非空的本機密碼。</string>
     <string name="only_latest_backup_t">仅保留最新备份</string>
     <string name="only_latest_backup_s">本地备份仅保留最新备份文件</string>
-    <string name="webdav_application_authorization_error">webDav应用验证失败</string>
     <string name="load_word_count">加載字數</string>
     <string name="replace_exclude_scope">排除范围，选填书名或者书源 URL</string>
     <string name="format_js_rule">格式化规则(formatJs)</string>
@@ -1331,4 +1309,9 @@
     <string name="content_search_scope_up">向上</string>
     <string name="content_search_anchor_unavailable">正文處理後無法可靠定位目前閱讀位置。請返回閱讀頁重試，或切換為全域搜尋。</string>
     <string name="content_search_result_unavailable">無法在閱讀正文中可靠定位此結果。請檢查替換淨化和標題設定後重新搜尋。</string>
+    <string name="app_update_verify_failed">更新包校驗失敗，已刪除下載檔案</string>
+    <string name="webview_ssl_error_title">憑證錯誤</string>
+    <string name="webview_ssl_error_message">站點憑證驗證失敗，繼續訪問可能洩露登入資訊。是否仍然繼續？</string>
+    <string name="import_url_rejected">導入地址被拒絕：僅允許公開的 http(s) 地址</string>
+    <string name="encrypted_backup_password_required">該備份含加密設定，請填寫備份密碼後恢復</string>
 </resources>

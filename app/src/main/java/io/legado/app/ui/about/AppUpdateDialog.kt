@@ -138,9 +138,19 @@ class AppUpdateDialog : BaseDialogFragment(R.layout.dialog_app_update) {
         val manifest = pendingManifest ?: return
         val baseUrl = currentBaseUrl ?: return
         val url = AppUpdate.apkUrl(baseUrl, manifest)
-        val name = manifest.apkName.ifBlank { "legado_${manifest.versionName}.apk" }
+        // apkName 来自网络清单，必须是纯文件名，防止路径穿越
+        val rawName = manifest.apkName.ifBlank { "legado_${manifest.versionName}.apk" }
             .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-        Download.start(requireContext(), url, name, isAppUpdate = true)
+        val name = rawName.takeIf {
+            it.matches(Regex("""[A-Za-z0-9._-]+\.apk$""", RegexOption.IGNORE_CASE))
+        } ?: "legado_${manifest.versionName}.apk"
+        Download.start(
+            requireContext(),
+            url,
+            name,
+            isAppUpdate = true,
+            expectedSha256 = manifest.sha256
+        )
         toastOnUi(R.string.download_start)
         dismiss()
     }

@@ -94,8 +94,7 @@ class SharedFileImportTest {
     @Before fun setUp() {
         directory.mkdirs()
         File(directory, "books").mkdirs()
-        prefs.edit().putBoolean(PreferKey.cronet, false)
-            .putBoolean(PreferKey.autoBackup, false)
+        prefs.edit().putBoolean(PreferKey.autoBackup, false)
             .putString(PreferKey.defaultBookTreeUri, File(directory, "books").path)
             .putBoolean(PreferKey.onlyLatestBackup, true).commit()
         LocalConfig.edit().putBoolean("privacyPolicyOk", true)
@@ -260,7 +259,7 @@ class SharedFileImportTest {
             BackupConfig.sourceContentKey, BackupConfig.settingContentKey)
             .forEach { BackupConfig.ignoreConfig[it] = false }
         val output = File(directory, "backup").apply { mkdirs() }
-        Backup.backupLocked(context, output.path, uploadWebDav = false)
+        Backup.backupLocked(context, output.path)
         val archive = output.listFiles()!!.single { it.extension == "zip" }
         ZipFile(archive).use { zip ->
             listOf("bookshelf.json", "bookSource.json", "highlightRule.json", "config.xml")

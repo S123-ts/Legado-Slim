@@ -502,13 +502,17 @@ class HttpReadAloudService : BaseReadAloudService(),
                 )
                 val checkJs = httpTts.loginCheckJs
                 val response = kotlin.runCatching {
-                    analyzeUrl.getResponseAwait().let {
+                    analyzeUrl.getResponseAwait().let { sourceResponse ->
                         currentCoroutineContext().ensureActive()
                         ensureSessionActive(sessionId)
                         if (!checkJs.isNullOrBlank()) {
-                            analyzeUrl.evalJS(checkJs, it) as Response
+                            val checkedResponse = analyzeUrl.evalJS(checkJs, sourceResponse) as Response
+                            // JS 返回全新 Response 时，原响应的 body 不再被消费；
+                            // 不关闭会导致连接池泄漏。同一对象则不能关，否则流被提前关闭。
+                            if (checkedResponse !== sourceResponse) sourceResponse.close()
+                            checkedResponse
                         } else {
-                            it
+                            sourceResponse
                         }
                     }
                 }.getOrElse { throwable ->

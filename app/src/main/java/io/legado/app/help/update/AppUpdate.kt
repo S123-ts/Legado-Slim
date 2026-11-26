@@ -129,6 +129,14 @@ object AppUpdate {
     }
 
     /**
+     * 清单必须提供 64 位十六进制 sha256，否则拒绝下载 apk。
+     * 缺校验值时「检查到新版本」没有安全意义，内网明文通道尤其如此。
+     */
+    fun isValidSha256(value: String): Boolean {
+        return value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+    }
+
+    /**
      * 清单里 apkUrl 优先，没填就用 apkName；都支持相对路径
      */
     fun apkUrl(baseUrl: String, manifest: ReleaseManifest): String {
@@ -145,9 +153,11 @@ object AppUpdate {
      * 拉取清单，只负责取回，是否是新版本由调用方判断
      */
     fun check(scope: CoroutineScope, rawBaseUrl: String?): Coroutine<ReleaseManifest> {
-        val base = normalizeServerUrl(rawBaseUrl)
-            ?: throw NoStackTraceException("更新地址无效")
         return Coroutine.async(scope) {
+            // 校验放进协程内，与 BookSourceUpdate.check 一致，
+            // 调用方 .onError{} 才能接到错误而不是同步崩溃
+            val base = normalizeServerUrl(rawBaseUrl)
+                ?: throw NoStackTraceException("更新地址无效")
             val response = try {
                 updateClient.newCallResponse {
                     url(manifestUrl(base))
@@ -169,6 +179,9 @@ object AppUpdate {
                 }.getOrNull() ?: throw NoStackTraceException("update.json 无法解析")
                 if (manifest.versionName.isBlank() && manifest.versionCode <= 0L) {
                     throw NoStackTraceException("update.json 缺少版本信息")
+                }
+                if (!isValidSha256(manifest.sha256)) {
+                    throw NoStackTraceException("update.json 缺少有效的 sha256，拒绝下载")
                 }
                 manifest
             }
@@ -233,8 +246,9 @@ internal fun compareVersionName(left: String?, right: String?): Int {
     val rightText = right?.trim().orEmpty()
     if (leftText.isEmpty()) return if (rightText.isEmpty()) 0 else -1
     if (rightText.isEmpty()) return 1
-    val leftParts = leftText.split('.', '-', '_')
-    val rightParts = rightText.split('.', '-', '_')
+    // 兼容 v3.28 这类带前缀的远端版本名，否则首段解析为 0 会误判为旧版
+    val leftParts = leftText.trimStart('v', 'V').split('.', '-', '_')
+    val rightParts = rightText.trimStart('v', 'V').split('.', '-', '_')
     for (index in 0 until maxOf(leftParts.size, rightParts.size)) {
         val leftValue = leftParts.getOrNull(index)?.toLongOrNull() ?: 0L
         val rightValue = rightParts.getOrNull(index)?.toLongOrNull() ?: 0L

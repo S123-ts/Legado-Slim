@@ -259,7 +259,7 @@ class BookSourceCheckUiTest {
         BackupConfig.contentKeys.forEach {
             BackupConfig.ignoreConfig[it] = it != BackupConfig.settingContentKey
         }
-        Backup.backupLocked(context, null, uploadWebDav = false)
+        Backup.backupLocked(context, null)
         val backup = File(Backup.zipFilePath)
         ZipFile(backup).use { zip ->
             val entry = checkNotNull(zip.getEntry("config.xml"))

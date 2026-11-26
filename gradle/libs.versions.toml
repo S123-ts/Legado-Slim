@@ -215,5 +215,3 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
 
 #protobuf = { id = "com.google.protobuf", version = "0.9.4" }
-
-download = { id = "de.undercouch.download", version = "5.7.0" }

@@ -12,8 +12,6 @@
     <string name="menu_backup">Home</string>
     <string name="menu_restore">Restore</string>
     <string name="menu_import_old">Import Legado data</string>
-    <string name="webdav_cache_backup">Offline cache book backup</string>
-    <string name="webdav_cache_backup_s">Export to local and back up to the exports directory under the legado folder</string>
     <string name="backup_path">Backup to</string>
     <string name="select_backup_path">Please select a backup path.</string>
     <string name="menu_import_old_version">Import legacy data</string>
@@ -109,9 +107,7 @@
     <string name="about_description">
         \u3000\u3000 This is an open source reading software newly developed by Kotlin, welcome to join us.
     </string>
-    <string name="app_share_description">
-        Legado (YueDu 3.0) download link：\n https://github.com/LegadoTeam/legado/releases
-    </string>
+    <string name="app_share_description">Legado (YueDu 3.0)</string>
     <string name="version_name">Version %s</string>
     <string name="pt_background_verification">Background-verification</string>
     <string name="ps_background_verification">you can operate freely when verifying the book source</string>
@@ -124,11 +120,8 @@
     <string name="lan_backup_transfer_summary">Send or receive the selected backup content while both devices are open</string>
     <string name="lan_backup_send">Send backup</string>
     <string name="lan_backup_receive">Receive backup</string>
-    <string name="lan_backup_send_confirm">Creates a temporary encrypted backup without saved cookies, login data, source/book variables, WebDAV/remote server settings, direct-link upload settings, caches, fonts, or local book files. Selected source/rule definitions and custom headers are transferred. Pair only with a trusted device and keep this screen open while it scans the QR code.</string>
     <string name="lan_backup_receive_confirm">Receive %1$s from %2$s and restore it? The current device will be backed up first. Saved cookies, login data, source/book variables, server settings, caches, fonts, and local book files are not transferred; selected source/rule definitions and custom headers are transferred.</string>
     <string name="lan_backup_waiting">Scan this QR code on the receiving device. The temporary session expires in five minutes.</string>
-    <string name="web_dav_set">WebDav settings</string>
-    <string name="web_dav_set_import_old">WebDav settings/Import legacy data</string>
     <string name="backup">Backup</string>
     <string name="restore">Restore</string>
     <string name="backup_permission">Backup needs storage permission</string>
@@ -759,12 +752,6 @@
     <string name="load_toc">Load chapters</string>
     <string name="load_info">Load book detail</string>
     <string name="tts">TTS</string>
-    <string name="web_dav_pw">WebDav password</string>
-    <string name="web_dav_pw_s">Input you WebDav authorized password</string>
-    <string name="web_dav_url_s">Input you server address</string>
-    <string name="web_dav_url">WebDav server address</string>
-    <string name="web_dav_account">WebDav account</string>
-    <string name="web_dav_account_s">Input your WebDav account</string>
     <string name="rss_source">RSS source</string>
     <string name="rss_source_edit">Edit RSS source</string>
     <string name="screen">Filter</string>
@@ -843,8 +830,6 @@
     <string name="plus">Plus</string>
     <string name="system_typeface">System typeface</string>
     <string name="delete_book_file">Delete source file</string>
-    <string name="delete_webdav_book_file">Also delete the same-named WebDAV file</string>
-    <string name="delete_webdav_book_file_fail">Failed to delete the same-named WebDAV file</string>
     <string name="text_default">Default</string>
     <string name="default1">Default-1</string>
     <string name="default2">Default-2</string>
@@ -918,8 +903,7 @@
     <string name="punctuation_compress_all">All (half width)</string>
     <string name="auto_page_speed">Auto scroll speed</string>
     <string name="sort_by_url">Sort by URL</string>
-    <string name="backup_summary">Backup the local and WebDav simultaneously</string>
-    <string name="restore_summary">Restore from WebDAV first, Restore form the local backup on long click</string>
+    <string name="restore_summary">Restore from the local backup</string>
     <string name="import_old_summary">Select a legacy backup folder</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
@@ -947,7 +931,7 @@
     <string name="restore_ignore">Bypass list</string>
     <string name="restore_ignore_summary">Ignore some contents while restoring</string>
     <string name="backup_content">Backup content</string>
-    <string name="backup_content_summary">Select the data and media included in local and WebDAV backups</string>
+    <string name="backup_content_summary">Select the data and media included in the local backup</string>
     <string name="backup_content_bookshelf">Bookshelf and groups</string>
     <string name="backup_content_annotations">Bookmarks and annotations</string>
     <string name="backup_content_sources">Sources and subscriptions</string>
@@ -1054,7 +1038,6 @@
     <string name="copy_toc_url">Copy chapters URL</string>
     <string name="export_folder">Export folder</string>
     <string name="export_charset">Exported text coding</string>
-    <string name="export_to_web_dav">Export to WebDav</string>
     <string name="reverse_content">Reverse content</string>
     <string name="debug">Debug</string>
     <string name="crash_log">Crash log</string>
@@ -1112,7 +1095,6 @@
     <string name="check_source_show_debug_message">Check book source shows debug message</string>
     <string name="check_source_show_debug_message_summary">Show network status and timestamp during source checking</string>
     <string name="need_login">need login</string>
-    <string name="pref_cronet_summary">use Cronet access network</string>
     <string name="anti_alias">Anti-Aliasing</string>
     <string name="pref_anti_alias_summary">Anti-Aliasing when draw picture</string>
     <string name="upload_url">upload url</string>
@@ -1243,8 +1225,6 @@
     <string name="url_option">Url parameter</string>
     <string name="only_wifi">WIFI only</string>
     <string name="only_wifi_summary">Load network cover only under wifi</string>
-    <string name="cover_rule">Cover rule</string>
-    <string name="cover_rule_summary">Use the cover rule to retrieve the cover when entering the details page</string>
     <string name="scroll_to_dur_source">Navigate to the current book source</string>
     <string name="sys_tts_config">System tts Settings</string>
     <string name="sys_tts_config_summary">Open the system tts settings interface</string>
@@ -1263,14 +1243,10 @@
     <string name="auto_save_cookie">CookieJar</string>
     <string name="cookie">Clear cookie</string>
     <string name="download_and_import_file">Import online book files</string>
-    <string name="upload_imported_book_to_webdav">Sync downloaded book to WebDAV</string>
-    <string name="webdav_book_exists_confirm">A book with the same name already exists on WebDAV. Overwrite it?</string>
-    <string name="webdav_not_configured">WebDAV is not configured</string>
     <string name="upload_book_success">Upload Success</string>
     <string name="upload_book_fail">Upload Fail</string>
     <string name="download_book_success">Download Success</string>
     <string name="download_book_fail">Download Fail</string>
-    <string name="upload_to_remote">Upload</string>
     <string name="add_remote_book">RemoteBook</string>
     <string name="bitmap_cache_size_summary">Current cache max size %1$s MB</string>
     <string name="bitmap_cache_size">bitmap cache size</string>
@@ -1349,9 +1325,6 @@
     <string name="toggle_search_scope">Handover</string>
     <string name="sure_clear_search_history">Are you sure to clear all search history</string>
     <string name="no_anim_scroll_page">Disable scroll click animation</string>
-    <string name="webdav_device_name">Device name</string>
-    <string name="webdav_book_auto_restore_t">Restore missing local books</string>
-    <string name="webdav_book_auto_restore_s">Restore an exact-name match from the WebDAV books directory when a local book file is missing</string>
     <string name="read_aloud_wake_lock">Read aloud service wake-up lock</string>
     <string name="read_aloud_wake_lock_summary">The wake-up lock is enabled when reading aloud is enabled, and the wake-up lock on some mobile phones will be killed in the background.</string>
     <string name="audio_play_wake_lock">Audio service wake-up lock</string>
@@ -1370,7 +1343,6 @@
     <string name="same_title_removed">Remove duplicate title</string>
     <string name="update_book_fail">Update failed</string>
     <string name="notification_permission_rationale">Reading requires sending notifications to show reading control and download progress</string>
-    <string name="webdav_after_local_restore_confirm">The webDav book source is newer than the local one, whether to restore it or not</string>
     <string name="c_whitelist">白名单(contentWhitelist)</string>
     <string name="c_blacklist">黑名单(contentBlacklist)</string>
     <string name="confirm">Confirm</string>
@@ -1387,7 +1359,6 @@
     <string name="import_dict_rule">Import dict rule</string>
     <string name="keep_group">Keep group</string>
     <string name="server_config">Server Configuration</string>
-    <string name="sure_upload">Remote webDav url exists, Continue?</string>
     <string name="unsupport_archivefile_entry">Cannot find supported files in archive</string>
     <string name="no_books_dir">There is no book save location set!</string>
     <string name="delete_alert">Delete Alert</string>
@@ -1417,7 +1388,6 @@
     <string name="source_variables_backup_password_required">Set a non-empty local password before backing up or restoring source variables.</string>
     <string name="only_latest_backup_t">Keep only the latest backup</string>
     <string name="only_latest_backup_s">Local backup keeps only the latest backup file</string>
-    <string name="webdav_application_authorization_error">Fail to authorize WebDav application</string>
     <string name="respondTime">respondTime: %1$d ms</string>
     <string name="load_word_count">Load word count</string>
     <string name="change_source_sort_respond_time">Sort by response time</string>
@@ -1844,4 +1814,9 @@
     <string name="content_search_scope_up">From here up</string>
     <string name="content_search_anchor_unavailable">The reading position could not be located after text processing. Return to the reader and try again, or choose Whole book.</string>
     <string name="content_search_result_unavailable">This result could not be located reliably in the displayed text. Check text replacement and title settings, then search again.</string>
+    <string name="app_update_verify_failed">Update package checksum mismatch, download removed</string>
+    <string name="webview_ssl_error_title">Certificate error</string>
+    <string name="webview_ssl_error_message">The site certificate failed validation. Continuing may expose login credentials. Continue anyway?</string>
+    <string name="import_url_rejected">Import URL was rejected: only public http(s) addresses are allowed</string>
+    <string name="encrypted_backup_password_required">This backup contains encrypted settings; enter the backup password to restore</string>
 </resources>

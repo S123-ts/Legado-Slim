@@ -64,7 +64,7 @@ class LiveUpdateNotificationTest {
 
         assertTrue(manifest.contains("android.permission.POST_PROMOTED_NOTIFICATIONS"))
         assertTrue(service.contains("private var nextNotificationId = NotificationId.Download"))
-        assertTrue(service.contains("allocateNotificationId(url, fileName, preferredNotificationId)"))
+        assertTrue(service.contains("allocateNotificationId(url, safeFileName, preferredNotificationId)"))
         assertTrue(service.contains("notificationManager.activeNotifications"))
         assertTrue(service.contains("putExtra(\"notificationId\", downloadInfo.notificationId)"))
         assertTrue(service.contains("TERMINAL_NOTIFICATION_DURATION = 4_500L"))
@@ -136,6 +136,22 @@ class LiveUpdateNotificationTest {
         assertTrue(strings.contains("<string name=\"download_live_update_completed\">待安装</string>"))
         assertTrue(strings.contains("<string name=\"download_live_canceled\">已取消</string>"))
         assertTrue(strings.contains("<string name=\"download_live_failed\">下载失败</string>"))
+    }
+
+    @Test
+    fun `app update download is bound to manifest sha256`() {
+        val update = source("app/src/main/java/io/legado/app/help/update/AppUpdate.kt")
+        val dialog = source("app/src/main/java/io/legado/app/ui/about/AppUpdateDialog.kt")
+        val download = source("app/src/main/java/io/legado/app/model/Download.kt")
+        val service = source("app/src/main/java/io/legado/app/service/DownloadService.kt")
+
+        assertTrue(update.contains("value.length == 64"))
+        assertTrue(update.contains("update.json 缺少有效的 sha256"))
+        assertTrue(dialog.contains("expectedSha256 = manifest.sha256"))
+        assertTrue(download.contains("expectedSha256: String = \"\""))
+        assertTrue(service.contains("MessageDigest.getInstance(\"SHA-256\")"))
+        assertTrue(service.contains("if (!verifyAppUpdate(downloadId, downloadInfo))"))
+        assertTrue(service.contains("putExtra(EXTRA_EXPECTED_SHA256, downloadInfo.expectedSha256)"))
     }
 
     private fun source(path: String): String {

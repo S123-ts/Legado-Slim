@@ -62,6 +62,11 @@ object BookSourceUpdate {
      */
     fun packageUrl(baseUrl: String, manifest: SourceManifest): String {
         val name = manifest.fileName.takeIf { it.isNotBlank() } ?: PACKAGE_NAME
+        // 清单来自网络，fileName 必须是纯文件名，防止清单被篡改后
+        // 把包地址指向任意主机或路径
+        require(name.none { it == '/' || it == '\\' || it == ':' } && ".." !in name) {
+            "书源清单 fileName 非法: $name"
+        }
         return "${baseUrl.trimEnd('/')}/$name"
     }
 
@@ -108,15 +113,9 @@ object BookSourceUpdate {
      * 失败一律抛异常，调用方负责静默处理或提示。
      */
     suspend fun download(baseUrl: String, manifest: SourceManifest): List<BookSource> {
+        // downloadJson 内已完成 sha256 与空包/无效 URL 校验
         val json = downloadJson(baseUrl, manifest)
-        val sources = GSON.fromJsonArray<BookSource>(json).getOrThrow()
-        if (sources.isEmpty()) {
-            throw IllegalStateException("书源包为空")
-        }
-        if (sources.any { it.bookSourceUrl.isBlank() }) {
-            throw IllegalStateException("书源包含无效书源")
-        }
-        return sources
+        return GSON.fromJsonArray<BookSource>(json).getOrThrow()
     }
 
     /**
@@ -135,14 +134,25 @@ object BookSourceUpdate {
             }
             res.body.bytes()
         }
+        // 强制校验：清单与包走同一通道，sha256 缺失时跳过校验等于没有防护
         val expected = manifest.sha256.trim()
-        if (expected.isNotBlank()) {
-            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            val actual = digest.joinToString("") { "%02x".format(it) }
-            if (!actual.equals(expected, ignoreCase = true)) {
-                throw IllegalStateException("书源包校验失败，可能文件损坏或被篡改")
-            }
+        require(expected.length == 64 && expected.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) {
+            "书源清单缺少合法的 sha256"
         }
-        return String(bytes, Charsets.UTF_8)
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        val actual = digest.joinToString("") { "%02x".format(it) }
+        if (!actual.equals(expected, ignoreCase = true)) {
+            throw IllegalStateException("书源包校验失败，可能文件损坏或被篡改")
+        }
+        val json = String(bytes, Charsets.UTF_8)
+        // 空包校验放在这里，download() 与 downloadJson() 两条调用路径都受保护
+        val parsed = GSON.fromJsonArray<BookSource>(json).getOrThrow()
+        if (parsed.isEmpty()) {
+            throw IllegalStateException("书源包为空")
+        }
+        if (parsed.any { it.bookSourceUrl.isBlank() }) {
+            throw IllegalStateException("书源包含无效书源")
+        }
+        return json
     }
 }

@@ -11,6 +11,22 @@ import java.io.File
 class SharedImportAssociationTest {
 
     @Test
+    fun `one click import blocks literal private hosts but allows public ones`() {
+        assertTrue(ImportUrlGuard.isBlockedHost("127.0.0.1"))
+        assertTrue(ImportUrlGuard.isBlockedHost("192.168.1.6"))
+        assertTrue(ImportUrlGuard.isBlockedHost("10.0.0.1"))
+        assertTrue(ImportUrlGuard.isBlockedHost("169.254.169.254"))
+        assertTrue(ImportUrlGuard.isBlockedHost("localhost"))
+        assertTrue(ImportUrlGuard.isBlockedHost("[::1]"))
+        assertTrue(ImportUrlGuard.isBlockedHost("0x7f000001"))
+        assertTrue(ImportUrlGuard.isBlockedHost("2130706433"))
+        assertFalse(ImportUrlGuard.isBlockedHost("example.com"))
+        assertFalse(ImportUrlGuard.isBlockedHost("1.1.1.1"))
+        // 纯十六进制字母的普通域名不应被误判为 IP，也不应在主线程触发 DNS
+        assertFalse(ImportUrlGuard.isBlockedHost("cafe.babe"))
+    }
+
+    @Test
     fun `shared text extracts exactly one http url for online import`() {
         assertEquals(
             "https://example.com/source.json?group=1",

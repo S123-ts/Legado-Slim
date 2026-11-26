@@ -122,6 +122,13 @@ object WebViewPool {
                             }
                             webview.onPause()
                         }
+                        // 入口处的容量判断发生在 loadUrl 之前，批量释放时
+                        // idlePool 还未增长，多条 release 会同时通过；
+                        // 这里在实际入池前再复核一次，超限就地销毁
+                        if (idlePool.size >= CACHED_WEB_VIEW_MAX_NUM) {
+                            pooledWebView.realWebView.destroy()
+                            return
+                        }
                         pooledWebView.isInUse = false
                         pooledWebView.lastUseTime = System.currentTimeMillis()
                         idlePool.push(pooledWebView)

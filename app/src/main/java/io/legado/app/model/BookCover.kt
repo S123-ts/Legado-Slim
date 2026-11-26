@@ -19,19 +19,13 @@ import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.target.Target.SIZE_ORIGINAL
 import io.legado.app.R
 import io.legado.app.constant.PreferKey
-import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.Book
-import io.legado.app.help.CacheManager
 import io.legado.app.help.DefaultData
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.glide.BlurTransformation
 import io.legado.app.help.glide.ImageLoader
 import io.legado.app.help.glide.OkHttpModelLoader
-import io.legado.app.model.analyzeRule.AnalyzeRule
-import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.BitmapUtils
-import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
@@ -52,8 +46,6 @@ data class CoverFontSizes(
 @Suppress("ConstPropertyName")
 object BookCover {
 
-    private const val coverRuleConfigKey = "legadoCoverRuleConfig"
-    const val configFileName = "coverRule.json"
     const val fontBackupFileName = "coverFont.ttf"
 
     var drawBookName = true
@@ -190,68 +182,5 @@ object BookCover {
             .thumbnail(loadBlur)
     }
 
-    fun getCoverRule(): CoverRule {
-        return getConfig() ?: DefaultData.coverRule
-    }
-
-    fun getConfig(): CoverRule? {
-        return GSON.fromJsonObject<CoverRule>(CacheManager.get(coverRuleConfigKey))
-            .getOrNull()
-    }
-
-    suspend fun searchCover(book: Book): String? {
-        val config = getCoverRule()
-        if (!config.enable || config.searchUrl.isBlank() || config.coverRule.isBlank()) {
-            return null
-        }
-        val analyzeUrl = AnalyzeUrl(
-            config.searchUrl,
-            book.name,
-            source = config,
-            coroutineContext = currentCoroutineContext(),
-            hasLoginHeader = false
-        )
-        val res = analyzeUrl.getStrResponseAwait()
-        val analyzeRule = AnalyzeRule(book, config)
-        analyzeRule.setCoroutineContext(currentCoroutineContext())
-        analyzeRule.setContent(res.body)
-        analyzeRule.setRedirectUrl(res.url)
-        return analyzeRule.getString(config.coverRule, isUrl = true)
-    }
-
-    fun saveCoverRule(config: CoverRule) {
-        val json = GSON.toJson(config)
-        saveCoverRule(json)
-    }
-
-    fun saveCoverRule(json: String) {
-        CacheManager.put(coverRuleConfigKey, json)
-    }
-
-    fun delCoverRule() {
-        CacheManager.delete(coverRuleConfigKey)
-    }
-
-    @Keep
-    data class CoverRule(
-        var enable: Boolean = true,
-        var searchUrl: String,
-        var coverRule: String,
-        override var concurrentRate: String? = null,
-        override var loginUrl: String? = null,
-        override var loginUi: String? = null,
-        override var header: String? = null,
-        override var jsLib: String? = null,
-        override var enabledCookieJar: Boolean? = false,
-    ) : BaseSource {
-
-        override fun getTag(): String {
-            return "CoverRule"
-        }
-
-        override fun getKey(): String {
-            return searchUrl
-        }
-    }
 
 }

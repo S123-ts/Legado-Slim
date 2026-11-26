@@ -22,7 +22,6 @@ import androidx.test.filters.SdkSuppress
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.R as MaterialR
 import fi.iki.elonen.NanoHTTPD
-import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource
@@ -90,13 +89,11 @@ class BottomWebViewDialogShowTest {
             }
         }
         val preferences = InstrumentationRegistry.getInstrumentation().targetContext.defaultSharedPreferences
-        val previousCronet = preferences.all[PreferKey.cronet] as Boolean?
         val book = Book(bookUrl = "${source.bookSourceUrl}/book", name = "Custom callback fixture")
         lateinit var manager: FragmentManager
         scenario!!.onActivity { manager = it.supportFragmentManager }
         server.start()
         try {
-            preferences.edit().putBoolean(PreferKey.cronet, false).commit()
             source.eventListener = true
             source.getContentRule().callBackJs = """
                 var html = java.ajax('http://127.0.0.1:${server.listeningPort}/page');
@@ -235,9 +232,6 @@ class BottomWebViewDialogShowTest {
         } finally {
             release.countDown()
             server.stop()
-            preferences.edit().apply {
-                if (previousCronet == null) remove(PreferKey.cronet) else putBoolean(PreferKey.cronet, previousCronet)
-            }.commit()
         }
     }
 

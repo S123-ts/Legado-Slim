@@ -4,11 +4,15 @@ import io.legado.app.data.entities.Cookie
 import io.legado.app.help.http.CookieStore
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 class CookieBackupCompatibilityTest {
 
@@ -47,6 +51,39 @@ class CookieBackupCompatibilityTest {
     }
 
     @Test
+    fun sensitiveConfigEncryptionRoundTripKeepsPlainJsonDetectable() {
+        val aes = BackupAES("backup-password")
+        val json = """[{"bookSourceUrl":"https://example.com","header":"{\"Cookie\":\"sid=one\"}"}]"""
+        val encrypted = aes.encryptBase64(json)
+
+        assertTrue(BackupAES.looksLikePlainJson(json))
+        assertFalse(BackupAES.looksLikePlainJson(encrypted))
+        assertEquals(json, aes.decryptStr(encrypted))
+    }
+
+    @Test
+    fun sensitiveConfigV2EncryptionUsesSaltAndIsDetectable() {
+        val json = """[{"bookSourceUrl":"https://example.com","header":"token"}]"""
+        val first = BackupCryptoV2.encrypt("backup-password", json)
+        val second = BackupCryptoV2.encrypt("backup-password", json)
+
+        assertTrue(BackupCryptoV2.isV2(first))
+        assertFalse(BackupAES.looksLikePlainJson(first))
+        assertTrue(first != second)
+        assertEquals(json, BackupCryptoV2.decrypt("backup-password", first))
+    }
+
+    @Test
+    fun v2KeyDerivationMatchesStandardPbkdf2HmacSha256() {
+        val password = "backup-password"
+        val salt = ByteArray(16) { it.toByte() }
+        val expected = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(password.toCharArray(), salt, 120_000, 128))
+            .encoded
+        assertArrayEquals(expected, BackupCryptoV2.deriveKey(password, salt))
+    }
+
+    @Test
     fun cookieBackupParserRejectsNullFieldsBeforeRestore() {
         assertEquals(
             listOf(Cookie("example.com", "sid=one")),
@@ -70,27 +107,15 @@ class CookieBackupCompatibilityTest {
         val cookieStore = projectFile(
             "src/main/java/io/legado/app/help/http/CookieStore.kt"
         ).readText()
-        val mainActivity = projectFile(
-            "src/main/java/io/legado/app/ui/main/MainActivity.kt"
-        ).readText()
-        val mainViewModel = projectFile(
-            "src/main/java/io/legado/app/ui/main/MainViewModel.kt"
-        ).readText()
         val config = projectFile(
             "src/main/java/io/legado/app/help/storage/BackupConfig.kt"
         ).readText()
         assertTrue(backup.contains("private suspend fun backup("))
         assertTrue(restore.contains("private suspend fun restore("))
-        assertTrue(mainActivity.contains("private fun backupSync()"))
-        assertTrue(mainViewModel.contains("fun restoreWebDav("))
         val backupFunction = backup.substringAfter("private suspend fun backup(")
             .substringBefore("private suspend fun writeListToJson")
         val restoreFunction = restore.substringAfter("private suspend fun restore(")
             .substringBefore("private inline fun <reified T> fileToListT")
-        val backupSync = mainActivity.substringAfter("private fun backupSync()")
-            .substringBefore("override fun onSaveInstanceState")
-        val autoRestore = mainViewModel.substringAfter("fun restoreWebDav(")
-            .substringBefore("private fun deleteNotShelfBook")
         val contentIsEnabled = config.substringAfter("internal fun contentIsEnabled(")
             .substringBefore("fun saveIgnoreConfig")
 
@@ -124,23 +149,6 @@ class CookieBackupCompatibilityTest {
             saveCookie.indexOf("appDb.cookieDao.insert") <
                 saveCookie.indexOf("CacheManager.putMemory")
         )
-        assertTrue(backupSync.contains("cancelButton {"))
-        assertTrue(backupSync.contains("LocalConfig.lastBackup = maxOf("))
-        assertTrue(
-            backupSync.contains(
-                "viewModel.restoreWebDav("
-            )
-        )
-        assertTrue(backupSync.contains("lastBackupFile.lastModify,"))
-        assertTrue(autoRestore.contains("}.onSuccess {"))
-        assertTrue(
-            autoRestore.contains(
-                "LocalConfig.lastBackup = maxOf(LocalConfig.lastBackup, restoredLastBackup)"
-            )
-        )
-        assertTrue(autoRestore.contains("executeLazy {"))
-        assertTrue(autoRestore.contains("}.onError {"))
-        assertTrue(autoRestore.contains("}.start()"))
         assertTrue(contentIsEnabled.contains("if (key == cookieContentKey)"))
         assertTrue(contentIsEnabled.contains("ignoreConfig[key] == false"))
     }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.io.IOException
@@ -17,11 +18,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** 即使下载实现忽略中断，也取消底层下载。 */
 internal suspend fun downloadCancellable(download: () -> Unit, cancel: () -> Unit) {
     coroutineScope {
+        val outerScope = this
         val cancellationWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
             } finally {
-                cancel()
+                // 正常完成时 finally 里的 cancelAndJoin 也会走到这里，
+                // 此时外层 scope 仍 active，不能误调底层 cancel()
+                if (!outerScope.isActive) runCatching(cancel)
             }
         }
         try {

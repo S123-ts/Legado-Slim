@@ -70,11 +70,20 @@ class OnLineImportActivity :
         if (viewModel.intentHandled) return
         viewModel.intentHandled = true
         intent.data?.let {
-            val url = it.getQueryParameter("src")
-            if (url.isNullOrEmpty()) {
+            val rawUrl = it.getQueryParameter("src")
+            if (rawUrl.isNullOrEmpty()) {
                 finish()
                 return
             }
+            if (!ImportUrlGuard.isAllowed(rawUrl)) {
+                // 外部网页可构造 legado:// 链接诱导请求本机/内网，先拦再展示
+                finallyDialog(
+                    getString(R.string.error),
+                    getString(R.string.import_url_rejected)
+                )
+                return
+            }
+            val url = rawUrl
             when (it.path) {
                 "/bookSource" -> showDialogFragment(
                     ImportBookSourceDialog(url, true)

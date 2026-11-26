@@ -45,7 +45,6 @@ import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.data.entities.rule.ReviewRule
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.help.AppWebDav
 import io.legado.app.help.HighlightColors
 import io.legado.app.help.HighlightStyle
 import io.legado.app.help.HighlightStyles
@@ -598,14 +597,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                 }
             }
         }
-        lifecycleScope.launch {
-            val show = ReadBook.inBookshelf && withContext(IO) {
-                AppWebDav.isOk
-            }
-            menu.findItem(R.id.menu_get_progress)?.isVisible = show
-            menu.findItem(R.id.menu_cover_progress)?.isVisible = show
-            menu.findItem(R.id.menu_reader_more)?.isVisible = hasHiddenReaderItems(menu)
-        }
         menu.findItem(R.id.menu_reader_more)?.isVisible = hasHiddenReaderItems(menu)
     }
 
@@ -937,15 +928,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                 }
             }
 
-            R.id.menu_get_progress -> ReadBook.book?.let {
-                viewModel.syncBookProgress(it) { progress ->
-                    sureSyncProgress(progress)
-                }
-            }
-
-            R.id.menu_cover_progress -> ReadBook.book?.let {
-                ReadBook.uploadProgress(true) { toastOnUi(R.string.upload_book_success) }
-            }
 
             R.id.menu_same_title_removed -> {
                 ReadBook.book?.let {
@@ -1888,6 +1870,10 @@ class ReadBookActivity : BaseReadBookActivity(),
         val results = viewModel.searchResultList?.takeIf { it.firstOrNull()?.query == query }
         val resultIndex = viewModel.searchResultIndex
         openSearchJob?.cancel()
+        // 与 exitSearchMenu 一致，进入搜索前也要让旧跳转回调失效，
+        // 否则搜索期间旧 job 仍可能改动阅读进度
+        searchJumpGeneration++
+        searchJumpJob?.cancel()
         openSearchJob = lifecycleScope.launch {
             val anchor = withContext(Default) {
                 chapter?.let {
@@ -2941,9 +2927,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         backupJob = lifecycleScope.launch(IO) {
             delay(300000)
             ReadBook.book?.let {
-                AppWebDav.uploadBookProgress(it)
-                ensureActive()
-                it.update()
                 Backup.autoBack(this@ReadBookActivity)
             }
         }

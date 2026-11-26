@@ -70,7 +70,6 @@ class BackupMediaTest {
                 "autoTask.json",
                 "servers.json",
                 "directLinkUploadRule.json",
-                "coverRule.json",
                 "readRecord.json",
                 "searchHistory.json",
                 "readConfig.json",
@@ -299,6 +298,25 @@ class BackupMediaTest {
         assertEquals("previous", externalRoot.resolve("covers/previous.png").readText())
         assertEquals("current", externalRoot.resolve("covers/current.png").readText())
         assertFalse(externalRoot.resolve(".covers.previous").exists())
+    }
+
+    @Test
+    fun backupManifestHashesOnlyTopLevelJsonFiles() = withTempDirectory { root ->
+        val backupRoot = root.resolve("backup").apply { mkdirs() }
+        val config = backupRoot.resolve("bookSource.json").apply { writeText("[]") }
+        val cover = backupRoot.resolve("covers/cover.png").apply {
+            parentFile?.mkdirs()
+            writeText("image")
+        }
+        val manifest = BackupManifest.write(
+            backupRoot,
+            listOf(config.absolutePath, cover.absolutePath)
+        )
+        assertTrue(manifest != null)
+        val json = manifest!!.readText()
+        assertTrue(json.contains("bookSource.json"))
+        assertFalse(json.contains("cover.png"))
+        assertFalse(json.contains(BackupManifest.NAME))
     }
 
     private fun withTempDirectory(block: (java.io.File) -> Unit) {

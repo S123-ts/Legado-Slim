@@ -27,7 +27,6 @@ import io.legado.app.help.http.BackstageWebView
 import io.legado.app.help.http.CookieManager
 import io.legado.app.help.http.CookieManager.mergeCookies
 import io.legado.app.help.http.CookieStore
-import io.legado.app.help.http.Cronet
 import io.legado.app.help.http.RequestMethod
 import io.legado.app.help.http.StrResponse
 import io.legado.app.help.http.addHeaders
@@ -116,7 +115,6 @@ class AnalyzeUrl(
     private var proxy: String? = null
     private var readTimeoutMs: Long? = readTimeout
     private var callTimeoutMs: Long? = callTimeout
-    private var urlTimeoutConfigured: Boolean = false
     private var followRedirects: Boolean? = null
     private var retry: Int = 0
     private var useWebView: Boolean = false
@@ -285,7 +283,6 @@ class AnalyzeUrl(
                 bodyJs = option.getBodyJs()
                 option.getTimeout()?.let {
                     readTimeoutMs = it
-                    urlTimeoutConfigured = true
                 }
                 followRedirects = option.getFollowRedirects()
                 dnsIp = option.getDnsIp()
@@ -651,13 +648,6 @@ class AnalyzeUrl(
             urlNoQuery.toHttpUrlOrNull()?.host
                 ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
         }
-        val cronetInterceptor = if (
-            urlTimeoutConfigured || followRedirects != null || dnsAddresses != null
-        ) {
-            Cronet.interceptor
-        } else {
-            null
-        }
         return buildRequestClient(
             baseClient = client,
             readTimeoutMillis = readTimeoutMs,
@@ -665,7 +655,6 @@ class AnalyzeUrl(
             followRedirects = followRedirects,
             targetHost = targetHost,
             dnsAddresses = dnsAddresses,
-            interceptorToRemove = cronetInterceptor,
         )
     }
 

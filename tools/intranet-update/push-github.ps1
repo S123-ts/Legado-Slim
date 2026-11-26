@@ -11,9 +11,8 @@ app 端只要填仓库 owner/repo，就会去
 拉清单，再从同一个地址下载 apk。
 
 用法：
-    $env:GITHUB_TOKEN = "ghp_xxxx"      # 临时给本次会话
+    $env:GITHUB_TOKEN = "ghp_xxxx"      # 只走环境变量，避免 token 进入命令行历史
     .\push-github.ps1
-    .\push-github.ps1 -Token ghp_xxxx
     .\push-github.ps1 -Repo S123-ts/Legado-Slim -Tag 3.26111522
     .\push-github.ps1 -Proxy http://127.0.0.1:7890    # 直连 github 不通时走本地代理
 
@@ -26,7 +25,6 @@ Token 要求：
 param(
     [string]$Repo = "",
     [string]$Tag = "",
-    [string]$Token = "",
     [string]$Apk = "",
     [string]$RepoRoot = "",
     [string]$Proxy = "",
@@ -107,6 +105,8 @@ if ([string]::IsNullOrWhiteSpace($Tag)) {
 Write-Step "tag       : $Tag (versionCode $($manifest.versionCode))"
 
 # ---------- token ----------
+# 只从环境变量读取，避免 token 出现在进程命令行与 shell 历史中
+$Token = ""
 
 if ([string]::IsNullOrWhiteSpace($Token)) {
     if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {

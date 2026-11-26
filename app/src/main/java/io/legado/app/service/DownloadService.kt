@@ -18,6 +18,7 @@ import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.IntentAction
 import io.legado.app.constant.NotificationId
+import io.legado.app.model.Download
 import io.legado.app.utils.IntentType
 import io.legado.app.utils.applyPromotedProgress
 import io.legado.app.utils.openFileUri
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 import splitties.init.appCtx
 import splitties.systemservices.downloadManager
 import splitties.systemservices.notificationManager
+import java.security.MessageDigest
 
 internal fun isActiveDownloadStatus(statusCode: Int): Boolean =
     statusCode == DownloadManager.STATUS_PENDING ||
@@ -48,6 +50,7 @@ class DownloadService : BaseService() {
         private const val EXTRA_DOWNLOAD_URL = "io.legado.app.download.url"
         private const val EXTRA_DOWNLOAD_FILE_NAME = "io.legado.app.download.file_name"
         private const val EXTRA_RESULT_NOTIFICATION = "io.legado.app.download.result"
+        private const val EXTRA_EXPECTED_SHA256 = "expectedSha256"
     }
 
     private enum class DownloadState {
@@ -102,12 +105,14 @@ class DownloadService : BaseService() {
                 intent.getStringExtra("url"),
                 intent.getStringExtra("fileName"),
                 intent.getBooleanExtra("isAppUpdate", false),
-                intent.getIntExtra("notificationId", 0)
+                intent.getIntExtra("notificationId", 0),
+                intent.getStringExtra(EXTRA_EXPECTED_SHA256).orEmpty()
             )
 
             IntentAction.play -> {
                 val id = intent.getLongExtra("downloadId", 0)
                 val fileName = intent.getStringExtra("fileName")
+                val expectedSha256 = intent.getStringExtra(EXTRA_EXPECTED_SHA256).orEmpty()
                 when (downloads[id]?.state) {
                     DownloadState.COMPLETED -> openDownload(id, downloads[id]?.fileName)
                     DownloadState.CANCELED -> toastOnUi("下载已取消")
@@ -115,7 +120,8 @@ class DownloadService : BaseService() {
                     null -> if (fileName.isNullOrBlank()) {
                         toastOnUi("未完成,下载的文件夹Download")
                     } else {
-                        openDownload(id, fileName)
+                        // 服务重启后内存状态丢失，打开前按通知携带的校验值复核
+                        openDownload(id, fileName, expectedSha256)
                     }
 
                     else -> toastOnUi("未完成,下载的文件夹Download")
@@ -144,7 +150,8 @@ class DownloadService : BaseService() {
         url: String?,
         fileName: String?,
         isAppUpdate: Boolean,
-        preferredNotificationId: Int = 0
+        preferredNotificationId: Int = 0,
+        expectedSha256: String = ""
     ) {
         if (url == null || fileName == null) {
             if (downloads.isEmpty()) {
@@ -156,22 +163,25 @@ class DownloadService : BaseService() {
             toastOnUi("已在下载列表")
             return
         }
+        // 最后一道防线：通知重试或外部调用传来的名字也必须净化
+        val safeFileName = Download.sanitizeFileName(fileName)
         kotlin.runCatching {
             // 指定下载地址
             val request = DownloadManager.Request(Uri.parse(url))
             // 设置通知
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
             // 设置下载文件保存的路径和文件名
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeFileName)
             // 添加一个下载任务
             val downloadId = downloadManager.enqueue(request)
             downloads[downloadId] =
                 DownloadInfo(
                     downloadId,
                     url,
-                    fileName,
-                    allocateNotificationId(url, fileName, preferredNotificationId),
-                    isAppUpdate
+                    safeFileName,
+                    allocateNotificationId(url, safeFileName, preferredNotificationId),
+                    isAppUpdate,
+                    expectedSha256 = expectedSha256
                 )
             queryState()
             if (upStateJob == null) {
@@ -209,6 +219,17 @@ class DownloadService : BaseService() {
     private fun successDownload(downloadId: Long) {
         val downloadInfo = downloads[downloadId] ?: return
         if (downloadInfo.state != DownloadState.ACTIVE) return
+        if (!verifyAppUpdate(downloadId, downloadInfo)) {
+            runCatching { downloadManager.remove(downloadId) }
+            downloadInfo.state = DownloadState.FAILED
+            AppLog.put("更新包 sha256 校验失败，已删除 ${downloadInfo.fileName}")
+            updateTerminalNotification(
+                downloadInfo,
+                getString(R.string.app_update_verify_failed)
+            )
+            scheduleTerminalCleanup(downloadId)
+            return
+        }
         downloadInfo.state = DownloadState.COMPLETED
         openDownload(downloadId, downloadInfo.fileName)
         updateTerminalNotification(
@@ -368,11 +389,50 @@ class DownloadService : BaseService() {
     }
 
     /**
-     * 打开下载文件
+     * 应用更新下载完成后校验包体，不匹配就当下载失败处理（调用方负责删除文件）。
+     * 普通下载没有可信摘要来源，保持原行为。
      */
-    private fun openDownload(downloadId: Long, fileName: String?) {
+    private fun verifyAppUpdate(downloadId: Long, downloadInfo: DownloadInfo): Boolean {
+        val expected = downloadInfo.expectedSha256
+        if (!downloadInfo.isAppUpdate || expected.isBlank()) return true
+        val uri = runCatching { downloadManager.getUriForDownloadedFile(downloadId) }.getOrNull()
+            ?: return false
+        return sha256Matches(uri, expected)
+    }
+
+    /**
+     * 流式计算 sha256，避免把整个 apk 读进内存
+     */
+    private fun sha256Matches(uri: Uri, expected: String): Boolean {
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            contentResolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(buffer, 0, read)
+                }
+            } ?: return false
+            digest.digest().joinToString("") { "%02x".format(it) }
+                .equals(expected, ignoreCase = true)
+        } catch (e: Exception) {
+            AppLog.put("计算下载文件 sha256 出错", e)
+            false
+        }
+    }
+
+    /**
+     * 打开下载文件；expectedSha256 非空时先校验，防止服务重启后绕过校验直接安装
+     */
+    private fun openDownload(downloadId: Long, fileName: String?, expectedSha256: String = "") {
         kotlin.runCatching {
             downloadManager.getUriForDownloadedFile(downloadId)?.let { uri ->
+                if (expectedSha256.isNotBlank() && !sha256Matches(uri, expectedSha256)) {
+                    toastOnUi(R.string.app_update_verify_failed)
+                    downloadManager.remove(downloadId)
+                    return
+                }
                 val type = IntentType.from(fileName)
                 openFileUri(uri, type)
             }
@@ -419,6 +479,7 @@ class DownloadService : BaseService() {
                         servicePendingIntent<DownloadService>(action, downloadInfo.id.toInt()) {
                             putExtra("downloadId", downloadInfo.id)
                             putExtra("fileName", downloadInfo.fileName)
+                            putExtra(EXTRA_EXPECTED_SHA256, downloadInfo.expectedSha256)
                             if (action == IntentAction.start) {
                                 putExtra("url", downloadInfo.url)
                                 putExtra("isAppUpdate", downloadInfo.isAppUpdate)
@@ -521,6 +582,7 @@ class DownloadService : BaseService() {
         val fileName: String,
         val notificationId: Int,
         val isAppUpdate: Boolean,
+        val expectedSha256: String = "",
         val startTime: Long = System.currentTimeMillis(),
         var progress: Int = 0,
         var max: Int = 0,
