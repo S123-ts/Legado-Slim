@@ -1,86 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/global_read_aloud_bar"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_gravity="bottom|center_horizontal"
-    android:layout_marginStart="12dp"
-    android:layout_marginEnd="12dp"
-    android:layout_marginBottom="12dp"
-    android:background="@drawable/bg_read_aloud_float_bar"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:layout_gravity="top|end"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/bg_read_aloud_ball"
     android:clickable="true"
-    android:focusable="true"
     android:elevation="8dp"
-    android:gravity="center_vertical"
-    android:minHeight="52dp"
-    android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingEnd="6dp"
+    android:focusable="true"
     android:visibility="gone">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/iv_global_aloud_icon"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="center"
         android:contentDescription="@string/read_aloud"
         android:src="@drawable/ic_read_aloud" />
 
-    <LinearLayout
-        android:id="@+id/ll_global_aloud_info"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/tv_global_aloud_book"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            tools:text="书名" />
-
-        <TextView
-            android:id="@+id/tv_global_aloud_chapter"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp"
-            tools:text="章节标题" />
-    </LinearLayout>
-
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/iv_global_aloud_play"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/pause"
-        android:padding="8dp"
-        android:src="@drawable/ic_pause_24dp" />
-
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/iv_global_aloud_next"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/next_chapter"
-        android:padding="8dp"
-        android:src="@drawable/ic_skip_next" />
-
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/iv_global_aloud_close"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/stop"
-        android:padding="8dp"
-        android:src="@drawable/ic_baseline_close" />
-
-</LinearLayout>
+</FrameLayout>

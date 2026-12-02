@@ -1,27 +1,34 @@
 package io.legado.app.ui.readaloud
 
+import android.annotation.SuppressLint
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import io.legado.app.R
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.ViewGlobalReadAloudBarBinding
-import io.legado.app.model.ReadAloud
-import io.legado.app.model.ReadBook
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.observeEvent
+import io.legado.app.utils.putPrefInt
+import kotlin.math.abs
 
 /**
- * 全局朗读条：脱离阅读页后仍可在 App 内任意界面控制朗读。
+ * 全局朗读悬浮球：贴屏幕右边缘，可上下拖动并记住位置，点击展开控制面板。
  * 阅读页自身已有悬浮控件，故在 ReadBookActivity 上不挂载，避免重复。
  */
 object GlobalReadAloudBar {
 
-    private const val TAG = "global_read_aloud_bar"
+    private const val TAG = "global_read_aloud_ball"
     private const val DIALOG_TAG = "globalReadAloudDialog"
+    private const val PREF_BALL_TOP = "globalReadAloudBallTop"
+    private const val EDGE_MARGIN_DP = 8f
+    private const val DEFAULT_TOP_RATIO = 0.55f
 
     fun attach(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
@@ -29,54 +36,48 @@ object GlobalReadAloudBar {
         if (container.findViewWithTag<View>(TAG) != null) return
 
         val binding = ViewGlobalReadAloudBarBinding.inflate(activity.layoutInflater)
-        binding.root.tag = TAG
+        val ball = binding.root
+        ball.tag = TAG
+        val edge = (EDGE_MARGIN_DP * activity.resources.displayMetrics.density).toInt()
         val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            gravity = Gravity.TOP or Gravity.END
+            marginEnd = edge
+            topMargin = activity.getPrefInt(PREF_BALL_TOP, -1)
         }
-        container.addView(binding.root, params)
-        activity.findViewById<View>(R.id.bottom_navigation_view)
-            ?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                updateBottomMargin(activity, binding.root)
-            }
-        updateBottomMargin(activity, binding.root)
+        container.addView(ball, params)
 
-        binding.ivGlobalAloudPlay.setOnClickListener {
-            if (BaseReadAloudService.pause) {
-                ReadAloud.resume(activity)
-            } else {
-                ReadAloud.pause(activity)
-            }
-        }
-        binding.ivGlobalAloudNext.setOnClickListener {
-            ReadAloud.nextChapter(activity)
-        }
-        binding.ivGlobalAloudClose.setOnClickListener {
-            ReadAloud.stop(activity)
-        }
-        binding.root.setOnClickListener {
+        container.post { applyTop(ball, container, edge) }
+
+        ball.setOnClickListener {
             if (activity.supportFragmentManager.findFragmentByTag(DIALOG_TAG) == null) {
-                GlobalReadAloudDialog().show(
-                    activity.supportFragmentManager,
-                    DIALOG_TAG,
-                )
+                GlobalReadAloudDialog().show(activity.supportFragmentManager, DIALOG_TAG)
             }
         }
+        ball.setOnTouchListener(BallTouchListener(container, ball, edge))
 
         refresh(activity)
         activity.observeEvent<Int>(EventBus.ALOUD_STATE) { refresh(activity) }
     }
 
-    private fun updateBottomMargin(activity: AppCompatActivity, bar: View) {
-        val navigationHeight = activity.findViewById<View>(R.id.bottom_navigation_view)
-            ?.takeIf { it.isVisible }?.height ?: 0
-        val margin = (12 * activity.resources.displayMetrics.density).toInt() + navigationHeight
-        val params = bar.layoutParams as? FrameLayout.LayoutParams ?: return
-        if (params.bottomMargin != margin) {
-            params.bottomMargin = margin
-            bar.requestLayout()
+    /** 恢复上次位置；首次出现落在屏幕右侧偏下，并夹在可视范围内。 */
+    private fun applyTop(ball: View, container: FrameLayout, edge: Int) {
+        val params = ball.layoutParams as? FrameLayout.LayoutParams ?: return
+        // 首次显示时控件尚未测量，用布局里的固定高度兜底，避免算到屏幕外
+        val ballHeight = ball.height.takeIf { it > 0 }
+            ?: (56 * ball.resources.displayMetrics.density).toInt()
+        val maxTop = (container.height - ballHeight - edge).coerceAtLeast(edge)
+        val top = if (params.topMargin < 0) {
+            (container.height * DEFAULT_TOP_RATIO).toInt()
+        } else {
+            params.topMargin
+        }
+        val clamped = top.coerceIn(edge, maxTop)
+        if (params.topMargin != clamped) {
+            params.topMargin = clamped
+            ball.layoutParams = params
         }
     }
 
@@ -86,21 +87,65 @@ object GlobalReadAloudBar {
     fun refresh(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
         val container = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
-        val bar = container.findViewWithTag<View>(TAG) ?: return
-        val binding = ViewGlobalReadAloudBarBinding.bind(bar)
-
+        val ball = container.findViewWithTag<View>(TAG) ?: return
         val running = BaseReadAloudService.isRun
-        bar.isVisible = running
+        ball.isVisible = running
         if (!running) return
-        binding.tvGlobalAloudBook.text = BaseReadAloudService.speechBookName
-            ?: ReadBook.book?.name.orEmpty()
-        binding.tvGlobalAloudChapter.text = BaseReadAloudService.speechChapterTitle
-            ?: ReadBook.curTextChapter?.title.orEmpty()
-        binding.ivGlobalAloudPlay.setImageResource(
-            if (BaseReadAloudService.pause) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
+        val edge = (EDGE_MARGIN_DP * ball.resources.displayMetrics.density).toInt()
+        applyTop(ball, container, edge)
+        val paused = BaseReadAloudService.pause
+        val binding = ViewGlobalReadAloudBarBinding.bind(ball)
+        binding.ivGlobalAloudIcon.setImageResource(
+            if (paused) R.drawable.ic_play_24dp else R.drawable.ic_read_aloud,
         )
-        binding.ivGlobalAloudPlay.contentDescription = bar.context.getString(
-            if (BaseReadAloudService.pause) R.string.resume else R.string.pause,
-        )
+        val description = ball.context.getString(R.string.read_aloud)
+        ball.contentDescription = if (paused) {
+            ball.context.getString(R.string.pause) + " " + description
+        } else {
+            description
+        }
+    }
+
+    private class BallTouchListener(
+        private val container: FrameLayout,
+        private val ball: View,
+        private val edge: Int,
+    ) : View.OnTouchListener {
+
+        private val touchSlop = ViewConfiguration.get(container.context).scaledTouchSlop
+        private var downRawY = 0f
+        private var startTop = 0
+        private var dragging = false
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouch(view: View, event: MotionEvent): Boolean {
+            val params = view.layoutParams as? FrameLayout.LayoutParams ?: return false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawY = event.rawY
+                    startTop = params.topMargin
+                    dragging = false
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (event.rawY - downRawY).toInt()
+                    if (!dragging && abs(dy) > touchSlop) dragging = true
+                    if (dragging) {
+                        val maxTop = (container.height - view.height - edge).coerceAtLeast(edge)
+                        params.topMargin = (startTop + dy).coerceIn(edge, maxTop)
+                        view.layoutParams = params
+                    }
+                }
+
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) {
+                        container.context.putPrefInt(PREF_BALL_TOP, params.topMargin)
+                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        view.performClick()
+                    }
+                }
+            }
+            return true
+        }
     }
 }
