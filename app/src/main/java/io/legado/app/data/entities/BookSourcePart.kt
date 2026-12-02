@@ -32,15 +32,10 @@ internal const val BOOK_SOURCE_PART_VIEW =
 data class BookSourcePart(
     // 地址，包括 http/https
     var bookSourceUrl: String = "",
-    // 名称
     var bookSourceName: String = "",
-    // 分组
     var bookSourceGroup: String? = null,
-    // 手动排序编号
     var customOrder: Int = 0,
-    // 是否启用
     var enabled: Boolean = true,
-    // 启用发现
     var enabledExplore: Boolean = true,
     // 是否有登录地址或 JS 表单登录
     var hasLoginUrl: Boolean = false,
@@ -50,11 +45,8 @@ data class BookSourcePart(
     var respondTime: Long = 180000L,
     // 智能排序的权重
     var weight: Int = 0,
-    // 是否有发现url
     var hasExploreUrl: Boolean = false,
-    // 是否启用事件监听
     var eventListener: Boolean = false,
-    // 书源类型
     var bookSourceType: Int = 0,
     // 是否为纯 JS 单文件源
     var hasJs: Boolean = false,

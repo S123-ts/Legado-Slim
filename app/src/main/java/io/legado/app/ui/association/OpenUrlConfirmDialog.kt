@@ -79,9 +79,7 @@ class OpenUrlConfirmDialog() : BaseDialogFragment(R.layout.dialog_open_url_confi
         try {
             val uri = viewModel.uri.toUri()
             val mimeType = viewModel.mimeType
-            // 创建目标 Intent 并设置类型
             val targetIntent = Intent(Intent.ACTION_VIEW).apply {
-                // 同时设置 Data 和 Type
                 if (!mimeType.isNullOrBlank()) {
                     setDataAndType(uri, mimeType)
                 } else {
@@ -90,7 +88,6 @@ class OpenUrlConfirmDialog() : BaseDialogFragment(R.layout.dialog_open_url_confi
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
 
-            // 验证是否有应用可以处理
             if (targetIntent.resolveActivity(appCtx.packageManager) != null) {
                 startActivity(targetIntent)
             } else {

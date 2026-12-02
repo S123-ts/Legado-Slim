@@ -161,7 +161,6 @@ class EpubFile(var book: Book) : AutoCloseable {
     }
 
     private fun getContent(chapter: BookChapter, legacyBoundary: Boolean = false): String? {
-        /*获取当前章节文本*/
         val contents = epubBookContents ?: return null
         val boundary = if (legacyBoundary) chapter else readingBoundary(chapter)
         val nextChapterFirstResourceHref = boundary.getVariable("nextUrl").substringBeforeLast("#")
@@ -275,7 +274,6 @@ class EpubFile(var book: Book) : AutoCloseable {
         if (book.getDelTag(tag)) {
             bodyElement.run {
                 select("h1, h2, h3, h4, h5, h6").remove()
-                //getElementsMatchingOwnText(chapter.title)?.remove()
             }
         }
         bodyElement.select("image").forEach {

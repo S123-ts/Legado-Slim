@@ -29,24 +29,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-/**
- * 异常管理类
- */
 class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
 
-    /**
-     * 系统默认UncaughtExceptionHandler
-     */
     private var mDefaultHandler = Thread.getDefaultUncaughtExceptionHandler()
 
     init {
-        //设置该CrashHandler为系统默认的
         Thread.setDefaultUncaughtExceptionHandler(this)
     }
 
-    /**
-     * uncaughtException 回调函数
-     */
     override fun uncaughtException(thread: Thread, ex: Throwable) {
         if (shouldAbsorb(ex)) {
             AppLog.put("发生未捕获的异常\n${ex.localizedMessage}", ex)
@@ -70,13 +60,9 @@ class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
         }
     }
 
-    /**
-     * 处理该异常
-     */
     private fun handleException(ex: Throwable?) {
         if (ex == null) return
         LocalConfig.appCrash = true
-        //保存日志文件
         saveCrashInfo2File(ex)
         if ((ex is OutOfMemoryError || ex.cause is OutOfMemoryError) && AppConfig.recordHeapDump) {
             doHeapDump()
@@ -92,7 +78,6 @@ class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
         private val paramsMap by lazy {
             val map = LinkedHashMap<String, String>()
             kotlin.runCatching {
-                //获取系统信息
                 map["MANUFACTURER"] = Build.MANUFACTURER
                 map["BRAND"] = Build.BRAND
                 map["MODEL"] = Build.MODEL
@@ -105,7 +90,6 @@ class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
                 }
                 map["packageName"] = appCtx.packageName
                 map["heapSize"] = Runtime.getRuntime().maxMemory().toString()
-                //获取app版本信息
                 AppConst.appInfo.let {
                     map["versionName"] = it.versionName
                     map["versionCode"] = it.versionCode.toString()
@@ -114,15 +98,9 @@ class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
             map
         }
 
-        /**
-         * 格式化时间
-         */
         @SuppressLint("SimpleDateFormat")
         private val format = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss")
 
-        /**
-         * 保存错误信息到文件中
-         */
         fun saveCrashInfo2File(ex: Throwable) {
             val sb = StringBuilder()
             for ((key, value) in paramsMap) {
@@ -167,9 +145,6 @@ class CrashHandler(val context: Context) : Thread.UncaughtExceptionHandler {
             }
         }
 
-        /**
-         * 进行堆转储
-         */
         fun doHeapDump(manually: Boolean = false) {
             val heapDir = appCtx
                 .externalCache

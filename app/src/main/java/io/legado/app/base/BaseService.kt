@@ -88,9 +88,6 @@ abstract class BaseService : LifecycleService() {
         stopSelf()
     }
 
-    /**
-     * 开启前台服务并发送通知
-     */
     open fun startForegroundNotification() {
 
     }
@@ -145,9 +142,6 @@ abstract class BaseService : LifecycleService() {
         )
     }
 
-    /**
-     * 检测悬浮窗权限
-     */
     fun checkFloatPermission() {
         PermissionsCompat.Builder()
             .addPermissions(Permissions.SYSTEM_ALERT_WINDOW)

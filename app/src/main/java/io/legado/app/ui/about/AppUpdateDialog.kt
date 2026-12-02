@@ -68,9 +68,7 @@ class AppUpdateDialog : BaseDialogFragment(R.layout.dialog_app_update) {
         AppConfig.updateChannel = if (isLan) AppUpdate.CHANNEL_LAN else AppUpdate.CHANNEL_GITHUB
     }
 
-    /**
-     * 读取当前通道并返回清单基址，地址不合法时给出提示
-     */
+    /** 读取当前通道并返回清单基址，地址不合法时给出提示并返回 null */
     private fun resolveTargetBaseUrl(): String? {
         return if (binding.rbLan.isChecked) {
             val lanUrl = AppUpdate.normalizeServerUrl(binding.etLan.text?.toString())

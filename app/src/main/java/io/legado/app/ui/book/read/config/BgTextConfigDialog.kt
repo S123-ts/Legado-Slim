@@ -190,8 +190,8 @@ class BgTextConfigDialog : BaseDialogFragment(R.layout.dialog_read_bg_text) {
                 ): View {
                     val view = super.getDropDownView(position, convertView, parent)
                     if (view is android.widget.TextView) {
-                        view.setBackgroundColor(bg) // 设置下拉列表项的背景色
-                        view.setTextColor(primaryTextColor) // 设置下拉列表项的文本颜色
+                        view.setBackgroundColor(bg)
+                        view.setTextColor(primaryTextColor)
                     }
                     return view
                 }

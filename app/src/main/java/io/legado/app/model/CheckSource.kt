@@ -19,7 +19,6 @@ object CheckSource {
 
     var keyword = "我的"
 
-    //校验设置
     var timeout = CacheManager.getLong("checkSourceTimeout") ?: 180000L
     var wSourceComment = CacheManager.get("wSourceComment")?.toBoolean() ?: true
     var checkDomain = CacheManager.get("checkDomain")?.toBoolean() ?: false

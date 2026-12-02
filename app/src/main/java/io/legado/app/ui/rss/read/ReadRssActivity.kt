@@ -112,9 +112,6 @@ internal fun shouldPreserveRssArticleOnRefresh(
     ruleContent: String?,
 ) = ruleContent.isNullOrBlank() || !ruleDescription.isNullOrBlank()
 
-/**
- * rss阅读界面
- */
 class ReadRssActivity :
     VMBaseActivity<ActivityRssReadBinding, ReadRssViewModel>(showOpenMenuIcon = false),
     RssFavoritesDialog.Callback {

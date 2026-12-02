@@ -19,7 +19,6 @@ class EditTextPreference(context: Context, attrs: AttributeSet) :
     }
 
     init {
-        // isPersistent = true
         layoutResource = R.layout.view_preference
         super.setOnBindEditTextListener(onBindEditTextListener)
     }

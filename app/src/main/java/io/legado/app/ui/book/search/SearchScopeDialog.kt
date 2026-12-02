@@ -245,9 +245,6 @@ class SearchScopeDialog : BaseDialogFragment(R.layout.dialog_search_scope) {
 
     interface Callback {
 
-        /**
-         * 搜索范围确认
-         */
         fun onSearchScopeOk(searchScope: SearchScope)
 
     }

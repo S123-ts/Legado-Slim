@@ -76,7 +76,6 @@ data class Book(
     // 自定义分组索引号
     @ColumnInfo(defaultValue = "0")
     var group: Long = 0,
-    // 最新章节标题
     var latestChapterTitle: String? = null,
     // 最新章节标题更新时间
     @ColumnInfo(defaultValue = "0")
@@ -107,7 +106,6 @@ data class Book(
     // 最近一次阅读书籍的时间(打开正文的时间)
     @ColumnInfo(defaultValue = "0")
     var durChapterTime: Long = System.currentTimeMillis(),
-    //字数
     override var wordCount: String? = null,
     // 刷新书架时更新书籍信息
     @ColumnInfo(defaultValue = "1")
@@ -286,7 +284,6 @@ data class Book(
         return config.splitLongChapter
     }
 
-    // readSimulating 的 setter 和 getter
     fun setReadSimulating(readSimulating: Boolean) {
         config.readSimulating = readSimulating
     }
@@ -295,7 +292,6 @@ data class Book(
         return config.readSimulating
     }
 
-    // startDate 的 setter 和 getter
     fun setStartDate(startDate: LocalDate?) {
         config.startDate = startDate
     }
@@ -307,7 +303,6 @@ data class Book(
         return config.startDate
     }
 
-    // startChapter 的 setter 和 getter
     fun setStartChapter(startChapter: Int) {
         config.startChapter = startChapter
     }
@@ -317,7 +312,6 @@ data class Book(
         return this.durChapterIndex
     }
 
-    // dailyChapters 的 setter 和 getter
     fun setDailyChapters(dailyChapters: Int) {
         config.dailyChapters = dailyChapters
     }
@@ -326,7 +320,6 @@ data class Book(
         return config.dailyChapters
     }
 
-    // 片头 的 setter 和 getter
     fun setOpenCredits(openCredits: Int) {
         switchToBookAudioSkip()
         config.openCredits = openCredits.coerceAtLeast(0)
@@ -336,7 +329,6 @@ data class Book(
         return if (config.useGlobalAudioSkip) AppConfig.audioSkipOpenCredits else config.openCredits
     }
 
-    // 片尾 的 setter 和 getter
     fun setCloseCredits(closeCredits: Int) {
         switchToBookAudioSkip()
         config.closeCredits = closeCredits.coerceAtLeast(0)
@@ -362,7 +354,6 @@ data class Book(
         readConfig.useGlobalAudioSkip = false
     }
 
-    // 播放模式 的 setter 和 getter
     fun setPlayMode(playMode: Int) {
         config.playMode = playMode
     }
@@ -371,7 +362,6 @@ data class Book(
         return config.playMode
     }
 
-    // 播放速度 的 setter 和 getter
     fun setPlaySpeed(playSpeed: Float) {
         config.playSpeed = playSpeed
     }

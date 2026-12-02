@@ -365,9 +365,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 滚动到底部事件
-     */
     private fun scrollToBottom() {
         if (isManualStopSearch) {
             return
@@ -380,9 +377,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 打开关闭输入帮助
-     */
     private fun visibleInputHelp(visible: Boolean) {
         if (visible) {
             upHistory(searchView.query.toString())
@@ -392,9 +386,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 更新搜索历史
-     */
     private fun upHistory(key: String? = null) {
         booksFlowJob?.cancel()
         booksFlowJob = lifecycleScope.launch {
@@ -432,9 +423,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 开始搜索
-     */
     private fun startSearch() {
         binding.refreshProgressBar.fontColor = accentColor
         binding.refreshProgressBar.visible()
@@ -443,9 +431,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         binding.fbStartStop.visible()
     }
 
-    /**
-     * 搜索结束
-     */
     private fun searchFinally() {
         binding.refreshProgressBar.gone()
         binding.refreshProgressBar.setDurProgress(0)
@@ -487,9 +472,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 显示书籍详情
-     */
     override fun showBookInfo(name: String, author: String, bookUrl: String) {
         startActivity<BookInfoActivity> {
             putExtra("name", name)
@@ -498,23 +480,14 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 是否已经加入书架
-     */
     override fun isInBookshelf(book: SearchBook): Boolean {
         return viewModel.isInBookShelf(book)
     }
 
-    /**
-     * 是否有阅读记录
-     */
     override fun hasReadRecord(book: SearchBook): Boolean {
         return viewModel.hasReadRecord(book)
     }
 
-    /**
-     * 显示书籍详情
-     */
     override fun showBookInfo(book: Book) {
         showBookInfo(book.name, book.author, book.bookUrl)
     }
@@ -540,9 +513,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         }
     }
 
-    /**
-     * 删除搜索记录
-     */
     override fun deleteHistory(searchKeyword: SearchKeyword) {
         viewModel.deleteHistory(searchKeyword)
     }

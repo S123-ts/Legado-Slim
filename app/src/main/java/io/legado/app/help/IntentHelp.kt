@@ -25,7 +25,6 @@ object IntentHelp {
     }
 
     fun openTTSSetting() {
-        //跳转到文字转语音设置界面
         kotlin.runCatching {
             val intent = Intent()
             intent.action = "com.android.settings.TTS_SETTINGS"

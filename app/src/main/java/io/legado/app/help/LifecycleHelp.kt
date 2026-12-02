@@ -8,9 +8,6 @@ import io.legado.app.base.BaseService
 import io.legado.app.utils.LogUtils
 import java.lang.ref.WeakReference
 
-/**
- * Activity管理器,管理项目中Activity的状态
- */
 @Suppress("unused")
 object LifecycleHelp : Application.ActivityLifecycleCallbacks {
 
@@ -25,9 +22,6 @@ object LifecycleHelp : Application.ActivityLifecycleCallbacks {
         return activities.size
     }
 
-    /**
-     * 判断指定Activity是否存在
-     */
     fun isExistActivity(activityClass: Class<*>): Boolean {
         activities.forEach { item ->
             if (item.get()?.javaClass == activityClass) {
@@ -37,9 +31,6 @@ object LifecycleHelp : Application.ActivityLifecycleCallbacks {
         return false
     }
 
-    /**
-     * 关闭指定 activity(class)
-     */
     fun finishActivity(vararg activityClasses: Class<*>) {
         val waitFinish = ArrayList<WeakReference<Activity>>()
         for (temp in activities) {

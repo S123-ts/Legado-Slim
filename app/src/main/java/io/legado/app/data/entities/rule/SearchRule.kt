@@ -10,7 +10,6 @@ import kotlinx.parcelize.Parcelize
  */
 @Parcelize
 data class SearchRule(
-    /**校验关键字**/
     var checkKeyWord: String? = null,
     override var bookList: String? = null,
     override var name: String? = null,

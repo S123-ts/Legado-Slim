@@ -12,7 +12,6 @@ class QrCodeFragment : BarcodeCameraScanFragment() {
 
     override fun initCameraScan(cameraScan: CameraScan<Result>) {
         super.initCameraScan(cameraScan)
-        //初始化解码配置
         val decodeConfig = DecodeConfig()
         //如果只有识别二维码的需求，这样设置效率会更高，不设置默认为DecodeFormatManager.DEFAULT_HINTS
         decodeConfig.setHints(DecodeFormatManager.QR_CODE_HINTS)

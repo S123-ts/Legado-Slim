@@ -317,7 +317,6 @@ class CheckSourceService : BaseService() {
         if (CheckSource.wSourceComment) {
             source.removeErrorComment()
         }
-        //检测源地址可访问性
         if (CheckSource.checkDomain) {
             val domain = source.bookSourceUrl
             val endpoint = parseCheckSourceEndpoint(domain)
@@ -330,7 +329,6 @@ class CheckSourceService : BaseService() {
                 throw NoStackTraceException("源地址不可访问")
             }
         }
-        //校验搜索书籍
         if (CheckSource.checkSearch) {
             val searchWord = source.getCheckKeyword(CheckSource.keyword)
             if (source.isJsSource() || !source.searchUrl.isNullOrBlank()) {
@@ -346,7 +344,6 @@ class CheckSourceService : BaseService() {
                 throw NoStackTraceException("搜索链接规则为空")
             }
         }
-        //校验发现书籍
         if (CheckSource.checkDiscovery && !source.exploreUrl.isNullOrBlank()) {
             val url = source.exploreKinds().firstOrNull {
                 !it.url.isNullOrBlank()
@@ -370,22 +367,17 @@ class CheckSourceService : BaseService() {
         }
     }
 
-    /**
-     *校验书源的详情目录正文
-     */
     private suspend fun checkBook(book: Book, source: BookSource, isSearchBook: Boolean = true) {
         kotlin.runCatching {
             if (!CheckSource.checkInfo) {
                 return
             }
-            //校验详情
             if (book.tocUrl.isBlank()) {
                 WebBook.getBookInfoAwait(source, book)
             }
             if (!CheckSource.checkCategory || source.bookSourceType == BookSourceType.file) {
                 return
             }
-            //校验目录
             val chapterSelection = selectCheckSourceChapter(
                 chapters = WebBook.getChapterListAwait(source, book).getOrThrow(),
                 emptyMessage = getString(R.string.chapter_list_empty),
@@ -393,7 +385,6 @@ class CheckSourceService : BaseService() {
             if (!CheckSource.checkContent) {
                 return
             }
-            //校验正文
             WebBook.getContentAwait(
                 bookSource = source,
                 book = book,
@@ -424,9 +415,6 @@ class CheckSourceService : BaseService() {
         notificationManager.notify(NotificationId.CheckSourceService, notificationBuilder.build())
     }
 
-    /**
-     * 更新通知
-     */
     override fun startForegroundNotification() {
         notificationBuilder.setContentText(notificationMsg)
         notificationBuilder.setProgress(originSize, finishCount, false)

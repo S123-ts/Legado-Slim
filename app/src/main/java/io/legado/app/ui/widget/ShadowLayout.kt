@@ -24,24 +24,12 @@ class ShadowLayout @JvmOverloads constructor(
         Paint(Paint.ANTI_ALIAS_FLAG)
     private val mRectF = RectF()
 
-    /**
-     * 阴影的颜色
-     */
     private var mShadowColor = Color.TRANSPARENT
 
-    /**
-     * 阴影的大小范围
-     */
     private var mShadowRadius = 0f
 
-    /**
-     * 阴影 x 轴的偏移量
-     */
     private var mShadowDx = 0f
 
-    /**
-     * 阴影 y 轴的偏移量
-     */
     private var mShadowDy = 0f
 
     /**

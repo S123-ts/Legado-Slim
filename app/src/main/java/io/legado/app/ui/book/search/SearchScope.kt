@@ -9,9 +9,6 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.splitNotBlank
 import splitties.init.appCtx
 
-/**
- * 搜索范围
- */
 @Suppress("unused")
 data class SearchScope(private var scope: String) {
 
@@ -68,9 +65,6 @@ data class SearchScope(private var scope: String) {
             return scope
         }
 
-    /**
-     * 搜索范围显示
-     */
     val displayNames: List<String>
         get() {
             val list = arrayListOf<String>()
@@ -102,9 +96,6 @@ data class SearchScope(private var scope: String) {
         stateLiveData.postValue(this.scope)
     }
 
-    /**
-     * 搜索范围书源
-     */
     fun getBookSourceParts(): List<BookSourcePart> {
         val list = hashSetOf<BookSourcePart>()
         if (scope.isEmpty()) {

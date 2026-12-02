@@ -54,7 +54,6 @@ class CodeEditViewModel(application: Application, private val savedState: SavedS
         private set
 
     fun initSora() {
-        //初始化sora加载
         FileProviderRegistry.getInstance().addFileProvider(
             AssetsFileResolver(appCtx.assets)
         )

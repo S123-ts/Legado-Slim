@@ -59,17 +59,11 @@ class AboutFragment : PreferenceFragmentCompat() {
         return super.onPreferenceTreeClick(preference)
     }
 
-    /**
-     * 显示md文件
-     */
     private fun showMdFile(title: String, fileName: String) {
         val mdText = String(requireContext().assets.open(fileName).readBytes())
         showDialogFragment(TextDialog(title, mdText, TextDialog.Mode.MD))
     }
 
-    /**
-     * 加入qq群
-     */
     private fun joinQQGroup(key: String): Boolean {
         val intent = Intent()
         intent.data =

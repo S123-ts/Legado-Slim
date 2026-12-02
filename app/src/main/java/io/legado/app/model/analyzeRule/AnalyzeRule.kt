@@ -134,9 +134,6 @@ class AnalyzeRule(
         return redirectUrl
     }
 
-    /**
-     * 获取XPath解析类
-     */
     private fun getAnalyzeByXPath(o: Any): AnalyzeByXPath {
         return if (o != content) {
             AnalyzeByXPath(o)
@@ -148,9 +145,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 获取JSOUP解析类
-     */
     private fun getAnalyzeByJSoup(o: Any): AnalyzeByJSoup {
         return if (o != content) {
             AnalyzeByJSoup(o)
@@ -162,9 +156,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 获取JSON解析类
-     */
     private fun getAnalyzeByJSonPath(o: Any): AnalyzeByJSonPath {
         return if (o != content) {
             AnalyzeByJSonPath(o)
@@ -176,9 +167,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 获取webJs结果
-     */
     private fun getWebJsResult(jsStr: String, result: Any): String {
         if (isMainThread) {
             error("webJs must be called on a background thread")
@@ -295,9 +283,6 @@ class AnalyzeRule(
         return result as? List<String>
     }
 
-    /**
-     * 获取文本
-     */
     @JvmOverloads
     fun getString(ruleStr: String?, mContent: Any? = null, isUrl: Boolean = false): String {
         if (ruleStr.isNullOrEmpty()) return ""
@@ -381,9 +366,6 @@ class AnalyzeRule(
         return str
     }
 
-    /**
-     * 获取Element
-     */
     fun getElement(ruleStr: String): Any? {
         if (TextUtils.isEmpty(ruleStr)) return null
         var result: Any? = null
@@ -416,9 +398,6 @@ class AnalyzeRule(
         return result
     }
 
-    /**
-     * 获取列表
-     */
     internal fun getElementsRaw(ruleStr: String): Any? {
         var result: Any? = null
         val content = this.content
@@ -510,9 +489,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 分离put规则
-     */
     private fun splitPutRule(ruleStr: String, putMap: HashMap<String, String>): String {
         var vRuleStr = ruleStr
         val putMatcher = putPattern.matcher(vRuleStr)
@@ -538,9 +514,6 @@ class AnalyzeRule(
         return vRuleStr
     }
 
-    /**
-     * 正则替换
-     */
     private fun replaceRegex(result: String, rule: SourceRule): String {
         if (rule.replaceRegex.isEmpty()) return result
         val replaceRegex = rule.replaceRegex
@@ -587,9 +560,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 分解规则生成规则列表
-     */
     fun splitSourceRule(ruleStr: String?, allInOne: Boolean = false): List<SourceRule> {
         if (ruleStr.isNullOrEmpty()) return emptyList()
         val ruleList = ArrayList<SourceRule>()
@@ -641,9 +611,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 规则类
-     */
     inner class SourceRule internal constructor(
         ruleStr: String,
         internal var mode: Mode = Mode.Default
@@ -694,7 +661,6 @@ class AnalyzeRule(
 
                 else -> ruleStr
             }
-            //分离put
             rule = splitPutRule(rule, putMap)
             //@get,{{ }}, 拆分
             var start = 0
@@ -850,9 +816,6 @@ class AnalyzeRule(
         XPath, Json, Default, Js, Regex, WebJs
     }
 
-    /**
-     * 保存数据
-     */
     fun put(key: String, value: String): String {
         if (key == "bookName" || key == "title") {
             Debug.log("≡变量 $key 在特定情况下会被覆盖，建议使用其他键名")
@@ -869,9 +832,6 @@ class AnalyzeRule(
         return this
     }
 
-    /**
-     * 获取保存的数据
-     */
     fun get(key: String): String {
         localBindings[key]?.let { return it }
         when (key) {
@@ -890,9 +850,6 @@ class AnalyzeRule(
             ?: ""
     }
 
-    /**
-     * 执行JS
-     */
     fun evalJS(jsStr: String, result: Any? = null): Any? {
         val bindings = buildScriptBindings { bindings ->
             bindings["java"] = this
@@ -979,9 +936,6 @@ class AnalyzeRule(
         }
     }
 
-    /**
-     * 重新获取book
-     */
     fun reGetBook() {
         if (!preUpdateJs) throw NoStackTraceException("只能在 preUpdateJs 中调用")
         if (isFromBookInfo) {

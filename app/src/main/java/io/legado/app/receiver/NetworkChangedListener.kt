@@ -11,9 +11,6 @@ import android.net.Network
 import android.os.Build
 import splitties.systemservices.connectivityManager
 
-/**
- * 监测网络变化
- */
 @SuppressLint("ObsoleteSdkInt")
 class NetworkChangedListener(
     private val context: Context,

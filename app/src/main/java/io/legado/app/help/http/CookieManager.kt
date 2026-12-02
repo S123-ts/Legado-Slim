@@ -106,9 +106,6 @@ object CookieManager {
         }
     }
 
-    /**
-     * 删除单个Cookie
-     */
     fun removeCookie(url: String, key: String) {
         val domain = NetworkUtils.getSubDomain(url)
 

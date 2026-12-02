@@ -96,9 +96,6 @@ internal fun isMissingBookSourceGroupFilter(
     return searchKey.removePrefix(BOOK_SOURCE_GROUP_QUERY_PREFIX) !in groups
 }
 
-/**
- * 书源管理界面
- */
 class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceViewModel>(),
     PopupMenu.OnMenuItemClickListener,
     BookSourceAdapter.CallBack,
@@ -803,9 +800,6 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
         }
     }
 
-    /**
-     * 保持亮屏
-     */
     private fun keepScreenOn(on: Boolean) {
         val isScreenOn =
             (window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0

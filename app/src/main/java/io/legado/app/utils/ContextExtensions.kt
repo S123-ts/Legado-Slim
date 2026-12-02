@@ -234,9 +234,6 @@ fun Context.restart() {
     }
 }
 
-/**
- * 系统息屏时间
- */
 val Context.sysScreenOffTime: Int
     get() {
         return kotlin.runCatching {
@@ -353,9 +350,6 @@ fun Context.sendMail(mail: String) {
     }
 }
 
-/**
- * 获取电量
- */
 val Context.sysBattery: Int
     get() {
         val iFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)

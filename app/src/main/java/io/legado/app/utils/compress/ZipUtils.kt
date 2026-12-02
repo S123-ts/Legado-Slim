@@ -279,7 +279,6 @@ object ZipUtils {
         return files
     }
 
-    /* 遍历目录获取所有文件名 */
     @Throws(SecurityException::class)
     fun getFilesName(
         inputStream: InputStream,

@@ -46,15 +46,11 @@ abstract class BaseImportBookActivity<VM : ViewModel> :
         initSearchView()
     }
 
-    /**
-     * 设置书籍保存位置
-     */
     protected suspend fun setBookStorage() = suspendCancellableCoroutine sc@{ block ->
         localBookTreeSelectListener = {
             localBookTreeSelectListener = null
             block.resume(it)
         }
-        //测试书籍保存位置是否设置
         if (!AppConfig.defaultBookTreeUri.isNullOrBlank()) {
             localBookTreeSelectListener = null
             block.resume(true)
@@ -115,7 +111,6 @@ abstract class BaseImportBookActivity<VM : ViewModel> :
         }
     }
 
-    /* 添加压缩包内指定文件到书架 */
     private inline fun addArchiveToBookShelf(
         fileDoc: FileDoc,
         fileName: String,
@@ -134,7 +129,6 @@ abstract class BaseImportBookActivity<VM : ViewModel> :
         }
     }
 
-    /* 提示是否重新导入所点击的压缩文件 */
     private fun showImportAlert(fileDoc: FileDoc, fileName: String) {
         alert(
             R.string.draw,

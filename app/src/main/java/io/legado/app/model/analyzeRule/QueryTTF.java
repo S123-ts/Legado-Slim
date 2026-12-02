@@ -948,7 +948,6 @@ public class QueryTTF {
      */
     public QueryTTF(final byte[] buffer) {
         var fontReader = new BufferReader(buffer, 0);
-//        Log.i("QueryTTF", "读文件头"); // 获取文件头
         fileHeader.sfntVersion = fontReader.ReadUInt32();
         fileHeader.numTables = fontReader.ReadUInt16();
         fileHeader.searchRange = fontReader.ReadUInt16();
@@ -964,19 +963,18 @@ public class QueryTTF {
             directorys.put(d.tableTag, d);
         }
 
-//        Log.i("QueryTTF", "解析表 name"); // 字体信息,包含版权、名称、作者等...
+// 字体信息,包含版权、名称、作者等...
         readNameTable(buffer);
-//        Log.i("QueryTTF", "解析表 head"); // 获取 head.indexToLocFormat
+        // 获取 head.indexToLocFormat
         readHeadTable(buffer);
-//        Log.i("QueryTTF", "解析表 cmap"); // Unicode编码->轮廓索引 对照表
+        // Unicode编码->轮廓索引 对照表
         readCmapTable(buffer);
-//        Log.i("QueryTTF", "解析表 loca"); // 轮廓数据偏移地址表
+        // 轮廓数据偏移地址表
         readLocaTable(buffer);
-//        Log.i("QueryTTF", "解析表 maxp"); // 获取 maxp.numGlyphs 字体轮廓数量
+        // 获取 maxp.numGlyphs 字体轮廓数量
         readMaxpTable(buffer);
-//        Log.i("QueryTTF", "解析表 glyf"); // 字体轮廓数据表,需要解析loca,maxp表后计算
+        // 字体轮廓数据表,需要解析loca,maxp表后计算
         readGlyfTable(buffer);
-//        Log.i("QueryTTF", "建立Unicode&Glyph映射表");
         int glyfArrayLength = glyfArray.length;
         for (var item : unicodeToGlyphId.entrySet()) {
             int key = item.getKey();
@@ -987,7 +985,6 @@ public class QueryTTF {
             if (glyfString == null) continue;   // null 不能用作hashmap的key
             glyphToUnicode.put(glyfString, key);
         }
-//        Log.i("QueryTTF", "字体处理完成");
     }
 
     public final HashMap<Integer, String> unicodeToGlyph = new HashMap<>();

@@ -190,7 +190,7 @@ open class SourceJsExtensions(
                         origin = sourceUrl,
                         readTime = System.currentTimeMillis()
                     )
-                    appDb.rssReadRecordDao.insertRecord(rssReadRecord) //留下历史记录
+                    appDb.rssReadRecordDao.insertRecord(rssReadRecord)
                     withContext(Main) {
                         navigation()?.openRssRead(
                             activity,

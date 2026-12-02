@@ -27,7 +27,6 @@ object WebViewPool {
     const val DATA_HTML = "data:text/html;charset=utf-8;base64,"
     // 未使用的、已预初始化的WebView池 (使用栈结构，后进先出，复用缓存)
     private val idlePool = Stack<PooledWebView>()
-    // 正在使用的WebView集合
     private val inUsePool = mutableMapOf<String, PooledWebView>()
 
     private var needInitialize = true
@@ -53,11 +52,11 @@ object WebViewPool {
                 needInitialize = false
                 startCleanupTimer()
             }
-            createNewWebView() // 创建新实例
+            createNewWebView()
         }
         pooledWebView.upContext(context).apply {
             realWebView.settings.apply {
-                setDarkeningAllowed(AppConfig.isNightTheme) //设置是否夜间
+                setDarkeningAllowed(AppConfig.isNightTheme)
                 userAgentString = AppConfig.userAgent
             }
             isInUse = true
@@ -84,7 +83,7 @@ object WebViewPool {
             removeJavascriptInterface(WebJsExtensions.nameJava)
             removeJavascriptInterface(WebJsExtensions.nameSource)
             removeJavascriptInterface(WebJsExtensions.nameCache)
-            clearFocus() //清除焦点
+            clearFocus()
             isNestedScrollingEnabled = false
             setOnLongClickListener(null)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -94,10 +93,10 @@ object WebViewPool {
             outlineProvider = null
             clipToOutline = false
             webChromeClient = null
-            clearFormData() //清除表单数据
-            clearMatches() //清除查找匹配项
-            clearDisappearingChildren() //清除消失中的子视图
-            clearAnimation() //清除动画
+            clearFormData()
+            clearMatches()
+            clearDisappearingChildren()
+            clearAnimation()
             pooledWebView.upContext(appCtx)
             if (idlePool.size >= CACHED_WEB_VIEW_MAX_NUM - inUsePool.size) {
                 // 池子已满，直接销毁
@@ -168,7 +167,6 @@ object WebViewPool {
         }
     }
 
-    // 定时清理闲置过久的WebView
     private fun startCleanupTimer() {
         if (cleanupJob?.isActive == true) return
         cleanupJob = cleanupScope.launch {

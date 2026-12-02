@@ -131,10 +131,6 @@ class PdfFile(var book: Book) : AutoCloseable {
         }
     }
 
-    /**
-     * 关闭pdf文件
-     *
-     */
     private fun closePdf() {
         val renderer = openedPdfRenderer
         val descriptor = fileDescriptor

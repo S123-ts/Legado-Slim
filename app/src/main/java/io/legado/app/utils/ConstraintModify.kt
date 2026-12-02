@@ -37,16 +37,10 @@ class ConstraintModify(private val constraintLayout: ConstraintLayout) {
         return begin
     }
 
-    /**
-     * 重置
-     */
     fun reSet() {
         resetConstraintSet.applyTo(constraintLayout)
     }
 
-    /**
-     * 带动画的重置
-     */
     fun reSetWidthAnim() {
         TransitionManager.beginDelayedTransition(constraintLayout)
         resetConstraintSet.applyTo(constraintLayout)

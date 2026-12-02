@@ -65,7 +65,6 @@ class ChangeChapterTocAdapter(context: Context, val callback: Callback) :
                 //卷名，如第一卷 突出显示
                 tvChapterItem.setBackgroundColor(context.getCompatColor(R.color.btn_bg_press))
             } else {
-                //普通章节 保持不变
                 tvChapterItem.background =
                     ThemeUtils.resolveDrawable(context, android.R.attr.selectableItemBackground)
             }

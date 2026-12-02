@@ -15,38 +15,24 @@ import kotlinx.parcelize.Parcelize
 data class RssSource(
     @PrimaryKey
     var sourceUrl: String = "",
-    // 名称
     var sourceName: String = "",
-    // 图标
     var sourceIcon: String = "",
-    // 分组
     var sourceGroup: String? = null,
-    // 注释
     var sourceComment: String? = null,
-    // 是否启用
     var enabled: Boolean = true,
-    // 自定义变量说明
     var variableComment: String? = null,
-    // js库
     override var jsLib: String? = null,
     // 启用okhttp CookieJAr 自动保存每次请求的cookie
     @ColumnInfo(defaultValue = "0")
     override var enabledCookieJar: Boolean? = true,
-    /**并发率**/
     override var concurrentRate: String? = null,
-    /**请求头**/
     override var header: String? = null,
-    /**登录地址**/
     override var loginUrl: String? = null,
-    /**登录Ui**/
     override var loginUi: String? = null,
-    /**登录检测js**/
     var loginCheckJs: String? = null,
-    /**封面解密js**/
     var coverDecodeJs: String? = null,
     /**分类Url**/
     var sortUrl: String? = null,
-    /**是否单url源**/
     var singleUrl: Boolean = false,
     /*列表规则*/
     /**列表样式,0,1,2,3,4**/
@@ -86,7 +72,6 @@ data class RssSource(
     var enableJs: Boolean = true,
     @ColumnInfo(defaultValue = "1")
     var loadWithBaseUrl: Boolean = true,
-    /**注入js**/
     var injectJs: String? = null,
     /**提前预注入js**/
     var preloadJs: String? = null,
@@ -94,7 +79,6 @@ data class RssSource(
     var startHtml: String? = null,
     var startStyle: String? = null,
     var startJs: String? = null,
-    /**是否输出web网页日志**/
     @ColumnInfo(defaultValue = "0")
     var showWebLog: Boolean = false,
     /*其它规则*/
@@ -106,13 +90,11 @@ data class RssSource(
     /**类型 0网页，1图片，2视频**/
     @ColumnInfo(defaultValue = "0")
     var type: Int = 0,
-    /**是否启用预加载**/
     @ColumnInfo(defaultValue = "0")
     var preload: Boolean = false,
     /**是否优先加载缓存**/
     @ColumnInfo(defaultValue = "0")
     var cacheFirst: Boolean = false,
-    /**搜索url**/
     var searchUrl: String? = null
 ) : Parcelable, BaseSource {
 

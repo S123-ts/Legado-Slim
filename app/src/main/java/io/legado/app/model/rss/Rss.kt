@@ -241,9 +241,6 @@ object Rss {
         return content to nextUrlList
     }
 
-    /**
-     * 检测重定向
-     */
     private fun checkRedirect(rssSource: RssSource, response: StrResponse) {
         response.raw.priorResponse?.let {
             if (it.isRedirect) {

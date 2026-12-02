@@ -5,9 +5,6 @@ import cn.hutool.crypto.digest.Digester
 import java.io.InputStream
 import kotlin.concurrent.getOrSet
 
-/**
- * 将字符串转化为MD5
- */
 @Suppress("unused")
 object MD5Utils {
 

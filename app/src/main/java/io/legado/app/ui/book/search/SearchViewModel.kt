@@ -124,9 +124,6 @@ class SearchViewModel(application: Application) : BaseViewModel(application) {
         return readRecordIndex.contains(book.name, book.author)
     }
 
-    /**
-     * 开始搜索
-     */
     fun search(key: String) {
         val command = searchCommands.next()
         execute {
@@ -161,9 +158,6 @@ class SearchViewModel(application: Application) : BaseViewModel(application) {
         searchModel.resume()
     }
 
-    /**
-     * 保存搜索关键字
-     */
     fun saveSearchKey(key: String) {
         execute {
             appDb.searchKeywordDao.get(key)?.let {

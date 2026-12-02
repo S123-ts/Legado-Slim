@@ -202,9 +202,6 @@ fun Activity.toggleSystemBar(show: Boolean) {
 
 /////以下方法需要在View完全被绘制出来之后调用，否则判断不了,在比如 onWindowFocusChanged（）方法中可以得到正确的结果/////
 
-/**
- * 返回NavigationBar
- */
 val Activity.navigationBar: View?
     get() {
         val viewGroup = (window.decorView as? ViewGroup) ?: return null
@@ -220,15 +217,9 @@ val Activity.navigationBar: View?
         return null
     }
 
-/**
- * 返回NavigationBar是否存在
- */
 val Activity.isNavigationBarExist: Boolean
     get() = navigationBar != null
 
-/**
- * 返回NavigationBar高度
- */
 val Activity.navigationBarHeight: Int
     @SuppressLint("InternalInsetResource", "DiscouragedApi")
     get() {

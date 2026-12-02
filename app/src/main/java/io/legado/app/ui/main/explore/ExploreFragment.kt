@@ -72,9 +72,6 @@ internal fun selectedExploreGroup(
     groups: Set<String>
 ): String? = exploreGroupFromQuery(query)?.takeIf(groups::contains)
 
-/**
- * 发现界面
- */
 class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_explore),
     MainFragmentInterface,
     ExploreAdapter.CallBack {

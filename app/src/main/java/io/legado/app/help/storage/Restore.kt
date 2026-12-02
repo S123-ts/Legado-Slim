@@ -137,9 +137,6 @@ internal fun parseRuntimeSourceCacheBackup(json: String): List<Cache> {
     return latestByKey.values.toList()
 }
 
-/**
- * 恢复
- */
 object Restore {
 
     private const val TAG = "Restore"

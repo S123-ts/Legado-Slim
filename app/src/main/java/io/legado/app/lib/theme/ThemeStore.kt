@@ -161,7 +161,6 @@ private constructor(private val mContext: Context) {
         return this
     }
 
-    // Commit method
 
     fun apply() {
         mEditor.putLong(ThemeStorePrefKeys.VALUES_CHANGED, System.currentTimeMillis())
@@ -178,7 +177,6 @@ private constructor(private val mContext: Context) {
             return ThemeStore(context)
         }
 
-        // Static getters
 
         @CheckResult
         internal fun prefs(context: Context): SharedPreferences {

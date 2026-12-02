@@ -57,16 +57,10 @@ object EncodingDetect {
         return match?.name ?: "UTF-8"
     }
 
-    /**
-     * 得到文件的编码
-     */
     fun getEncode(filePath: String): String {
         return getEncode(File(filePath))
     }
 
-    /**
-     * 得到文件的编码
-     */
     fun getEncode(file: File): String {
         val tempByte = getFileBytes(file)
         if (tempByte.isEmpty()) {

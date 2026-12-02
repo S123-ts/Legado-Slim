@@ -83,9 +83,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
 
     }
 
-    // =======================================
-    // ============ String数据 读写 ==============
-    // =======================================
 
     /**
      * 保存 String数据 到 缓存中
@@ -147,9 +144,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
         return null
     }
 
-    // =======================================
-    // ========== JSONObject 数据 读写 =========
-    // =======================================
 
     /**
      * 保存 JSONObject数据 到 缓存中
@@ -186,9 +180,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
         }
     }
 
-    // =======================================
-    // ============ JSONArray 数据 读写 =============
-    // =======================================
 
     /**
      * 保存 JSONArray数据 到 缓存中
@@ -226,9 +217,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
 
     }
 
-    // =======================================
-    // ============== byte 数据 读写 =============
-    // =======================================
 
     /**
      * 保存 byte数据 到 缓存中
@@ -346,9 +334,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
 
     }
 
-    // =======================================
-    // ============== bitmap 数据 读写 =============
-    // =======================================
 
     /**
      * 保存 bitmap 到 缓存中
@@ -381,9 +366,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
         return Utils.bytes2Bitmap(bytes)
     }
 
-    // =======================================
-    // ============= drawable 数据 读写 =============
-    // =======================================
 
     /**
      * 保存 drawable 到 缓存中
@@ -443,9 +425,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
         return mCache?.remove(key) == true
     }
 
-    /**
-     * 清除所有数据
-     */
     fun clear() {
         mCache?.clear()
     }
@@ -574,27 +553,18 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
             return "$currentTime-$second$mSeparator"
         }
 
-        /*
-         * Bitmap → byte[]
-         */
         fun bitmap2Bytes(bm: Bitmap): ByteArray {
             val byteArrayOutputStream = ByteArrayOutputStream()
             bm.compress(Bitmap.CompressFormat.PNG, 100, byteArrayOutputStream)
             return byteArrayOutputStream.toByteArray()
         }
 
-        /*
-         * byte[] → Bitmap
-         */
         fun bytes2Bitmap(b: ByteArray): Bitmap? {
             return if (b.isEmpty()) {
                 null
             } else BitmapFactory.decodeByteArray(b, 0, b.size)
         }
 
-        /*
-         * Drawable → Bitmap
-         */
         fun drawable2Bitmap(drawable: Drawable): Bitmap {
             // 取 drawable 的长宽
             val w = drawable.intrinsicWidth
@@ -615,9 +585,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
             return bitmap
         }
 
-        /*
-         * Bitmap → Drawable
-         */
         fun bitmap2Drawable(bm: Bitmap?): Drawable? {
             return if (bm == null) {
                 null
@@ -644,9 +611,6 @@ class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int)
             calculateCacheSizeAndCacheCount()
         }
 
-        /**
-         * 计算 cacheSize和cacheCount
-         */
         private fun calculateCacheSizeAndCacheCount() {
             Thread {
 

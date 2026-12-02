@@ -177,13 +177,6 @@ class TitleBar @JvmOverloads constructor(
         }
 
         if (!isInEditMode) {
-//            if (fitStatusBar) {
-//                setPadding(paddingLeft, context.statusBarHeight, paddingRight, paddingBottom)
-//            }
-//
-//            if (fitNavigationBar) {
-//                setPadding(paddingLeft, paddingTop, paddingRight, context.navigationBarHeight)
-//            }
 
             if (fitStatusBar || fitNavigationBar) {
                 setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
@@ -313,10 +306,6 @@ class TitleBar @JvmOverloads constructor(
     }
 
     fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, fullScreen: Boolean) {
-//        if (fitStatusBar) {
-//            val topPadding = if (!isInMultiWindowMode && fullScreen) context.statusBarHeight else 0
-//            setPadding(paddingLeft, topPadding, paddingRight, paddingBottom)
-//        }
     }
 
     private fun attachToActivity() {

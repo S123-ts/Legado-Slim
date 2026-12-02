@@ -776,7 +776,6 @@ interface JsExtensions : JsEncodeUtils {
         return WebSettings.getDefaultUserAgent(appCtx)
     }
 
-//****************文件操作******************//
 
     /**
      * 获取本地文件
@@ -1024,7 +1023,6 @@ interface JsExtensions : JsEncodeUtils {
     }
 
 
-//******************文件操作************************//
 
     /**
      * 解析字体Base64数据,返回字体解析类
@@ -1120,7 +1118,6 @@ interface JsExtensions : JsEncodeUtils {
                 contentArray[index] = ""
                 return@forEachIndexed
             }
-            // 使用轮廓数据反查Unicode
             val code = correctQueryTTF.getUnicodeByGlyf(glyf)
             if (code != 0) {
                 intArray[0] = code

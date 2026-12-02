@@ -126,7 +126,6 @@ class AnalyzeUrl(
     private var webViewDelayTime: Long = 0
     private val concurrentRateLimiter = ConcurrentRateLimiter(source)
 
-    // 服务器ID
     var serverID: Long? = null
         private set
 
@@ -167,16 +166,11 @@ class AnalyzeUrl(
         return targetDomain.equals(sourceDomain, ignoreCase = true)
     }
 
-    /**
-     * 处理url
-     */
     fun initUrl() {
         ruleUrl = mUrl
         //执行@js,<js></js>
         analyzeJs()
-        //替换参数
         replaceKeyPageJs()
-        //处理URL
         analyzeUrl()
     }
 
@@ -208,11 +202,7 @@ class AnalyzeUrl(
         ruleUrl = result
     }
 
-    /**
-     * 替换关键字,页数,JS
-     */
     private fun replaceKeyPageJs() { //先替换内嵌规则再替换页数规则，避免内嵌规则中存在大于小于号时，规则被切错
-        //js
         if (ruleUrl.contains("{{") && ruleUrl.contains("}}")) {
             val analyze = RuleAnalyzer(ruleUrl) //创建解析
             //替换所有内嵌{{js}}
@@ -226,7 +216,6 @@ class AnalyzeUrl(
             }
             if (url.isNotEmpty()) ruleUrl = url
         }
-        //page
         page?.let {
             val matcher = pagePattern.matcher(ruleUrl)
             while (matcher.find()) {
@@ -240,9 +229,6 @@ class AnalyzeUrl(
         }
     }
 
-    /**
-     * 解析Url
-     */
     private fun analyzeUrl() {
         //replaceKeyPageJs已经替换掉额外内容，此处url是基础形式，可以直接切首个‘,’之前字符串。
         val urlMatcher = paramPattern.matcher(ruleUrl)
@@ -386,9 +372,6 @@ class AnalyzeUrl(
     }
 
 
-    /**
-     * 执行JS
-     */
     fun evalJS(jsStr: String, result: Any? = null): Any? {
         val bindings = buildScriptBindings { bindings ->
             bindings["java"] = this
@@ -615,9 +598,6 @@ class AnalyzeUrl(
         }
     }
 
-    /**
-     * 返回一个errResponse
-     */
     fun getErrResponse(e: Throwable): Response = Response.Builder()
         .request(Request.Builder().url(url).build())
         .protocol(okhttp3.Protocol.HTTP_1_1)
@@ -626,9 +606,6 @@ class AnalyzeUrl(
         .body(e.stackTraceStr.toResponseBody(null))
         .build()
 
-    /**
-     * 返回一个errStrResponse
-     */
     fun getErrStrResponse(e: Throwable): StrResponse =
         StrResponse(getErrResponse(e), e.stackTraceStr)
 
@@ -714,9 +691,6 @@ class AnalyzeUrl(
         }
     }
 
-    /**
-     * 上传文件
-     */
     suspend fun upload(fileName: String, file: Any, contentType: String): StrResponse {
         return getClient().newCallStrResponse(retry) {
             url(urlNoQuery)
@@ -740,14 +714,7 @@ class AnalyzeUrl(
      */
     private fun setCookie() {
         val cookie = kotlin.run {
-            /* 每次调用getXX cookieJar已经保存过了
-            if (enabledCookieJar) {
-                val key = "${domain}_cookieJar"
-                CacheManager.getFromMemory(key)?.let {
-                    return@run it
-                }
-            }
-            */
+            // 每次调用getXX cookieJar已经保存过了
             CookieStore.getCookie(domain)
         }
         if (cookie.isNotEmpty()) {
@@ -824,33 +791,15 @@ class AnalyzeUrl(
          * 源Url
          **/
         private var origin: String? = null,
-        /**
-         * 重试次数
-         **/
         private var retry: Int? = null,
-        /**
-         * 类型
-         **/
         private var type: String? = null,
-        /**
-         * 是否使用webView
-         **/
         private var webView: Any? = null,
-        /**
-         * webView中执行的js
-         **/
         private var webJs: String? = null,
         /**
          * 读取超时（毫秒）
          **/
         private var timeout: Any? = null,
-        /**
-         * 是否跟随重定向
-         **/
         private var followRedirects: Any? = null,
-        /**
-         * 自定义的域名ip
-         **/
         @SerializedName(value = "dnsIp", alternate = ["resolveIp"])
         private var dnsIp: String? = null,
         /**
@@ -863,9 +812,6 @@ class AnalyzeUrl(
          * 执行结果返回为body
          */
         private var bodyJs: String? = null,
-        /**
-         * 服务器id
-         */
         private var serverID: Long? = null,
         /**
          * webview等待页面加载完毕的延迟时间（毫秒）
@@ -1024,13 +970,7 @@ class AnalyzeUrl(
          * 开始访问时间
          */
         var time: Long,
-        /**
-         * 限制次数
-         */
         var accessLimit : Int,
-        /**
-         * 间隔时间
-         */
         var interval : Int,
         /**
          * 正在访问的个数

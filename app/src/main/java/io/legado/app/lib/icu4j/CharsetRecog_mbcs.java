@@ -324,7 +324,6 @@ abstract class CharsetRecog_mbcs extends CharsetRecognizer {
             int firstByte;
             int secondByte;
             int thirdByte;
-            //int fourthByte = 0;
 
             buildChar:
             {

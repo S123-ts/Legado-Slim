@@ -175,9 +175,6 @@ abstract class BaseReadBookActivity :
         PageKeyDialog(this).show()
     }
 
-    /**
-     * 屏幕方向
-     */
     @SuppressLint("SourceLockedOrientationActivity")
     fun setOrientation() {
         when (AppConfig.screenOrientation) {
@@ -190,9 +187,6 @@ abstract class BaseReadBookActivity :
         }
     }
 
-    /**
-     * 更新状态栏,导航栏
-     */
     fun upSystemUiVisibility(
         isInMultiWindow: Boolean,
         toolBarHide: Boolean = true,
@@ -268,9 +262,6 @@ abstract class BaseReadBookActivity :
         binding.navigationBar.gone(!menuLayoutIsVisible)
     }
 
-    /**
-     * 保持亮屏
-     */
     fun keepScreenOn(on: Boolean) {
         val isScreenOn =
             (window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
@@ -282,9 +273,6 @@ abstract class BaseReadBookActivity :
         }
     }
 
-    /**
-     * 适配刘海
-     */
     private fun upLayoutInDisplayCutoutMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
@@ -309,14 +297,12 @@ abstract class BaseReadBookActivity :
             editStart.setText(book.getStartChapter().toString())
             editNum.setText(book.getDailyChapters().toString())
             startDate.setText(book.getStartDate()?.format(dateFormatter))
-            startDate.isFocusable = false // 设置为false，不允许获得焦点
-            startDate.isCursorVisible = false // 不显示光标
+            startDate.isFocusable = false
+            startDate.isCursorVisible = false
             startDate.setOnClickListener {
-                // 获取当前日期
                 val localStartDate = runCatching {
                     LocalDate.parse(startDate.text)
                 }.getOrDefault(LocalDate.now())
-                // 创建 DatePickerDialog
                 val datePickerDialog = DatePickerDialog(
                     root.context,
                     { _, yy, mm, dayOfMonth ->

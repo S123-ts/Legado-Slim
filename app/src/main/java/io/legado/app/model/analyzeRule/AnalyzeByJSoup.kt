@@ -56,15 +56,9 @@ class AnalyzeByJSoup(doc: Any) {
     }
 
 
-    /**
-     * 获取一个字符串
-     */
     internal fun getString0(ruleStr: String) =
         getStringList(ruleStr).let { if (it.isEmpty()) "" else it[0] }
 
-    /**
-     * 获取所有内容列表
-     */
     internal fun getStringList(ruleStr: String): List<String> {
 
         val textS = ArrayList<String>()
@@ -121,9 +115,6 @@ class AnalyzeByJSoup(doc: Any) {
         return textS
     }
 
-    /**
-     * 获取Elements
-     */
     private fun getElements(temp: Element?, rule: String): Elements {
 
         if (temp == null || rule.isEmpty()) return Elements()
@@ -190,9 +181,6 @@ class AnalyzeByJSoup(doc: Any) {
         return elements
     }
 
-    /**
-     * 获取内容列表
-     */
     private fun getResultList(ruleStr: String): ArrayList<String>? {
 
         if (ruleStr.isEmpty()) return null
@@ -292,9 +280,6 @@ class AnalyzeByJSoup(doc: Any) {
         val indexDefault: MutableList<Int> = mutableListOf(),
         val indexes: MutableList<Any> = mutableListOf()
     ) {
-        /**
-         * 获取Elements按照一个规则
-         */
         fun getElementsSingle(temp: Element, rule: String): Elements {
 
             findIndexSet(rule) //执行索引列表处理器

@@ -142,9 +142,6 @@ class DownloadService : BaseService() {
         return result
     }
 
-    /**
-     * 开始下载
-     */
     @Synchronized
     private fun startDownload(
         url: String?,
@@ -166,13 +163,9 @@ class DownloadService : BaseService() {
         // 最后一道防线：通知重试或外部调用传来的名字也必须净化
         val safeFileName = Download.sanitizeFileName(fileName)
         kotlin.runCatching {
-            // 指定下载地址
             val request = DownloadManager.Request(Uri.parse(url))
-            // 设置通知
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
-            // 设置下载文件保存的路径和文件名
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeFileName)
-            // 添加一个下载任务
             val downloadId = downloadManager.enqueue(request)
             downloads[downloadId] =
                 DownloadInfo(
@@ -198,9 +191,6 @@ class DownloadService : BaseService() {
         }
     }
 
-    /**
-     * 取消下载
-     */
     @Synchronized
     private fun cancelDownload(downloadId: Long) {
         val downloadInfo = downloads[downloadId]
@@ -212,9 +202,6 @@ class DownloadService : BaseService() {
         scheduleTerminalCleanup(downloadId)
     }
 
-    /**
-     * 下载成功
-     */
     @Synchronized
     private fun successDownload(downloadId: Long) {
         val downloadInfo = downloads[downloadId] ?: return
@@ -285,9 +272,6 @@ class DownloadService : BaseService() {
         }
     }
 
-    /**
-     * 查询下载进度
-     */
     @Synchronized
     private fun queryState() {
         if (downloads.isEmpty()) {
@@ -452,9 +436,6 @@ class DownloadService : BaseService() {
         startForeground(NotificationId.DownloadService, notification)
     }
 
-    /**
-     * 更新通知
-     */
     private fun upDownloadNotification(
         downloadInfo: DownloadInfo,
         contentText: String,

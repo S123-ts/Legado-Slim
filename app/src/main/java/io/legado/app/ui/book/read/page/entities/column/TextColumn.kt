@@ -10,9 +10,6 @@ import io.legado.app.ui.book.read.page.HighlightDraw
 import io.legado.app.ui.book.read.page.entities.TextLine
 import io.legado.app.ui.book.read.page.entities.TextLine.Companion.emptyTextLine
 
-/**
- * 文字列
- */
 @Keep
 data class TextColumn(
     override var start: Float,

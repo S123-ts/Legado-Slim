@@ -776,7 +776,6 @@ class ExportBookService : BaseService() {
             ).toString()
         )
         if (AppConfig.exportPictureFile) {
-            //txt导出图片文件
             val srcList = arrayListOf<SrcData>()
             content.split("\n").forEachIndexed { index, text ->
                 val matcher = AppPattern.imgPattern.matcher(text)
@@ -793,9 +792,6 @@ class ExportBookService : BaseService() {
         }
     }
 
-    /**
-     * 导出Epub
-     */
     private suspend fun exportEpub(path: String, book: Book) {
         exportMsg.remove(book.bookUrl)
         postEvent(EventBus.EXPORT_BOOK, book.bookUrl)
@@ -809,14 +805,10 @@ class ExportBookService : BaseService() {
 
         val epubBook = EpubBook()
         epubBook.version = "2.0"
-        //set metadata
         setEpubMetadata(book, epubBook)
-        //set cover
         setCover(book, epubBook)
-        //set css
         val contentModel = setAssets(fileDoc, book, epubBook)
 
-        //设置正文
         setEpubContent(contentModel, book, epubBook)
 
         val bookDoc = fileDoc.createFileIfNotExist(filename)
@@ -848,12 +840,10 @@ class ExportBookService : BaseService() {
                         return@loop
                     }
                     when {
-                        //正文模板
                         file.name.equals("chapter.html", true)
                                 || file.name.equals("chapter.xhtml", true) -> {
                             contentModel = file.readText()
                         }
-                        //封面等其他模板
                         file.name.endsWith("html", true) -> {
                             epubBook.addSection(
                                 FileUtils.getNameExcludeExtension(file.name),
@@ -868,7 +858,6 @@ class ExportBookService : BaseService() {
                                 )
                             )
                         }
-                        //其他格式文件当做资源文件
                         else -> {
                             epubBook.resources.add(
                                 Resource(
@@ -880,7 +869,6 @@ class ExportBookService : BaseService() {
                     }
                 }
             } else if (folder.isDir) {
-                //资源文件
                 folder.list()!!.forEach loop2@{
                     if (it.isDir) {
                         return@loop2
@@ -892,7 +880,6 @@ class ExportBookService : BaseService() {
                         )
                     )
                 }
-            } else {//Asset下面的资源文件
                 epubBook.resources.add(
                     Resource(
                         folder.readBytes(),
@@ -977,7 +964,6 @@ class ExportBookService : BaseService() {
         book: Book,
         epubBook: EpubBook
     ) = coroutineScope {
-        //正文
         val useReplace = AppConfig.exportUseReplace && book.getUseReplaceRule()
         val contentProcessor = ContentProcessor.get(book.name, book.origin)
         val replaceBook = book.toReplaceBook()
@@ -1086,19 +1072,17 @@ class ExportBookService : BaseService() {
 
     private fun setEpubMetadata(book: Book, epubBook: EpubBook) {
         val metadata = Metadata()
-        metadata.titles.add(book.name)//书籍的名称
-        metadata.authors.add(Author(book.getRealAuthor()))//书籍的作者
-        metadata.language = "zh"//数据的语言
-        metadata.dates.add(Date())//数据的创建日期
-        metadata.publishers.add("Legado")//数据的创建者
-        metadata.descriptions.add(book.getDisplayIntro())//书籍的简介
+        metadata.titles.add(book.name)
+        metadata.authors.add(Author(book.getRealAuthor()))
+        metadata.language = "zh"
+        metadata.dates.add(Date())
+        metadata.publishers.add("Legado")
+        metadata.descriptions.add(book.getDisplayIntro())
         //metadata.subjects.add("")//书籍的主题，在静读天下里面有使用这个分类书籍
         epubBook.metadata = metadata
     }
 
-    //////end of EPUB
 
-    //////start of custom exporter
     /**
      * 自定义Exporter
      * @param scope 导出范围
@@ -1130,20 +1114,17 @@ class ExportBookService : BaseService() {
             var progressBar = 0.0
             epubList.forEachIndexed { index, ep ->
                 val (filename, epubBook) = ep
-                //设置正文
                 setEpubContent(
                     contentModel,
                     book,
                     epubBook,
                     index
                 ) { _, _ ->
-                    // 将章节写入内存时更新进度条
                     postEvent(EventBus.EXPORT_BOOK, book.bookUrl)
                     progressBar += book.totalChapterNum.toDouble() / scope.size / 2
                     exportProgress[book.bookUrl] = progressBar.toInt()
                 }
                 save2Drive(filename, epubBook, fileDoc) { total, _ ->
-                    //写入硬盘时更新进度条
                     progressBar += book.totalChapterNum.toDouble() / epubList.size / total / 2
                     postEvent(EventBus.EXPORT_BOOK, book.bookUrl)
                     exportProgress[book.bookUrl] = progressBar.toInt()
@@ -1170,7 +1151,6 @@ class ExportBookService : BaseService() {
             epubBookIndex: Int,
             updateProgress: (chapterList: MutableList<BookChapter>, index: Int) -> Unit
         ) {
-            //正文
             val useReplace = AppConfig.exportUseReplace && book.getUseReplaceRule()
             val contentProcessor = ContentProcessor.get(book.name, book.origin)
             val replaceBook = book.toReplaceBook()
@@ -1183,7 +1163,6 @@ class ExportBookService : BaseService() {
                     return@forEachIndexed
                 }
             }
-            // val totalChapterNum = book.totalChapterNum / scope.size
             if (chapterList.isEmpty()) {
                 throw RuntimeException("书籍<${book.name}>(${epubBookIndex + 1})未找到章节信息")
             }
@@ -1252,22 +1231,15 @@ class ExportBookService : BaseService() {
 
                 val epubBook = EpubBook()
                 epubBook.version = "2.0"
-                //set metadata
                 setEpubMetadata(book, epubBook)
-                //set cover
                 setCover(book, epubBook)
-                //set css
                 contentModel = setAssets(fileDoc, book, epubBook)
 
-                // add epubBook
                 result.add(Pair(filename, epubBook))
             }
             return Pair(contentModel, result)
         }
 
-        /**
-         * 保存文件到 设备
-         */
         private suspend fun save2Drive(
             filename: String,
             epubBook: EpubBook,

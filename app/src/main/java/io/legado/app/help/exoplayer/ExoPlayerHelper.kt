@@ -144,15 +144,6 @@ object ExoPlayerHelper {
      * @param headers
      * @return
      */
-//    private fun CacheDataSource.Factory.setDefaultRequestProperties(headers: Map<String, String> = mapOf()): CacheDataSource.Factory {
-//        val declaredField = this.javaClass.getDeclaredField("upstreamDataSourceFactory")
-//        declaredField.isAccessible = true
-//        val df = declaredField[this] as DataSource.Factory
-//        if (df is OkHttpDataSource.Factory) {
-//            df.setDefaultRequestProperties(headers)
-//        }
-//        return this
-//    }
 
 
     fun getMediaSource(context: Context, url: String): MediaSource? {

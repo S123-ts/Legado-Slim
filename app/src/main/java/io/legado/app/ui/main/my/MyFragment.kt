@@ -64,9 +64,6 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
         }
     }
 
-    /**
-     * 配置
-     */
     class MyPreferenceFragment : PreferenceFragment(),
         SharedPreferences.OnSharedPreferenceChangeListener {
 

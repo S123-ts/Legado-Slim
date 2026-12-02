@@ -164,7 +164,6 @@ class RssSortActivity : VMBaseActivity<ActivityRssArtivlesBinding, RssSortViewMo
         }
     }
 
-    //更新选中状态
     private fun updateTabSelection(position: Int) {
         if (!isDestroyed && !isFinishing) {
             tabRows.forEachIndexed { rowIndex, row ->

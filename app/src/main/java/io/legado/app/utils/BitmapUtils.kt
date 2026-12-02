@@ -501,9 +501,6 @@ fun Bitmap.stackBlur(radius: Int = 8): Bitmap {
     return Toolkit.blur(this, radius)
 }
 
-/**
- * 取平均色
- */
 fun Bitmap.getMeanColor(): Int {
     val width: Int = this.width
     val height: Int = this.height

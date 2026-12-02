@@ -372,9 +372,6 @@ object AudioPlay : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 加载播放URL
-     */
     private fun loadPlayUrl() {
         val index = durChapterIndex
         if (addLoading(index)) {
@@ -497,9 +494,6 @@ object AudioPlay : CoroutineScope by MainScope() {
                 durChapter?.let(AudioCacheKey::from) == cacheKey
     }
 
-    /**
-     * 加载完成
-     */
     private fun contentLoadFinish(chapter: BookChapter, content: String) {
         if (chapter.index == book?.durChapterIndex) {
             clearPlayingCache()
@@ -633,27 +627,18 @@ object AudioPlay : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 播放当前章节
-     */
     fun play() {
         context.startService<AudioPlayService> {
             action = IntentAction.play
         }
     }
 
-    /**
-     * 从头播放新章节
-     */
     private fun playNew() {
         context.startService<AudioPlayService> {
             action = IntentAction.playNew
         }
     }
 
-    /**
-     * 更新当前章节
-     */
     fun upDurChapter() {
         val book = book ?: return
         durChapter = appDb.bookChapterDao.getChapter(book.bookUrl, durChapterIndex)

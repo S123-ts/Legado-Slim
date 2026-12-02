@@ -616,9 +616,6 @@ class TextChapterLayout(
         onCompleted()
     }
 
-    /**
-     * 排版图片
-     */
     private suspend fun setTypeImage(
         book: Book,
         src: String,
@@ -710,9 +707,6 @@ class TextChapterLayout(
         durY += textHeight * paragraphSpacing / 10f
     }
 
-    /**
-     * 排版html样式
-     */
     private suspend fun setTypeHtml(
         imageStyle: String?,
         book: Book,
@@ -948,9 +942,6 @@ class TextChapterLayout(
         }
     }
 
-    /**
-     * 对HTML行进行两端对齐
-     */
     private fun justifyHtmlLine(
         columns: MutableList<BaseColumn>,
         textLine: TextLine,
@@ -962,7 +953,6 @@ class TextChapterLayout(
         val lastCol = columns.last()
         val currentWidth = lastCol.end - firstCol.start +
             textLine.highlightLeadingSpace + textLine.highlightTrailingSpace
-        // 计算剩余空间
         val residualWidth = lineWidth - currentWidth
 
         if (residualWidth <= 0) {
@@ -970,7 +960,6 @@ class TextChapterLayout(
             return
         }
 
-        // 统计空格数量
         val spaceCount = columns.count {
             (it as? TextBaseColumn)?.charData == " "
         }
@@ -1054,10 +1043,6 @@ class TextChapterLayout(
         relativeSpans.firstOrNull()?.let { span ->
             return defaultSize * span.sizeChange
         }
-//        val sizeSpans = spanned.getSpans(index, index + 1, AbsoluteSizeSpan::class.java)
-//        sizeSpans.firstOrNull()?.let { span ->
-//            return span.size.toFloat()
-//        }
         return defaultSize
     }
 
@@ -1487,9 +1472,6 @@ class TextChapterLayout(
         exceed(absStartX, textLine, words, lineWidth)
     }
 
-    /**
-     * 自然排列
-     */
     private suspend fun addCharsToLineNatural(
         book: Book,
         absStartX: Int,
@@ -1523,9 +1505,6 @@ class TextChapterLayout(
         exceed(absStartX, textLine, words, lineWidth)
     }
 
-    /**
-     * 添加字符
-     */
     private suspend fun addCharToLine(
         book: Book,
         absStartX: Int,
@@ -1552,13 +1531,6 @@ class TextChapterLayout(
                     click = click
                 )
             }
-//            isLineEnd && char == ChapterProvider.reviewChar -> {
-//                ReviewColumn(
-//                    start = absStartX + xStart,
-//                    end = absStartX + xEnd,
-//                    count = 10
-//                )
-//            }
 
             else -> {
                 TextColumn(
@@ -1575,9 +1547,6 @@ class TextChapterLayout(
         textLine.addColumn(column)
     }
 
-    /**
-     * 超出边界处理
-     */
     private fun exceed(absStartX: Int, textLine: TextLine, words: List<String>, lineWidth: Int) {
         var size = words.size
         if (size < 2) return

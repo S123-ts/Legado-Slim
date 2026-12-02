@@ -54,9 +54,6 @@ internal fun underlineRenderBottom(
     return baseline + distancePx + strokeExtent
 }
 
-/**
- * 行信息
- */
 @Keep
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 data class TextLine(
@@ -363,9 +360,6 @@ data class TextLine(
         }
     }
 
-    /**
-     * 绘制下划线
-     */
     private fun drawUnderline(canvas: Canvas, underlineMode: Int) {
         val x0 = lineStart + indentWidth
         val x1 = lineEnd

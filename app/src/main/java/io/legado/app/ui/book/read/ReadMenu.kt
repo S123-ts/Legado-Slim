@@ -287,9 +287,6 @@ class ReadMenu @JvmOverloads constructor(
      * 系统亮度监听，在高阳光亮度时启用
      */
     private var contentObserver: ContentObserver? = null
-    /**
-     * 设置屏幕亮度
-     */
     fun setScreenBrightness(value: Float) {
         activity?.run {
             fun setBrightness(value: Float) {
@@ -344,9 +341,6 @@ class ReadMenu @JvmOverloads constructor(
         }
     }
 
-    /**
-     * 获取系统亮度值
-     */
     private fun getCurrentBrightness(context: Context): Int {
         return try {
             Settings.System.getInt(
@@ -477,7 +471,6 @@ class ReadMenu @JvmOverloads constructor(
             }
             true
         }
-        //书源操作
         tvSourceAction.onClick {
             val hasLogin = ReadBook.bookSource?.hasLogin() == true
             val canPay = hasLogin
@@ -497,12 +490,10 @@ class ReadMenu @JvmOverloads constructor(
                 }
             }
         }
-        //亮度跟随
         ivBrightnessAuto.setOnClickListener {
             context.putPrefBoolean("brightnessAuto", !brightnessAuto())
             upBrightnessState()
         }
-        //亮度调节
         seekBrightness.setOnSeekBarChangeListener(object : SeekBarChangeListener {
 
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -520,7 +511,6 @@ class ReadMenu @JvmOverloads constructor(
             AppConfig.brightnessVwPos = !AppConfig.brightnessVwPos
             upBrightnessVwPos()
         }
-        //阅读进度
         seekReadPage.setOnSeekBarChangeListener(object : SeekBarChangeListener {
 
             override fun onStartTrackingTouch(seekBar: SeekBar) {
@@ -554,43 +544,35 @@ class ReadMenu @JvmOverloads constructor(
 
         })
 
-        //搜索
         fabSearch.setOnClickListener {
             runMenuOut {
                 callBack.openSearchActivity(null)
             }
         }
 
-        //自动翻页
         fabAutoPage.setOnClickListener {
             runMenuOut {
                 callBack.autoPage()
             }
         }
 
-        //替换
         fabReplaceRule.setOnClickListener { callBack.openReplaceRule() }
 
-        //夜间模式
         fabNightTheme.setOnClickListener {
             AppConfig.isNightTheme = !AppConfig.isNightTheme
             ThemeConfig.applyDayNight(context)
         }
 
-        //上一章
         tvPre.setOnClickListener { ReadBook.moveToPrevChapter(upContent = true, toLast = false) }
 
-        //下一章
         tvNext.setOnClickListener { ReadBook.moveToNextChapter(true) }
 
-        //目录
         llCatalog.setOnClickListener {
             runMenuOut {
                 callBack.openChapterList()
             }
         }
 
-        //朗读
         llReadAloud.setOnClickListener {
             runMenuOut {
                 if (BaseReadAloudService.isRun) {
@@ -612,7 +594,6 @@ class ReadMenu @JvmOverloads constructor(
             }
         }
 
-        //设置
         llSetting.setOnClickListener {
             runMenuOut {
                 callBack.showMoreSetting()

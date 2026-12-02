@@ -274,9 +274,6 @@ object ChapterProvider {
         return textChapter
     }
 
-    /**
-     * 更新样式
-     */
     fun upStyle() {
         typeface = getTypeface(ReadBookConfig.textFont)
         val titleTypeface = if (ReadBookConfig.resolvedTitleFont == ReadBookConfig.textFont) {
@@ -304,7 +301,6 @@ object ChapterProvider {
         reviewPaint.textSize = contentPaint.textSize * 0.45f
         reviewPaint.textAlign = Paint.Align.CENTER
         reviewPaint.isAntiAlias = true
-        //间距
         lineSpacingExtra = ReadBookConfig.lineSpacingExtra / 10f
         titleLineSpacingExtra =
             (100 + ReadBookConfig.titleLineSpacingExtra.coerceIn(-20, 30)) / 100f
@@ -691,7 +687,6 @@ object ChapterProvider {
             else -> legacyTitleFont
         }
 
-        //标题
         val tPaint = TextPaint()
         tPaint.color = ReadBookConfig.titleTextColor
         tPaint.letterSpacing = ReadBookConfig.letterSpacing
@@ -701,7 +696,6 @@ object ChapterProvider {
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q && AppConfig.optimizeRender) {
             tPaint.isLinearText = true
         }
-        //正文
         val cPaint = TextPaint()
         cPaint.color = ReadBookConfig.textColor
         cPaint.letterSpacing = ReadBookConfig.letterSpacing
@@ -714,9 +708,6 @@ object ChapterProvider {
         return Pair(tPaint, cPaint)
     }
 
-    /**
-     * 更新View尺寸
-     */
     fun upViewSize(width: Int, height: Int) {
         if (width <= 0 || height <= 0) {
             return

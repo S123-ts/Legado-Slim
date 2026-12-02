@@ -120,17 +120,11 @@ fun String.cnCompare(other: String): Int {
     }
 }
 
-/**
- * 字符串所占内存大小
- */
 fun String?.memorySize(): Int {
     this ?: return 0
     return 40 + 2 * length
 }
 
-/**
- * 是否中文
- */
 fun String.isChinese(): Boolean {
     val p = Pattern.compile("[\u4e00-\u9fa5]")
     val m = p.matcher(this)
@@ -163,9 +157,6 @@ fun String.normalizeFileName(): String {
     return replace(AppPattern.fileNameRegex2, "_")
 }
 
-/**
- * 将ip字符串转为InetAddress
- */
 fun String.parseIpsFromString(): List<InetAddress>? =
     split(",")
         .map { it.trim() }

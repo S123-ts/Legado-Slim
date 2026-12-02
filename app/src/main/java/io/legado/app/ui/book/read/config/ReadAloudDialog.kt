@@ -161,7 +161,6 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
                 )
             )
         }
-        //设置保存的默认值
         seekTtsSpeechRate.progress = AppConfig.ttsSpeechRate
         seekTtsSpeechRate.setOnSeekBarChangeListener(object : SeekBarChangeListener {
 

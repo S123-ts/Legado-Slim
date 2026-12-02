@@ -23,7 +23,6 @@ abstract class CharsetRecog_sbcs extends CharsetRecognizer {
     abstract String getName();
 
     static class NGramParser {
-        //        private static final int N_GRAM_SIZE = 3;
         private static final int N_GRAM_MASK = 0xFFFFFF;
 
         protected int byteIndex = 0;
@@ -143,9 +142,6 @@ abstract class CharsetRecog_sbcs extends CharsetRecognizer {
 
             double rawPercent = (double) hitCount / (double) ngramCount;
 
-//                if (rawPercent <= 2.0) {
-//                    return 0;
-//                }
 
             // TODO - This is a bit of a hack to take care of a case
             // were we were getting a confidence of 135...

@@ -141,7 +141,6 @@ class Coroutine<T>(
         return this@Coroutine
     }
 
-    //取消当前任务
     fun cancel(cause: ActivelyCancelException = ActivelyCancelException()) {
         if (!job.isCancelled) {
             job.cancel(cause)

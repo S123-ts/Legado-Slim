@@ -133,9 +133,6 @@ data class FileDoc(
     }
 }
 
-/**
- * 过滤器
- */
 typealias FileDocFilter = (file: FileDoc) -> Boolean
 
 private val projection by lazy {

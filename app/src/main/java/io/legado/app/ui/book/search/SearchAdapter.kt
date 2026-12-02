@@ -145,19 +145,10 @@ class SearchAdapter(context: Context, val callBack: CallBack) :
 
     interface CallBack {
 
-        /**
-         * 是否已经加入书架
-         */
         fun isInBookshelf(book: SearchBook): Boolean
 
-        /**
-         * 是否有阅读记录
-         */
         fun hasReadRecord(book: SearchBook): Boolean
 
-        /**
-         * 显示书籍详情
-         */
         fun showBookInfo(name: String, author: String, bookUrl: String)
     }
 }

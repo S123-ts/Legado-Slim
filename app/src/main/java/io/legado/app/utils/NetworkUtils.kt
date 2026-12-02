@@ -19,22 +19,15 @@ import java.util.Enumeration
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 object NetworkUtils {
 
-    /**
-     * 判断是否联网
-     */
     @SuppressLint("ObsoleteSdkInt")
     @Suppress("DEPRECATION")
     fun isAvailable(): Boolean {
         if (Build.VERSION.SDK_INT < 23) {
             val mWiFiNetworkInfo = connectivityManager.activeNetworkInfo
             if (mWiFiNetworkInfo != null) {
-                // WIFI
                 return mWiFiNetworkInfo.type == ConnectivityManager.TYPE_WIFI ||
-                        // 移动数据
                         mWiFiNetworkInfo.type == ConnectivityManager.TYPE_MOBILE ||
-                        // 以太网
                         mWiFiNetworkInfo.type == ConnectivityManager.TYPE_ETHERNET ||
-                        // VPN
                         mWiFiNetworkInfo.type == ConnectivityManager.TYPE_VPN
             }
         } else {
@@ -42,13 +35,9 @@ object NetworkUtils {
             if (network != null) {
                 val nc = connectivityManager.getNetworkCapabilities(network)
                 if (nc != null) {
-                    // WIFI
                     return nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                            // 移动数据
                             nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                            // 以太网
                             nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                            // VPN
                             nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 }
             }
@@ -148,16 +137,10 @@ object NetworkUtils {
         return !needEncode
     }
 
-    /**
-     * 判断c是否是16进制的字符
-     */
     private fun isDigit16Char(c: Char): Boolean {
         return c in '0'..'9' || c in 'A'..'F' || c in 'a'..'f'
     }
 
-    /**
-     * 获取绝对地址
-     */
     fun getAbsoluteURL(baseURL: String?, relativePath: String): String {
         if (baseURL.isNullOrEmpty()) return relativePath.trim()
         var absoluteUrl: URL? = null
@@ -169,9 +152,6 @@ object NetworkUtils {
         return getAbsoluteURL(absoluteUrl, relativePath)
     }
 
-    /**
-     * 获取绝对地址
-     */
     fun getAbsoluteURL(baseURL: URL?, relativePath: String): String {
         val relativePathTrim = relativePath.trim()
         if (baseURL == null) return relativePathTrim
@@ -218,7 +198,6 @@ object NetworkUtils {
             //mURL.scheme https/http
             //判断是否为ip
             if (isIPAddress(host)) return host
-            //PublicSuffixDatabase处理域名
             PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
         }.getOrDefault(baseUrl)
     }
@@ -231,7 +210,6 @@ object NetworkUtils {
             //mURL.scheme https/http
             //判断是否为ip
             if (isIPAddress(host)) return host
-            //PublicSuffixDatabase处理域名
             PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
         }.getOrDefault(null)
     }
@@ -243,9 +221,6 @@ object NetworkUtils {
         }.getOrDefault(baseUrl)
     }
 
-    /**
-     * Get local Ip address.
-     */
     fun getLocalIPAddress(): List<InetAddress> {
         val enumeration: Enumeration<NetworkInterface>
         try {
@@ -283,16 +258,10 @@ object NetworkUtils {
                 && Validator.isIpv4(input)
     }
 
-    /**
-     * Check if valid IPV6 address.
-     */
     fun isIPv6Address(input: String?): Boolean {
         return input != null && input.contains(":") && Validator.isIpv6(input)
     }
 
-    /**
-     * Check if valid IP address.
-     */
     fun isIPAddress(input: String?): Boolean {
         return isIPv4Address(input) || isIPv6Address(input)
     }

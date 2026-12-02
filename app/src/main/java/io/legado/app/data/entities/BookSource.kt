@@ -32,44 +32,31 @@ data class BookSource(
     // 地址，包括 http/https
     @PrimaryKey
     var bookSourceUrl: String = "",
-    // 名称
     var bookSourceName: String = "",
-    // 分组
     var bookSourceGroup: String? = null,
     // 类型，0 文本，1 音频, 2 图片, 3 文件（指的是类似知轩藏书只提供下载的网站）, 4 视频
     @BookSourceType.Type
     var bookSourceType: Int = 0,
     // 详情页url正则
     var bookUrlPattern: String? = null,
-    // 手动排序编号
     @ColumnInfo(defaultValue = "0")
     var customOrder: Int = 0,
-    // 是否启用
     @ColumnInfo(defaultValue = "1")
     var enabled: Boolean = true,
-    // 启用发现
     @ColumnInfo(defaultValue = "1")
     var enabledExplore: Boolean = true,
-    // js库
     override var jsLib: String? = null,
     // 启用okhttp CookieJAr 自动保存每次请求的cookie
     @ColumnInfo(defaultValue = "0")
     override var enabledCookieJar: Boolean? = true,
     // 并发率
     override var concurrentRate: String? = null,
-    // 请求头
     override var header: String? = null,
-    // 登录地址
     override var loginUrl: String? = null,
-    // 登录UI
     override var loginUi: String? = null,
-    // 登录检测js
     var loginCheckJs: String? = null,
-    // 封面解密js
     var coverDecodeJs: String? = null,
-    // 注释
     var bookSourceComment: String? = null,
-    // 自定义变量说明
     var variableComment: String? = null,
     // 最后更新时间，用于排序
     var lastUpdateTime: Long = 0,
@@ -154,12 +141,6 @@ data class BookSource(
         return rule
     }
 
-//    fun getReviewRule(): ReviewRule {
-//        ruleReview?.let { return it }
-//        val rule = ReviewRule()
-//        ruleReview = rule
-//        return rule
-//    }
 
     fun getDisPlayNameGroup(): String {
         return if (bookSourceGroup.isNullOrBlank()) {

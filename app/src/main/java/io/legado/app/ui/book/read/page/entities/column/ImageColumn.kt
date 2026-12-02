@@ -16,9 +16,6 @@ import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.toastOnUi
 import splitties.init.appCtx
 
-/**
- * 图片列
- */
 @Keep
 data class ImageColumn(
     override var start: Float,

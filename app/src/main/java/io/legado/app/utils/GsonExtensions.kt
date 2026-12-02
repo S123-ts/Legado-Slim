@@ -134,9 +134,6 @@ fun Gson.writeToOutputStream(out: OutputStream, any: Any) {
     writer.close()
 }
 
-/**
- *
- */
 class StringJsonDeserializer : JsonDeserializer<String?> {
 
     override fun deserialize(

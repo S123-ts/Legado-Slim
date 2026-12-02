@@ -10,9 +10,6 @@ class ConcurrentRateLimiter(source: BaseSource?) {
 
     companion object {
         val concurrentRecordMap = ConcurrentHashMap<String, ConcurrentRecord>()
-        /**
-         * 更新并发率
-         */
         fun updateConcurrentRate(key: String, concurrentRate: String) {
             concurrentRecordMap.compute(key) { _, record ->
                 try {

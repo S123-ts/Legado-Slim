@@ -37,9 +37,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/**
- * 编辑替换规则
- */
 class ReplaceEditActivity :
     VMBaseActivity<ActivityReplaceEditBinding, ReplaceEditViewModel>(),
     KeyboardToolPop.CallBack {
@@ -438,12 +435,10 @@ class ReplaceEditActivity :
                 start = end
                 end = temp
             }
-            //获取EditText的文字
             val edit = view.editableText
             if (start < 0 || start >= edit.length) {
                 edit.append(text)
             } else {
-                //光标所在位置插入文字
                 edit.replace(start, end, text)
             }
         }

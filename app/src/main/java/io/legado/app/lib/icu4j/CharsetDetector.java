@@ -451,9 +451,6 @@ public class CharsetDetector {
     InputStream fInputStream;  // User's input stream, or null if the user
     //   gave us a byte array.
 
-    //
-    //  Stuff private to CharsetDetector
-    //
     private boolean fStripTags =   // If true, setText() will strip tags from input text.
             false;
 

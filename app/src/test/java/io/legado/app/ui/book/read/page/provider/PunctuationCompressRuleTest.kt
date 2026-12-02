@@ -51,7 +51,6 @@ class PunctuationCompressRuleTest {
         assertTrue("ink ends at $inkEnd, past $columnWidth", inkEnd <= columnWidth + delta)
     }
 
-    // region 标点分类
 
     @Test
     fun `opening and closing punctuation are classified by line break side`() {
@@ -104,9 +103,7 @@ class PunctuationCompressRuleTest {
         assertEquals(-1, PunctuationCompressRule.indexOfCluster(""))
     }
 
-    // endregion
 
-    // region 相邻标点
 
     private fun compressAdjacent(prev: Char?, char: Char, next: Char?): Boolean {
         return PunctuationCompressRule.compressAdjacent(
@@ -151,9 +148,7 @@ class PunctuationCompressRuleTest {
         assertFalse(compressAdjacent('（', '）', '话'))
     }
 
-    // endregion
 
-    // region 裁剪宽度
 
     @Test
     fun `a full width punctuation is trimmed to half`() {
@@ -189,9 +184,7 @@ class PunctuationCompressRuleTest {
         assertInkInsideColumn(centredPeriod)
     }
 
-    // endregion
 
-    // region 字形偏移
 
     @Test
     fun `a left leaning glyph is trimmed on the right and stays put`() {
@@ -221,9 +214,7 @@ class PunctuationCompressRuleTest {
         assertEquals(0f, drawOffset(inkLeft, width = em / 2), delta)
     }
 
-    // endregion
 
-    // region 行内排布
 
     /**
      * 挤压后逐列排布,校验列不重叠且行宽确实缩短
@@ -248,7 +239,6 @@ class PunctuationCompressRuleTest {
         assertTrue("ink at $inkStart runs back into the previous column", inkStart >= previousEnd)
     }
 
-    // endregion
 
     private companion object {
         const val delta = 1e-3f

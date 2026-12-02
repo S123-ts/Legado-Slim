@@ -104,9 +104,7 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
 
         fun load(bookUrl: String, success: (book: Book) -> Unit) {
             execute {
-//                appDb.bookDao.getBook(bookUrl)?.let {
-//                    throw NoStackTraceException("${it.name} 已在书架")
-//                } //onFragmentCreated的时候已经判断
+                // onFragmentCreated的时候已经判断
                 val baseUrl = NetworkUtils.getBaseUrl(bookUrl)
                     ?: throw NoStackTraceException("书籍地址格式不对")
                 val urlMatcher = AnalyzeUrl.paramPattern.matcher(bookUrl)

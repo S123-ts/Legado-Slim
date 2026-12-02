@@ -41,11 +41,8 @@ class HttpTest {
         runBlocking {
             val request =
                 DownloadManager.Request(Uri.parse("https://gj.legado.cc/legado/?url=https://miaogongzi.lanzout.com/iITmP0s7y26d&type=down"))
-            // 设置通知
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
-            // 设置下载文件保存的路径和文件名
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "test.txt")
-            // 添加一个下载任务
             val downloadId = downloadManager.enqueue(request)
             val query = DownloadManager.Query()
             query.setFilterById(downloadId)

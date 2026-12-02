@@ -52,7 +52,7 @@ class HttpTtsEditViewModel(app: Application) : BaseViewModel(app) {
                 }
             }
             appDb.httpTTSDao.insert(httpTTS)
-            concurrentRecordMap.remove(httpTTS.getKey()) //删除并发限制缓存
+            concurrentRecordMap.remove(httpTTS.getKey())
             if (ReadAloud.ttsEngine == httpTTS.id.toString()) ReadAloud.upReadAloudClass()
         }.onSuccess {
             success?.invoke()

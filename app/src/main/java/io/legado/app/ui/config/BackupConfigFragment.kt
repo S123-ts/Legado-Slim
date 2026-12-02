@@ -258,9 +258,6 @@ class BackupConfigFragment : PreferenceFragment(),
         }
     }
 
-    /**
-     * 备份忽略设置
-     */
     private fun backupIgnore() {
         val checkedItems = BooleanArray(BackupConfig.ignoreKeys.size) {
             BackupConfig.ignoreConfig[BackupConfig.ignoreKeys[it]] ?: false

@@ -78,7 +78,6 @@ object LogUtils {
             return AsyncFileHandler(logPath).apply {
                 formatter = object : java.util.logging.Formatter() {
                     override fun format(record: LogRecord): String {
-                        // 设置文件输出格式
                         return getCurrentDateStr(TIME_PATTERN) + ": " + record.message + "\n"
                     }
                 }
@@ -128,9 +127,6 @@ object LogUtils {
         init(context)
     }
 
-    /**
-     * 获取当前时间
-     */
     @SuppressLint("SimpleDateFormat")
     fun getCurrentDateStr(pattern: String): String {
         val date = Date()
@@ -142,7 +138,6 @@ object LogUtils {
         d("DeviceInfo") {
             buildString {
                 kotlin.runCatching {
-                    //获取系统信息
                     append("MANUFACTURER=").append(Build.MANUFACTURER).append("\n")
                     append("BRAND=").append(Build.BRAND).append("\n")
                     append("MODEL=").append(Build.MODEL).append("\n")
@@ -156,7 +151,6 @@ object LogUtils {
                     append("WebViewUserAgent=").append(userAgent).append("\n")
                     append("packageName=").append(appCtx.packageName).append("\n")
                     append("heapSize=").append(Runtime.getRuntime().maxMemory()).append("\n")
-                    //获取app版本信息
                     AppConst.appInfo.let {
                         append("versionName=").append(it.versionName).append("\n")
                         append("versionCode=").append(it.versionCode).append("\n")

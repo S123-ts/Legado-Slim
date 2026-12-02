@@ -48,9 +48,6 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.CoroutineContext
 
-/**
- * 后台webView
- */
 class BackstageWebView(
     private val url: String? = null,
     private val html: String? = null,

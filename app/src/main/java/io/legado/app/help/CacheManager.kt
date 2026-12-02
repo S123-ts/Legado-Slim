@@ -79,7 +79,6 @@ object CacheManager {
         memoryLruCache.put(key, value)
     }
 
-    //从内存中获取数据 使用lruCache
     fun getFromMemory(key: String): Any? {
         return memoryLruCache[key]
     }

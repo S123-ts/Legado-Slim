@@ -18,9 +18,6 @@ import java.util.Locale
 class AllBookmarkViewModel(application: Application) : BaseViewModel(application) {
 
 
-    /**
-     * 导出书签
-     */
     fun exportBookmark(treeUri: Uri) {
         execute {
             val dateFormat = SimpleDateFormat("yyMMddHHmmss", Locale.getDefault())

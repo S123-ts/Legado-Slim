@@ -44,9 +44,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import io.legado.app.ui.login.SourceLoginActivity
 
-/**
- * 订阅界面
- */
 class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainFragmentInterface,
     RssAdapter.CallBack {
 

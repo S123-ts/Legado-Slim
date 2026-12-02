@@ -174,9 +174,6 @@ class CacheBookService : BaseService() {
         notificationManager.notify(NotificationId.CacheBookService, notification)
     }
 
-    /**
-     * 更新通知
-     */
     override fun startForegroundNotification() {
         notificationBuilder.setContentText(notificationContent)
         val notification = notificationBuilder.build()

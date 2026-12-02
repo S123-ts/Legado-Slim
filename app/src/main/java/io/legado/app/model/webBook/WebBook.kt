@@ -33,9 +33,6 @@ import kotlin.coroutines.CoroutineContext
 @Suppress("MemberVisibilityCanBePrivate")
 object WebBook {
 
-    /**
-     * 搜索
-     */
     fun searchBook(
         scope: CoroutineScope,
         bookSource: BookSource,
@@ -113,9 +110,6 @@ object WebBook {
         )
     }
 
-    /**
-     * 发现
-     */
     fun exploreBook(
         scope: CoroutineScope,
         bookSource: BookSource,
@@ -184,9 +178,6 @@ object WebBook {
         )
     }
 
-    /**
-     * 书籍信息
-     */
     fun getBookInfo(
         scope: CoroutineScope,
         bookSource: BookSource,
@@ -264,9 +255,6 @@ object WebBook {
         return book
     }
 
-    /**
-     * 目录
-     */
     fun getChapterList(
         scope: CoroutineScope,
         bookSource: BookSource,
@@ -366,9 +354,6 @@ object WebBook {
         }
     }
 
-    /**
-     * 章节内容
-     */
     fun getContent(
         scope: CoroutineScope,
         bookSource: BookSource,
@@ -530,9 +515,6 @@ object WebBook {
         )
     }
 
-    /**
-     * 精准搜索
-     */
     fun preciseSearch(
         scope: CoroutineScope,
         bookSourceParts: List<BookSourcePart>,
@@ -574,9 +556,6 @@ object WebBook {
         }
     }
 
-    /**
-     * 检测重定向
-     */
     private fun checkRedirect(bookSource: BookSource, response: StrResponse) {
         response.raw.priorResponse?.let {
             if (it.isRedirect) {

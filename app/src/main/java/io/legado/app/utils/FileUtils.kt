@@ -337,9 +337,6 @@ object FileUtils {
         return to.delete()
     }
 
-    /**
-     * 删除文件或目录
-     */
     @JvmOverloads
     fun delete(path: String, deleteRootDir: Boolean = true): Boolean {
         val file = File(path)
@@ -357,9 +354,6 @@ object FileUtils {
         return srcFile.exists() && copy(srcFile, File(tar))
     }
 
-    /**
-     * 复制文件或目录
-     */
     fun copy(src: File, tar: File): Boolean {
         try {
             if (src.isFile) {
@@ -384,30 +378,18 @@ object FileUtils {
 
     }
 
-    /**
-     * 移动文件或目录
-     */
     fun move(src: String, tar: String): Boolean {
         return move(File(src), File(tar))
     }
 
-    /**
-     * 移动文件或目录
-     */
     fun move(src: File, tar: File): Boolean {
         return rename(src, tar)
     }
 
-    /**
-     * 文件重命名
-     */
     fun rename(oldPath: String, newPath: String): Boolean {
         return rename(File(oldPath), File(newPath))
     }
 
-    /**
-     * 文件重命名
-     */
     fun rename(src: File, tar: File): Boolean {
         return src.renameTo(tar)
     }
@@ -455,9 +437,6 @@ object FileUtils {
         }
     }
 
-    /**
-     * 保存文本内容
-     */
     @JvmOverloads
     fun writeText(filepath: String, content: String, charset: String = "utf-8"): Boolean {
         return try {
@@ -468,9 +447,6 @@ object FileUtils {
 
     }
 
-    /**
-     * 保存文件内容
-     */
     fun writeBytes(filepath: String, data: ByteArray): Boolean {
         val file = File(filepath)
         var fos: FileOutputStream? = null
@@ -489,17 +465,11 @@ object FileUtils {
         }
     }
 
-    /**
-     * 保存文件内容
-     */
     fun writeInputStream(filepath: String, data: InputStream): Boolean {
         val file = File(filepath)
         return writeInputStream(file, data)
     }
 
-    /**
-     * 保存文件内容
-     */
     fun writeInputStream(file: File, data: InputStream): Boolean {
         return try {
             if (!file.exists()) {
@@ -518,9 +488,6 @@ object FileUtils {
         }
     }
 
-    /**
-     * 追加文本内容
-     */
     fun appendText(path: String, content: String): Boolean {
         val file = File(path)
         var writer: FileWriter? = null
@@ -538,9 +505,6 @@ object FileUtils {
         }
     }
 
-    /**
-     * 获取文件大小
-     */
     fun getLength(path: String): Long {
         val file = File(path)
         return if (!file.isFile || !file.exists()) {
@@ -563,9 +527,6 @@ object FileUtils {
         }
     }
 
-    /**
-     * 获取文件名（不包括扩展名）
-     */
     fun getNameExcludeExtension(path: String): String {
         return try {
             var fileName = File(path).name
@@ -600,9 +561,6 @@ object FileUtils {
         }
     }
 
-    /**
-     * 获取文件的MIME类型
-     */
     fun getMimeType(pathOrUrl: String): String {
         val ext = getExtension(pathOrUrl)
         val map = MimeTypeMap.getSingleton()
@@ -627,9 +585,6 @@ object FileUtils {
         return SimpleDateFormat(format, Locale.PRC).format(cal.time)
     }
 
-    /**
-     * 比较两个文件的最后修改时间
-     */
     fun compareLastModified(path1: String, path2: String): Int {
         val stamp1 = File(path1).lastModified()
         val stamp2 = File(path2).lastModified()

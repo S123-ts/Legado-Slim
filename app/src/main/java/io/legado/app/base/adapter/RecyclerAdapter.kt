@@ -515,9 +515,6 @@ abstract class RecyclerAdapter<ITEM, VB : ViewBinding>(protected val context: Co
         payloads: MutableList<Any>
     )
 
-    /**
-     * 注册事件
-     */
     abstract fun registerListener(holder: ItemViewHolder, binding: VB)
 
     companion object {

@@ -66,9 +66,6 @@ import splitties.systemservices.powerManager
 import splitties.systemservices.wifiManager
 import java.io.File
 
-/**
- * 音频播放服务
- */
 class AudioPlayService : BaseService(),
     AudioManager.OnAudioFocusChangeListener,
     SharedPreferences.OnSharedPreferenceChangeListener {
@@ -286,9 +283,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 播放音频
-     */
     @OptIn(UnstableApi::class)
     @SuppressLint("WakelockTimeout")
     private fun play(
@@ -367,9 +361,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 暂停播放
-     */
     private fun pause(abandonFocus: Boolean = true) {
         if (useWakeLock) {
             wakeLock.release()
@@ -393,9 +384,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 恢复播放
-     */
     @SuppressLint("WakelockTimeout")
     private fun resume() {
         try {
@@ -441,17 +429,11 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 调节进度
-     */
     private fun adjustProgress(position: Int) {
         this.position = position
         exoPlayer.seekTo(position.toLong())
     }
 
-    /**
-     * 调节速度
-     */
     @SuppressLint(value = ["ObsoleteSdkInt"])
     private fun upSpeed(speed: Float) {
         kotlin.runCatching {
@@ -636,9 +618,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 播放错误事件
-     */
     private fun handlePlayerError(error: PlaybackException, generation: Long) {
         AudioPlay.runIfPlaybackCurrent(generation) {
             AudioPlay.upReadTime()
@@ -687,9 +666,6 @@ class AudioPlayService : BaseService(),
         upAudioPlayNotification()
     }
 
-    /**
-     * 定时
-     */
     private fun doDs() {
         postEvent(EventBus.AUDIO_DS, timeMinute)
         upAudioPlayNotification()
@@ -743,9 +719,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 更新媒体状态
-     */
     private fun upMediaSessionPlaybackState(state: Int) {
         mediaSessionCompat.setPlaybackState(
             PlaybackStateCompat.Builder()
@@ -831,9 +804,6 @@ class AudioPlayService : BaseService(),
         registerReceiver(broadcastReceiver, intentFilter)
     }
 
-    /**
-     * 音频焦点变化
-     */
     override fun onAudioFocusChange(focusChange: Int) {
         if (AppConfig.ignoreAudioFocus) {
             AppLog.put("忽略音频焦点处理(有声)")
@@ -954,9 +924,6 @@ class AudioPlayService : BaseService(),
         }
     }
 
-    /**
-     * 更新通知
-     */
     override fun startForegroundNotification() {
         execute {
             try {
@@ -981,9 +948,6 @@ class AudioPlayService : BaseService(),
         return MediaHelp.requestFocus(mFocusRequest)
     }
 
-    /**
-     * 放弃音频焦点
-     */
     private fun abandonFocus() {
         @Suppress("DEPRECATION")
         audioManager.abandonAudioFocus(this)

@@ -101,7 +101,6 @@ class MediaButtonReceiver : BroadcastReceiver() {
                 }
 
                 isMediaKey && !AppConfig.readAloudByMediaButton -> {
-                    // break
                 }
 
                 LifecycleHelp.isExistActivity(ReadBookActivity::class.java) ->

@@ -32,7 +32,6 @@ data class TextChapter(
     val sameTitleRemoved: Boolean,
     val isVip: Boolean,
     val isPay: Boolean,
-    //起效的替换规则
     val effectiveReplaceRules: List<ReplaceRule>?,
     val hasBodyContent: Boolean = true,
     val isTransient: Boolean = false,
@@ -186,14 +185,6 @@ data class TextChapter(
     fun getReadLength(pageIndex: Int): Int {
         if (pageIndex < 0 || pages.isEmpty()) return 0
         return pages[min(pageIndex, lastIndex)].chapterPosition
-        /*
-        var length = 0
-        val maxIndex = min(pageIndex, pages.size)
-        for (index in 0 until maxIndex) {
-            length += pages[index].charSize
-        }
-        return length
-        */
     }
 
     /**
@@ -220,9 +211,6 @@ data class TextChapter(
         return getReadLength(pageIndex - 1)
     }
 
-    /**
-     * 获取内容
-     */
     fun getContent(): String {
         val stringBuilder = StringBuilder()
         pages.forEach {
@@ -314,17 +302,6 @@ data class TextChapter(
             }
         }
         return index
-        /*
-        var length = 0
-        for (i in pages.indices) {
-            val page = pages[i]
-            length += page.charSize
-            if (length > charIndex) {
-                return page.index
-            }
-        }
-        return pages.lastIndex
-        */
     }
 
     fun clearSearchResult() {

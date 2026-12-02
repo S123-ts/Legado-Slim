@@ -135,9 +135,6 @@ class PhotoView @JvmOverloads constructor(
         mMaxScale = MAX_SCALE
     }
 
-    /**
-     * 获取默认的动画持续时间
-     */
     fun getDefaultAnimDuring(): Int {
         return ANIMA_DURING
     }
@@ -156,43 +153,26 @@ class PhotoView @JvmOverloads constructor(
         mLongClick = l
     }
 
-    /**
-     * 设置动画的插入器
-     */
     fun setInterpolator(interpolator: Interpolator?) {
         mTranslate.setInterpolator(interpolator)
     }
 
-    /**
-     * 获取动画持续时间
-     */
     fun getAnimDuring(): Int {
         return mAnimaDuring
     }
 
-    /**
-     * 设置动画的持续时间
-     */
     fun setAnimDuring(during: Int) {
         mAnimaDuring = during
     }
 
-    /**
-     * 设置最大可以缩放的倍数
-     */
     fun setMaxScale(maxScale: Float) {
         mMaxScale = maxScale
     }
 
-    /**
-     * 获取最大可以缩放的倍数
-     */
     fun getMaxScale(): Float {
         return mMaxScale
     }
 
-    /**
-     */
     fun setMaxAnimFromWaiteTime(wait: Int) {
         MAX_ANIM_FROM_WAITE = wait
     }
@@ -772,7 +752,6 @@ class PhotoView @JvmOverloads constructor(
 
         override fun run() {
 
-            // if (!isRuning) return;
             var endAnima = true
             if (mScaleScroller.computeScrollOffset()) {
                 mScale = mScaleScroller.currX / 10000f
@@ -989,7 +968,6 @@ class PhotoView @JvmOverloads constructor(
             val mcx = mine.mRect.left + mine.mRect.width() / 2
             val mcy = mine.mRect.top + mine.mRect.height() / 2
             mAnimMatrix.reset()
-            // mAnimaMatrix.postTranslate(-mBaseRect.left, -mBaseRect.top);
             mAnimMatrix.postTranslate(ocx - mcx, ocy - mcy)
             mAnimMatrix.postScale(scale, scale, ocx, ocy)
             mAnimMatrix.postRotate(info.mDegrees, ocx, ocy)
@@ -1145,7 +1123,6 @@ class PhotoView @JvmOverloads constructor(
             doTranslateReset(mImgRect)
             mTranslate.withFling(vx, vy)
             mTranslate.start()
-            // onUp(e2);
             return super.onFling(e1, e2, velocityX, velocityY)
         }
 
@@ -1243,7 +1220,6 @@ class PhotoView @JvmOverloads constructor(
             val scaleFactor = detector.scaleFactor
             if (java.lang.Float.isNaN(scaleFactor) || java.lang.Float.isInfinite(scaleFactor)) return false
             mScale *= scaleFactor
-            //mScaleCenter.set(detector.getFocusX(), detector.getFocusY());
             mAnimMatrix.postScale(
                 scaleFactor,
                 scaleFactor,

@@ -49,7 +49,6 @@ fun Menu.applyTint(
 
 @SuppressLint("RestrictedApi")
 fun Menu.applyOpenTint(context: Context, showIcon: Boolean = true) {
-    //展开菜单显示图标
     if (this.javaClass.simpleName.equals("MenuBuilder", ignoreCase = true)) {
         val defaultTextColor = context.getCompatColor(R.color.primaryText)
         kotlin.runCatching {

@@ -244,7 +244,6 @@ class AudioPlayActivity :
                 }
             }
 
-            /* 跳过片头片尾设定按钮 */
             R.id.menu_skip_credits -> AudioPlay.book?.let {
                 showDialogFragment(AudioSkipCredits.newInstance(it))
             }

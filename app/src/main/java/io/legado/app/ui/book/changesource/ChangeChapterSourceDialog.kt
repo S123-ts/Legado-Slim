@@ -825,9 +825,6 @@ class ChangeChapterSourceDialog() : BaseDialogFragment(R.layout.dialog_chapter_c
     private val automationMenuItem: MenuItem?
         get() = binding.toolBar.menu.findItem(R.id.menu_chapter_source_automation)
 
-    /**
-     * 更新分组菜单
-     */
     private fun upGroupMenu() {
         binding.toolBar.menu.findItem(R.id.menu_group)?.subMenu?.transaction { menu ->
             val selectedGroup = AppConfig.searchGroup

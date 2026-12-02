@@ -204,9 +204,6 @@ object LibArchiveUtils {
 
     }
 
-    /**
-     * 解压文件
-     */
     @Throws(NullPointerException::class, SecurityException::class)
     fun unArchive(
         pfd: ParcelFileDescriptor,
@@ -216,9 +213,6 @@ object LibArchiveUtils {
         return unArchive(openArchive(pfd), destDir, filter)
     }
 
-    /**
-     * 解压
-     */
     @Throws(NullPointerException::class, SecurityException::class)
     private fun unArchive(
         archive: Long,
@@ -242,7 +236,6 @@ object LibArchiveUtils {
                         ?: continue
                 val entryStat = ArchiveEntry.stat(entry)
 
-                //判断是否是文件夹
                 if (entryStat.isDir()) {
                     prepareArchiveEntryFile(destDir, entryName, isDirectory = true)
                     continue
@@ -288,7 +281,6 @@ object LibArchiveUtils {
 
                 val entryStat = ArchiveEntry.stat(entry)
 
-                //判断是否是文件夹
                 if (entryStat.isDir()) {
                     continue
                 }

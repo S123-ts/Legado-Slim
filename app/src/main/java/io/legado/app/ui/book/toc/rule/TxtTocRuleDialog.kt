@@ -48,9 +48,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
-/**
- * txt目录规则
- */
 class TxtTocRuleDialog() : BaseDialogFragment(R.layout.dialog_toc_regex),
     Toolbar.OnMenuItemClickListener,
     TxtTocRuleEditDialog.Callback {

@@ -15,19 +15,10 @@ class ItemTouchCallback(private val callback: Callback) : ItemTouchHelper.Callba
 
     private var swipeRefreshLayout: SwipeRefreshLayout? = null
 
-    /**
-     * 是否可以拖拽
-     */
     var isCanDrag = false
 
-    /**
-     * 是否可以被滑动
-     */
     var isCanSwipe = false
 
-    /**
-     * 当Item被长按的时候是否可以被拖拽
-     */
     override fun isLongPressDragEnabled(): Boolean {
         return isCanDrag && callback.canStartDrag()
     }
@@ -47,14 +38,13 @@ class ItemTouchCallback(private val callback: Callback) : ItemTouchHelper.Callba
         viewHolder: RecyclerView.ViewHolder
     ): Int {
         val layoutManager = recyclerView.layoutManager
-        if (layoutManager is GridLayoutManager) {// GridLayoutManager
+        if (layoutManager is GridLayoutManager) {
             // flag如果值是0，相当于这个功能被关闭
             val dragFlag =
                 ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT or ItemTouchHelper.UP or ItemTouchHelper.DOWN
             val swipeFlag = 0
-            // create make
             return makeMovementFlags(dragFlag, swipeFlag)
-        } else if (layoutManager is LinearLayoutManager) {// linearLayoutManager
+        } else if (layoutManager is LinearLayoutManager) {
             val linearLayoutManager = layoutManager as LinearLayoutManager?
             val orientation = linearLayoutManager!!.orientation
 
@@ -62,7 +52,7 @@ class ItemTouchCallback(private val callback: Callback) : ItemTouchHelper.Callba
             var swipeFlag = 0
 
             // 为了方便理解，相当于分为横着的ListView和竖着的ListView
-            if (orientation == LinearLayoutManager.HORIZONTAL) {// 如果是横向的布局
+            if (orientation == LinearLayoutManager.HORIZONTAL) {
                 swipeFlag = ItemTouchHelper.UP or ItemTouchHelper.DOWN
                 dragFlag = ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
             } else if (orientation == LinearLayoutManager.VERTICAL) {// 如果是竖向的布局，相当于ListView

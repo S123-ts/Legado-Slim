@@ -342,7 +342,6 @@ class BookInfoViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /* 导入或者下载在线文件 */
     fun <T> importOrDownloadWebFile(webFile: WebFile, success: ((T) -> Unit)?) {
         bookSource ?: return
         execute {
@@ -600,7 +599,6 @@ class BookInfoViewModel(application: Application) : BaseViewModel(application) {
             return name
         }
 
-        // 后缀
         val suffix: String = UrlUtil.getSuffix(name)
 
         // txt epub umd pdf等文件

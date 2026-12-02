@@ -31,9 +31,6 @@ import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
-/**
- * 目录
- */
 class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
     TxtTocRuleDialog.CallBack {
 

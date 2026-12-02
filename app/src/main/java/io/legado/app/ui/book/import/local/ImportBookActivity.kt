@@ -317,9 +317,6 @@ class ImportBookActivity : BaseImportBookActivity<ImportBookViewModel>(),
         viewModel.loadDoc(lastDoc)
     }
 
-    /**
-     * 扫描当前文件夹及所有子文件夹
-     */
     private fun scanFolder() {
         viewModel.rootDoc?.let { doc ->
             isRecursiveScan = true

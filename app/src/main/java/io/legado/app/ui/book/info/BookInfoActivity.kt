@@ -1241,7 +1241,6 @@ class BookInfoActivity :
         alert(titleResource = R.string.download_and_import_file) {
             items(webFiles) { _, webFile, _ ->
                 if (webFile.isSupported) {
-                    /* import */
                     viewModel.importOrDownloadWebFile<Book>(webFile) {
                         onClick?.invoke(it)
                     }
@@ -1266,7 +1265,6 @@ class BookInfoActivity :
                         message = getString(R.string.file_not_supported, webFile.name)
                     ) {
                         neutralButton(R.string.open_fun) {
-                            /* download only */
                             viewModel.importOrDownloadWebFile<Uri>(webFile) {
                                 openFileUri(it, "*/*")
                             }

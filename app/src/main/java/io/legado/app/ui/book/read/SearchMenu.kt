@@ -123,14 +123,12 @@ class SearchMenu @JvmOverloads constructor(
     }
 
     private fun bindEvent() = binding.run {
-        //搜索结果
         llSearchResults.setOnClickListener {
             runMenuOut {
                 callBack.openSearchActivity(selectedSearchResult?.query)
             }
         }
 
-        //主菜单
         llMainMenu.setOnClickListener {
             runMenuOut {
                 callBack.cancelSelect()
@@ -139,7 +137,6 @@ class SearchMenu @JvmOverloads constructor(
             }
         }
 
-        //退出
         llSearchExit.setOnClickListener {
             runMenuOut {
                 callBack.exitSearchMenu()
@@ -180,7 +177,6 @@ class SearchMenu @JvmOverloads constructor(
     }
 
     private fun initAnimation() {
-        //显示菜单
         menuBottomIn.setAnimationListener(object : Animation.AnimationListener {
             override fun onAnimationStart(animation: Animation) {
                 callBack.upSystemUiVisibility()
@@ -197,7 +193,6 @@ class SearchMenu @JvmOverloads constructor(
             override fun onAnimationRepeat(animation: Animation) = Unit
         })
 
-        //隐藏菜单
         menuBottomOut.setAnimationListener(object : Animation.AnimationListener {
             override fun onAnimationStart(animation: Animation) {
                 isMenuOutAnimating = true

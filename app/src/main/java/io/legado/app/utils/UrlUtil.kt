@@ -47,9 +47,6 @@ object UrlUtil {
         return getFileName(analyzeUrl.url, analyzeUrl.headerMap)
     }
 
-    /**
-     * 根据网络url获取文件信息 文件名
-     */
     @Suppress("MemberVisibilityCanBePrivate")
     fun getFileName(fileUrl: String, headerMap: Map<String, String>? = null): String? {
         return kotlin.runCatching {
@@ -93,13 +90,11 @@ object UrlUtil {
             AppLog.put("$url response header:\n$headersString")
         }
 
-        // val fileSize = conn.getContentLengthLong() / 1024
         /** Content-Disposition 存在三种情况 文件名应该用引号 有些用空格
          * filename="filename"
          * filename*="charset''filename"
          */
         val raw: String? = conn.getHeaderField("Content-Disposition")
-        // Location跳转到实际链接
         val redirectUrl: String? = conn.getHeaderField("Location")
 
         return if (raw != null) {
@@ -115,14 +110,6 @@ object UrlUtil {
                     names.add(URLDecoder.decode(data[1], data[0]))
                 } else {
                     names.add(fileName)
-                    /* 好像不用这样
-                    names.add(
-                            String(
-                            fileName.toByteArray(StandardCharsets.ISO_8859_1),
-                            StandardCharsets.UTF_8
-                        )
-                    )
-                    */
                 }
            }
            names.firstOrNull()
@@ -159,7 +146,6 @@ object UrlUtil {
         return suffix.length in 1..5 && suffix.matches(fileSuffixRegex)
     }
 
-    /* 获取合法的文件后缀 */
     fun getSuffix(str: String, default: String? = null): String {
         val suffix = CustomUrl(str).getUrl()
             .substringAfterLast("/")

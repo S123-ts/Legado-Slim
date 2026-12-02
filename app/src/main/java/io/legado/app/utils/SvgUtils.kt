@@ -51,9 +51,6 @@ internal fun calculateSvgBitmapSize(
 @Suppress("WeakerAccess", "MemberVisibilityCanBePrivate")
 object SvgUtils {
 
-    /**
-     * 从Svg中解码bitmap
-     */
     
     fun createBitmap(filePath: String, width: Int, height: Int? = null): Bitmap? {
         return kotlin.runCatching {
@@ -96,7 +93,6 @@ object SvgUtils {
         }.getOrNull()
     }
 
-    //获取svg图片大小
     fun getSize(filePath: String): Size? {
         return kotlin.runCatching {
             FileInputStream(filePath).use { inputStream ->
@@ -112,7 +108,6 @@ object SvgUtils {
         }.getOrNull()
     }
 
-    /////// private method
     private fun createBitmap(svg: SVG, width: Int? = null, height: Int? = null): Bitmap {
         val size = getSize(svg)
         val viewBox: RectF? = svg.documentViewBox

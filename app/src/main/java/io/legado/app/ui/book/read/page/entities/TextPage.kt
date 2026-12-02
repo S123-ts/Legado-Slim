@@ -25,9 +25,6 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * 页面信息
- */
 @Keep
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 data class TextPage(
@@ -202,9 +199,6 @@ data class TextPage(
         return this
     }
 
-    /**
-     * 移除朗读标志
-     */
     fun removePageAloudSpan(): TextPage {
         if (!hasReadAloudSpan) {
             return this
@@ -247,9 +241,6 @@ data class TextPage(
         }
     }
 
-    /**
-     * 阅读进度
-     */
     val readProgress: String
         get() {
             val df = readProgressFormatter

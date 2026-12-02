@@ -91,9 +91,6 @@ internal fun selectedBackupFileNames(isEnabled: (String) -> Boolean): List<Strin
         }
     }
 
-/**
- * 备份
- */
 object Backup {
 
     val backupPath: String by lazy {

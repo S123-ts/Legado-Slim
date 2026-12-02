@@ -223,9 +223,6 @@ public class CharsetMatch implements Comparable<CharsetMatch> {
     }
 
 
-    //
-    //   Private Data
-    //
     private final int fConfidence;
     private byte[] fRawInput = null;     // Original, untouched input bytes.
     //  If user gave us a byte array, this is it.

@@ -49,12 +49,9 @@ object QRCodeUtils {
         @FloatRange(from = 0.0, to = 1.0) ratio: Float = 0.2f,
         errorCorrectionLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.H
     ): Bitmap? {
-        //配置参数
         val hints: MutableMap<EncodeHintType, Any> = EnumMap(EncodeHintType::class.java)
         hints[EncodeHintType.CHARACTER_SET] = "utf-8"
-        //容错级别
         hints[EncodeHintType.ERROR_CORRECTION] = errorCorrectionLevel
-        //设置空白边距的宽度
         hints[EncodeHintType.MARGIN] = 1 //default is 4
         return createQRCode(content, heightPix, logo, ratio, hints)
     }
@@ -92,7 +89,6 @@ object QRCodeUtils {
                 }
             }
 
-            // 生成二维码图片的格式
             var bitmap: Bitmap? = Bitmap.createBitmap(heightPix, heightPix, Bitmap.Config.ARGB_8888)
             bitmap!!.setPixels(pixels, 0, heightPix, 0, 0, heightPix, heightPix)
             if (logo != null) {
@@ -124,7 +120,6 @@ object QRCodeUtils {
             return src
         }
 
-        //获取图片的宽高
         val srcWidth = src.width
         val srcHeight = src.height
         val logoWidth = logo.width
@@ -303,12 +298,10 @@ object QRCodeUtils {
         var result: Result? = null
         try {
             try {
-                //采用HybridBinarizer解析
                 result = reader.decodeWithState(BinaryBitmap(HybridBinarizer(source)))
             } catch (_: Exception) {
             }
             if (result == null) {
-                //如果没有解析成功，再采用GlobalHistogramBinarizer解析一次
                 result = reader.decodeWithState(BinaryBitmap(GlobalHistogramBinarizer(source)))
             }
         } catch (_: Exception) {
@@ -440,7 +433,6 @@ object QRCodeUtils {
             return src
         }
 
-        //获取图片的宽高
         val srcWidth = src.width
         val srcHeight = src.height
         if (srcWidth <= 0 || srcHeight <= 0) {

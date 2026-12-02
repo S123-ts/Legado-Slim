@@ -264,9 +264,6 @@ object LocalBook {
         return importFile(saveBookFile(str, fileName, source))
     }
 
-    /**
-     * 导入本地文件
-     */
     fun importFile(uri: Uri, preview: Book? = null): Book {
         val bookUrl: String
         //updateTime变量不要修改,否则会导致读取不到缓存
@@ -369,7 +366,6 @@ object LocalBook {
         }
     }
 
-    /* 导入压缩包内的书籍 */
     fun importArchiveFile(
         archiveFileUri: Uri,
         saveFileName: String? = null,
@@ -437,9 +433,6 @@ object LocalBook {
         return importedUris to importedBooks
     }
 
-    /**
-     * 从文件分析书籍必要信息（书名 作者等）
-     */
     private fun analyzeNameAuthor(fileName: String): Pair<String, String> {
         val tempFileName = fileName.substringBeforeLast(".")
         var name = ""

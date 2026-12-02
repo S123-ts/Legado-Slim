@@ -88,7 +88,6 @@ class HangingPunctuationLayoutTest {
         return line.columns.indexOfFirst { x > it.start && x < it.end }
     }
 
-    // region 自然排版
 
     @Test
     fun `natural line without hanging is contiguous from the origin`() {
@@ -157,9 +156,7 @@ class HangingPunctuationLayoutTest {
         assertEquals(startX + 2 * em, line.lineEnd, delta)
     }
 
-    // endregion
 
-    // region 两端对齐
 
     @Test
     fun `justified first line without hanging fills the visible width`() {
@@ -222,9 +219,7 @@ class HangingPunctuationLayoutTest {
         assertNoOverlap(line)
     }
 
-    // endregion
 
-    // region 中文全角排版
 
     @Test
     fun `full width layout keeps every column on the character grid`() {
@@ -249,9 +244,7 @@ class HangingPunctuationLayoutTest {
         assertNoOverlap(line)
     }
 
-    // endregion
 
-    // region 点击坐标
 
     @Test
     fun `tapping the hanging punctuation selects it instead of the indent`() {
@@ -278,9 +271,7 @@ class HangingPunctuationLayoutTest {
         )
     }
 
-    // endregion
 
-    // region 下划线起点
 
     @Test
     fun `underline starts at the hanging punctuation`() {
@@ -297,9 +288,7 @@ class HangingPunctuationLayoutTest {
         assertEquals(2 * em, justifiedFirstLine(List(8) { em }).indentWidth, delta)
     }
 
-    // endregion
 
-    // region 悬挂宽度判定
 
     @Test
     fun `hanging width is the punctuation width when it fits the indent`() {
@@ -326,7 +315,6 @@ class HangingPunctuationLayoutTest {
         assertEquals(0f, LineColumnLayout.hangingWidth(widths, indentLength, em), delta)
     }
 
-    // endregion
 
     private companion object {
         const val delta = 1e-3f

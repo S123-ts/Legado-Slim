@@ -29,7 +29,6 @@ interface JsEncodeUtils {
     }
 
 
-    //******************对称加密解密************************//
 
     /**
      * 在js中这样使用
@@ -74,7 +73,6 @@ interface JsEncodeUtils {
             transformation, key.encodeToByteArray(), iv?.encodeToByteArray()
         )
     }
-    //******************非对称加密解密************************//
 
     /* keys都为null时使用随机密钥 */
     fun createAsymmetricCrypto(
@@ -83,15 +81,12 @@ interface JsEncodeUtils {
         return AsymmetricCrypto(transformation)
     }
 
-    //******************签名************************//
     fun createSign(
         algorithm: String
     ): Sign {
         return Sign(algorithm)
     }
-    //******************对称加密解密old************************//
 
-    /////AES
     /**
      * AES 解码为 ByteArray
      * @param str 传入的AES加密的数据
@@ -287,7 +282,6 @@ interface JsEncodeUtils {
         return createSymmetricCrypto("AES/${mode}/${padding}", key, iv).encryptBase64(data)
     }
 
-    /////DES
     @Deprecated(
         "过于繁琐弃用,但是web需要调用",
         ReplaceWith("createSymmetricCrypto(transformation, key, iv).decryptStr(data)")
@@ -332,7 +326,6 @@ interface JsEncodeUtils {
         return createSymmetricCrypto(transformation, key, iv).encryptBase64(data)
     }
 
-    //////3DES
     /**
      * 3DES解密
      *
@@ -443,7 +436,6 @@ interface JsEncodeUtils {
         ).encryptBase64(data)
     }
 
-//******************消息摘要/散列消息鉴别码************************//
 
     /**
      * 生成摘要，并转为16进制字符串

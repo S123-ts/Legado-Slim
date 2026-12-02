@@ -66,9 +66,7 @@ object StringUtils {
             val difHour = difMin / 60
             val difDate = difHour / 60
             val oldHour = calendar.get(Calendar.HOUR)
-            //如果没有时间
             if (oldHour == 0) {
-                //比日期:昨天今天和明天
                 return when {
                     difDate == 0L -> "今天"
                     difDate < DAY_OF_YESTERDAY -> "昨天"
@@ -97,17 +95,11 @@ object StringUtils {
         return ""
     }
 
-    /**
-     * 首字母大写
-     */
     @SuppressLint("DefaultLocale")
     fun toFirstCapital(str: String): String {
         return str.substring(0, 1).uppercase(Locale.getDefault()) + str.substring(1)
     }
 
-    /**
-     * 将文本中的半角字符，转换成全角字符
-     */
     fun halfToFull(input: String): String {
         val c = input.toCharArray()
         for (i in c.indices) {
@@ -122,15 +114,11 @@ object StringUtils {
             // continue;
 
             if (c[i].code in 33..126)
-            //其他符号都转换为全角
                 c[i] = (c[i].code + 65248).toChar()
         }
         return String(c)
     }
 
-    /**
-     * 字符串全角转换为半角
-     */
     fun fullToHalf(input: String): String {
         val c = input.toCharArray()
         for (i in c.indices) {
@@ -147,9 +135,6 @@ object StringUtils {
         return String(c)
     }
 
-    /**
-     * 中文大写数字转数字
-     */
     fun chineseNumToInt(chNum: String): Int {
         var result = 0
         var tmp = 0
@@ -203,9 +188,6 @@ object StringUtils {
         }.getOrDefault(-1)
     }
 
-    /**
-     * 字符串转数字
-     */
     fun stringToInt(str: String?): Int {
         if (str != null) {
             val num = fullToHalf(str).replace("\\s+".toRegex(), "")
@@ -218,18 +200,12 @@ object StringUtils {
         return -1
     }
 
-    /**
-     * 是否包含数字
-     */
     fun isContainNumber(company: String): Boolean {
         val p = Pattern.compile("[0-9]+")
         val m = p.matcher(company)
         return m.find()
     }
 
-    /**
-     * 是否数字
-     */
     fun isNumeric(str: String): Boolean {
         val pattern = Pattern.compile("-?[0-9]+")
         val isNum = pattern.matcher(str)
@@ -286,9 +262,6 @@ object StringUtils {
         return if (start > 0 || end < len) s.substring(start, end) else s
     }
 
-    /**
-     * 重复字符串
-     */
     fun repeat(str: String, n: Int): String {
         val stringBuilder = StringBuilder()
         for (i in 0 until n) {
@@ -297,9 +270,6 @@ object StringUtils {
         return stringBuilder.toString()
     }
 
-    /**
-     * 移除UTF头
-     */
     fun removeUTFCharacters(data: String?): String? {
         if (data == null) return null
         val p = Pattern.compile("\\\\u(\\p{XDigit}{4})")
@@ -313,9 +283,6 @@ object StringUtils {
         return buf.toString()
     }
 
-    /**
-     * 压缩字符串
-     */
     fun compress(str: String): Result<String> {
         return kotlin.runCatching {
             if (str.isEmpty()) {
@@ -338,9 +305,6 @@ object StringUtils {
         }
     }
 
-    /**
-     * 解压字符串
-     */
     @Throws(IOException::class)
     fun unCompress(str: String): Result<String> {
         return kotlin.runCatching {

@@ -97,9 +97,6 @@ class TTS {
         }
     }
 
-    /**
-     * 初始化监听
-     */
     private inner class InitListener : TextToSpeech.OnInitListener {
 
         override fun onInit(status: Int) {
@@ -114,9 +111,6 @@ class TTS {
 
     }
 
-    /**
-     * 朗读监听
-     */
     private inner class TTSUtteranceListener : UtteranceProgressListener() {
 
         override fun onStart(utteranceId: String?) {

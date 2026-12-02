@@ -143,9 +143,6 @@ internal fun verificationFlightKey(
     ).joinToString("\u0000")
 }
 
-/**
- * 源验证
- */
 object SourceVerificationHelp {
 
     private class VerificationAttempt(val waiter: Thread) {

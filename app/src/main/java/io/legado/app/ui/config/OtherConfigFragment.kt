@@ -49,9 +49,6 @@ import io.legado.app.utils.supportsPromotedNotifications
 import io.legado.app.utils.toastOnUi
 import splitties.init.appCtx
 
-/**
- * 其它设置
- */
 class OtherConfigFragment : PreferenceFragment(),
     SharedPreferences.OnSharedPreferenceChangeListener {
 

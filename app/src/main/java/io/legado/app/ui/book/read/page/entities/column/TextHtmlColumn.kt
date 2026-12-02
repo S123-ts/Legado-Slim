@@ -14,9 +14,6 @@ import io.legado.app.ui.book.read.page.entities.TextLine
 import io.legado.app.ui.book.read.page.entities.TextLine.Companion.emptyTextLine
 import io.legado.app.ui.book.read.page.provider.ChapterProvider
 
-/**
- * 带html样式的文字列
- */
 @Keep
 data class TextHtmlColumn(
     override var start: Float,

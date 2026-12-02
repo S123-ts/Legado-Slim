@@ -58,9 +58,6 @@ object BookController {
     private var cachedImageContext: ImageContext? = null
     private val defaultCoverCache by lazy { WeakHashMap<Drawable, Bitmap>() }
 
-    /**
-     * 书架所有书籍
-     */
     val bookshelf: ReturnData
         get() {
             val books = appDb.bookDao.all
@@ -81,9 +78,6 @@ object BookController {
             }
         }
 
-    /**
-     * 获取封面
-     */
     fun getCover(parameters: Map<String, List<String>>): ReturnData {
         val returnData = ReturnData()
         val coverPath = parameters["path"]?.firstOrNull()
@@ -111,9 +105,6 @@ object BookController {
         }
     }
 
-    /**
-     * 获取正文图片
-     */
     fun getImg(parameters: Map<String, List<String>>): ReturnData {
         val returnData = ReturnData()
         val bookUrl = parameters["url"]?.firstOrNull()
@@ -138,9 +129,6 @@ object BookController {
         return returnData.setData(bitmap)
     }
 
-    /**
-     * 更新目录
-     */
     fun refreshToc(parameters: Map<String, List<String>>): ReturnData {
         val returnData = ReturnData()
         try {
@@ -175,9 +163,6 @@ object BookController {
         }
     }
 
-    /**
-     * 获取目录
-     */
     fun getChapterList(parameters: Map<String, List<String>>): ReturnData {
         val bookUrl = parameters["url"]?.firstOrNull()
         val returnData = ReturnData()
@@ -191,9 +176,6 @@ object BookController {
         return returnData.setData(chapterList)
     }
 
-    /**
-     * 获取正文
-     */
     fun getBookContent(parameters: Map<String, List<String>>): ReturnData {
         val bookUrl = parameters["url"]?.firstOrNull()
         val index = parameters["index"]?.firstOrNull()?.toInt()
@@ -244,9 +226,6 @@ object BookController {
         return returnData
     }
 
-    /**
-     * 保存书籍
-     */
     suspend fun saveBook(postData: String?): ReturnData {
         val returnData = ReturnData()
         GSON.fromJsonObject<Book>(postData).getOrNull()?.let { book ->
@@ -256,9 +235,6 @@ object BookController {
         return returnData.setErrorMsg("格式不对")
     }
 
-    /**
-     * 删除书籍
-     */
     fun deleteBook(postData: String?): ReturnData {
         val returnData = ReturnData()
         GSON.fromJsonObject<Book>(postData).getOrNull()?.let { book ->
@@ -268,9 +244,6 @@ object BookController {
         return returnData.setErrorMsg("格式不对")
     }
 
-    /**
-     * 保存进度
-     */
     suspend fun saveBookProgress(postData: String?): ReturnData {
         val returnData = ReturnData()
         GSON.fromJsonObject<BookProgress>(postData)
@@ -296,9 +269,6 @@ object BookController {
         return returnData.setErrorMsg("格式不对")
     }
 
-    /**
-     * 添加本地书籍
-     */
     fun addLocalBook(
         parameters: Map<String, List<String>>,
         files: Map<String, String>
@@ -325,9 +295,6 @@ object BookController {
         return returnData.setData(true)
     }
 
-    /**
-     * 保存web阅读界面配置
-     */
     fun saveWebReadConfig(postData: String?): ReturnData {
         val returnData = ReturnData()
         postData?.let {
@@ -336,9 +303,6 @@ object BookController {
         return returnData.setData("")
     }
 
-    /**
-     * 获取web阅读界面配置
-     */
     fun getWebReadConfig(): ReturnData {
         val returnData = ReturnData()
         val data = CacheManager.get("webReadConfig")

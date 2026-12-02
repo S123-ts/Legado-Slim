@@ -29,9 +29,6 @@ fun Uri.isContentScheme() = this.scheme == "content"
 
 fun Uri.isFileScheme() = this.scheme == "file"
 
-/**
- * 读取URI
- */
 fun AppCompatActivity.readUri(
     uri: Uri?,
     success: (fileDoc: FileDoc, inputStream: InputStream) -> Unit
@@ -69,9 +66,6 @@ fun AppCompatActivity.readUri(
     }
 }
 
-/**
- * 读取URI
- */
 fun Fragment.readUri(uri: Uri?, success: (fileDoc: FileDoc, inputStream: InputStream) -> Unit) {
     uri ?: return
     try {

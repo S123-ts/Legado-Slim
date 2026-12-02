@@ -268,7 +268,6 @@ object BookHelp {
                 }
             }
             if (saved) {
-                //saveImages(bookSource, book, bookChapter, content)
                 postEvent(EventBus.SAVE_CONTENT, Pair(book, bookChapter))
             }
             saved

@@ -82,9 +82,6 @@ class TextFile(private var book: Book) {
     class MutableRef<String>(var value: String)
     private val lastVolumeTitle = MutableRef("")
 
-    /**
-     * 获取目录
-     */
     @Throws(FileNotFoundException::class, SecurityException::class, EmptyFileException::class)
     fun getChapterList(): ArrayList<BookChapter> {
         val modified = book.isLocalModified()
@@ -491,9 +488,6 @@ class TextFile(private var book: Book) {
         return toc to bookWordCount
     }
 
-    /**
-     * 获取合适的目录规则
-     */
     private fun getTocRule(content: String): TxtTocRule? {
         val rules = getTocRules() //.reversed() 改动num >= maxNum条件，不需要再反转
         var maxNum = -1
@@ -590,9 +584,6 @@ class TextFile(private var book: Book) {
     }
 
 
-            /**
-     * 获取启用的目录规则
-     */
     private fun getTocRules(): List<TxtTocRule> {
         var rules = appDb.txtTocRuleDao.enabled
         if (appDb.txtTocRuleDao.count == 0) {

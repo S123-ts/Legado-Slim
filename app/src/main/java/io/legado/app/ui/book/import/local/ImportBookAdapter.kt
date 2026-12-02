@@ -80,7 +80,6 @@ class ImportBookAdapter(context: Context, val callBack: CallBack) :
                     notifyItemChanged(holder.layoutPosition, true)
                     callBack.upCountView()
                 } else {
-                    /* 点击开始阅读 */
                     callBack.startRead(it.file)
                 }
             }

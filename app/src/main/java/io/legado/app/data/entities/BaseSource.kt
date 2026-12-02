@@ -62,34 +62,16 @@ internal fun BaseSource.getStoredLoginInfoMap(): MutableMap<String, String>? {
  */
 @Suppress("unused")
 interface BaseSource : JsExtensions {
-    /**
-     * 并发率
-     */
     var concurrentRate: String?
 
-    /**
-     * 登录地址
-     */
     var loginUrl: String?
 
-    /**
-     * 登录UI
-     */
     var loginUi: String?
 
-    /**
-     * 请求头
-     */
     var header: String?
 
-    /**
-     * 启用cookieJar
-     */
     var enabledCookieJar: Boolean?
 
-    /**
-     * js库
-     */
     var jsLib: String?
 
     override fun getTag(): String
@@ -216,9 +198,6 @@ interface BaseSource : JsExtensions {
         }
     }
 
-    /**
-     * 获取用于登录的头部信息
-     */
     @JavascriptInterface
     fun getLoginHeader(): String? {
         return CacheManager.get("loginHeader_${getKey()}")
@@ -344,34 +323,22 @@ interface BaseSource : JsExtensions {
         }
     }
 
-    /**
-     * 获取自定义变量
-     */
     @JavascriptInterface
     fun getVariable(): String {
         return CacheManager.get("sourceVariable_${getKey()}") ?: ""
     }
 
-    /**
-     * 保存数据
-     */
     @JavascriptInterface
     fun put(key: String, value: String): String {
         CacheManager.put("v_${getKey()}_${key}", value)
         return value
     }
 
-    /**
-     * 获取保存的数据
-     */
     @JavascriptInterface
     fun get(key: String): String {
         return CacheManager.get("v_${getKey()}_${key}") ?: ""
     }
 
-    /**
-     * 刷新发现
-     */
     fun refreshExplore() {
         if (isMainThread) {
             error("refreshExplore must be called on a background thread")
@@ -383,9 +350,6 @@ interface BaseSource : JsExtensions {
         }
     }
 
-    /**
-     * 刷新JSLib
-     */
     fun refreshJSLib() {
         if (isMainThread) {
             error("refreshJSLib must be called on a background thread")
@@ -395,16 +359,10 @@ interface BaseSource : JsExtensions {
         }
     }
 
-    /**
-     * 设置并发率
-     */
     fun putConcurrent(value: String) {
         updateConcurrentRate(getKey(),value)
     }
 
-    /**
-     * 执行JS
-     */
     @Throws(Exception::class)
     fun evalJS(jsStr: String, bindingsConfig: ScriptBindings.() -> Unit = {}): Any? {
         val bindings = buildScriptBindings { bindings ->

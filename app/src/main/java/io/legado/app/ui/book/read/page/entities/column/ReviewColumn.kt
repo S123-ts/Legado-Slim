@@ -12,9 +12,6 @@ import io.legado.app.ui.book.read.page.provider.ChapterProvider
 import io.legado.app.ui.book.read.page.provider.ReviewColumnGeometry
 import kotlin.math.roundToInt
 
-/**
- * 评论按钮列
- */
 @Keep
 data class ReviewColumn(
     override var start: Float,

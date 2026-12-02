@@ -105,9 +105,7 @@ object ContentHelp {
         for (i in 0 until l) {
             string.append('\n')
             string.append(p[i])
-            //System.out.print(" "+b[i]);
         }
-        //System.out.println(" " + str);
         return string
     }
 
@@ -231,7 +229,6 @@ object ContentHelp {
                                     }
                                 }
                             }
-                            //if(char_b2=='.' || char_b2=='。')
                             if (match(MARK_SENTENCES_END_P, charB2)) {
                                 insN.add(p - 1)
                             } else if (!match("的", charB2)) {
@@ -280,7 +277,6 @@ object ContentHelp {
             //        修正，断尾必须封闭引号
             if (opend) {
                 if (arrayQuote[size - 1] - string.length > -3) {
-                    //if((match(MARK_QUOTATION,string.charAt(string.length()-1)) || match(MARK_QUOTATION,string.charAt(string.length()-2)))){
                     if (size > 1) mod[size - 2] = 4
                     // 0<=i<size,故无需判断size>=1
                     mod[size - 1] = -4
@@ -332,7 +328,6 @@ object ContentHelp {
                         //引号内如果是字典词条，后方不插入换行符（前方不需要优化）
                         continue
                     } else {
-                        //System.out.println("使用字典验证 插入\tins_n=" + i + "  word=" + word);
                         if (match("的地得", str[start])) {
                             //xx的“xx”，后方不插入换行符（前方不需要优化）
                             continue
@@ -486,7 +481,6 @@ object ContentHelp {
           \p{P}]{1,$WORD_MAX_LENGTH})(?=["'”“])
           """.trimIndent()
         )
-        //Pattern patten = Pattern.compile("(?<=[\"'”“])([^\n\"'”“]{1,16})(?=[\"'”“])");
         val matcher = patten.matcher(str)
         val cache: MutableList<String> = ArrayList()
         val dict: MutableList<String> = ArrayList()
