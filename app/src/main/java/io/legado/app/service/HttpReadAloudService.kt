@@ -300,6 +300,8 @@ class HttpReadAloudService : BaseReadAloudService(),
     }
 
     private suspend fun preDownloadAudios(httpTts: HttpTTS, sessionId: Long) {
+        // ReadBook.nextTextChapter 属于当前阅读书；跨书朗读时用它预下载会取错章节
+        if (!BaseReadAloudService.isSpeechBookVisible()) return
         val textChapter = ReadBook.nextTextChapter ?: return
         val contentList = textChapter.getNeedReadAloud(0, readAloudByPage, 0, 1)
             .splitToSequence("\n")
@@ -403,6 +405,8 @@ class HttpReadAloudService : BaseReadAloudService(),
         downloaderChannel: Channel<Downloader>,
         sessionId: Long
     ) {
+        // 同上：流式预下载也只在朗读书即当前阅读书时进行，避免取错章节
+        if (!BaseReadAloudService.isSpeechBookVisible()) return
         val textChapter = ReadBook.nextTextChapter ?: return
         val contentList = textChapter.getNeedReadAloud(0, readAloudByPage, 0, 1)
             .splitToSequence("\n")
@@ -656,9 +660,6 @@ class HttpReadAloudService : BaseReadAloudService(),
         return mediaItem?.mediaId?.startsWith(HTTP_TTS_PAUSE_MEDIA_ID_PREFIX) == true
     }
 
-    /**
-     * 移除缓存文件
-     */
     private fun removeCacheFile() {
         val titleMd5 = MD5Utils.md5Encode16(textChapter?.title ?: "")
         FileUtils.listDirsAndFiles(ttsFolderPath)?.forEach {
@@ -720,9 +721,6 @@ class HttpReadAloudService : BaseReadAloudService(),
         }
     }
 
-    /**
-     * 更新朗读速度
-     */
     override fun upSpeechRate(reset: Boolean) {
         playStop()
         speechRate = AppConfig.speechRatePlay + 5
@@ -737,15 +735,12 @@ class HttpReadAloudService : BaseReadAloudService(),
         super.onPlaybackStateChanged(playbackState)
         when (playbackState) {
             Player.STATE_IDLE -> {
-                // 空闲
             }
 
             Player.STATE_BUFFERING -> {
-                // 缓冲中
             }
 
             Player.STATE_READY -> {
-                // 准备好
                 if (pause) return
                 if (!isCurrentSessionMediaItem(exoPlayer.currentMediaItem)) return
                 exoPlayer.play()
@@ -755,7 +750,6 @@ class HttpReadAloudService : BaseReadAloudService(),
             }
 
             Player.STATE_ENDED -> {
-                // 结束
                 if (!isCurrentSessionMediaItem(exoPlayer.currentMediaItem)) return
                 playErrorNo = 0
                 updateNextPos()

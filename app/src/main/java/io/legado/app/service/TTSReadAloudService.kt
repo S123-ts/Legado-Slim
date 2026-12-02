@@ -235,9 +235,6 @@ class TTSReadAloudService : BaseReadAloudService() {
         }
     }
 
-    /**
-     * 更新朗读速度
-     */
     override fun upSpeechRate(reset: Boolean) {
         if (AppConfig.ttsFlowSys) {
             if (reset) {
@@ -250,17 +247,11 @@ class TTSReadAloudService : BaseReadAloudService() {
         }
     }
 
-    /**
-     * 暂停朗读
-     */
     override fun pauseReadAloud(abandonFocus: Boolean) {
         super.pauseReadAloud(abandonFocus)
         playStop()
     }
 
-    /**
-     * 恢复朗读
-     */
     override fun resumeReadAloud() {
         super.resumeReadAloud()
         play()
@@ -363,6 +354,7 @@ class TTSReadAloudService : BaseReadAloudService() {
     }
 
     private fun moveToSpeechPage(position: Int): Boolean {
+        if (!isSpeechBookVisible()) return false
         val targetPageIndex = textChapter?.getPageIndexByCharIndex(position) ?: return false
         val moves = pendingSpeechPageMoves(pageIndex, targetPageIndex)
         repeat(moves) {

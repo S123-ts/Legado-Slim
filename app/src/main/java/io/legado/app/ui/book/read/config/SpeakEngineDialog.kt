@@ -30,6 +30,7 @@ import io.legado.app.lib.dialogs.sourceSharePassphraseButton
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
+import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.association.ImportHttpTtsDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.login.SourceLoginActivity
@@ -161,7 +162,7 @@ class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
         tvFooterLeft.setText(R.string.book)
         tvFooterLeft.visible()
         tvFooterLeft.setOnClickListener {
-            ReadBook.book?.setTtsEngine(ttsEngine)
+            upBookTtsEngine()
             callBack?.upSpeakEngineSummary()
             ReadAloud.upReadAloudClass()
             dismissAllowingStateLoss()
@@ -169,7 +170,7 @@ class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
         tvOk.setText(R.string.general)
         tvOk.visible()
         tvOk.setOnClickListener {
-            ReadBook.book?.setTtsEngine(null)
+            upBookTtsEngine(null)
             AppConfig.ttsEngine = ttsEngine
             callBack?.upSpeakEngineSummary()
             ReadAloud.upReadAloudClass()
@@ -271,6 +272,14 @@ class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
                     showDialogFragment(ImportHttpTtsDialog(url))
                 }
             }
+        }
+    }
+
+    private fun upBookTtsEngine(engine: String? = ttsEngine) {
+        if (BaseReadAloudService.isSpeechBookActive) {
+            BaseReadAloudService.updateSpeechBookTtsEngine(engine)
+        } else {
+            ReadBook.book?.setTtsEngine(engine)
         }
     }
 

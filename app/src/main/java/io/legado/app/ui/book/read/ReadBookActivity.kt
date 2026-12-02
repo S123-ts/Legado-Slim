@@ -87,6 +87,7 @@ import io.legado.app.model.localBook.MobiFile
 import io.legado.app.receiver.NetworkChangedListener
 import io.legado.app.receiver.TimeBatteryReceiver
 import io.legado.app.service.BaseReadAloudService
+import io.legado.app.service.TtsProgress
 import io.legado.app.ui.about.AppLogDialog
 import io.legado.app.ui.book.bookmark.BookmarkDialog
 import io.legado.app.ui.book.changesource.ChangeBookSourceDialog
@@ -557,9 +558,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return super.onMenuOpened(featureId, menu)
     }
 
-    /**
-     * 更新菜单
-     */
     private fun upMenu() {
         val menu = menu ?: return
         // Keep configuration reachable if the shared popup must fall back to the native menu.
@@ -580,10 +578,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                     }
                     R.id.menu_manual_replace_rule -> item.isVisible = AppConfig.manualReplaceRule
                     R.id.menu_re_segment -> item.isChecked = book.getReSegment()
-//                    R.id.menu_enable_review -> {
-//                        item.isVisible = BuildConfig.DEBUG
-//                        item.isChecked = AppConfig.enableReview
-//                    }
 
                     R.id.menu_reimport_source -> item.isVisible = onLine
                     R.id.menu_reverse_content -> {
@@ -817,9 +811,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 菜单
-     */
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_reader_more -> {
@@ -867,11 +858,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                 ReadBook.loadContent(false)
             }
 
-//            R.id.menu_enable_review -> {
-//                AppConfig.enableReview = !AppConfig.enableReview
-//                item.isChecked = AppConfig.enableReview
-//                ReadBook.loadContent(false)
-//            }
 
             R.id.menu_del_ruby_tag -> ReadBook.book?.let {
                 item.isChecked = !item.isChecked
@@ -972,9 +958,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         ChapterProvider.clearReviewProviders()
     }
 
-    /**
-     * 按键拦截,显示菜单
-     */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
         val action = event.action
@@ -1019,9 +1002,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return super.onGenericMotionEvent(event)
     }
 
-    /**
-     * 按键事件
-     */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (menuLayoutIsVisible) {
             return super.onKeyDown(keyCode, event)
@@ -1066,9 +1046,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return super.onKeyDown(keyCode, event)
     }
 
-    /**
-     * 松开按键事件
-     */
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> {
@@ -1089,9 +1066,6 @@ class ReadBookActivity : BaseReadBookActivity(),
     private val View.iconWidth get() = width - paddingLeft - paddingRight
     private val View.iconHeight get() = height - paddingTop - paddingBottom
 
-    /**
-     * view触摸,文字选择
-     */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, event: MotionEvent): Boolean = binding.run {
         if (!binding.readView.isTextSelected) {
@@ -1145,9 +1119,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return true
     }
 
-    /**
-     * 更新文字选择开始位置
-     */
     override fun upSelectedStart(x: Float, y: Float, top: Float) = binding.run {
         cursorLeft.x =
             SelectCursorGeometry.startCursorX(x, cursorLeft.width, cursorLeft.paddingRight)
@@ -1157,18 +1128,12 @@ class ReadBookActivity : BaseReadBookActivity(),
         textMenuPosition.y = top
     }
 
-    /**
-     * 更新文字选择结束位置
-     */
     override fun upSelectedEnd(x: Float, y: Float) = binding.run {
         cursorRight.x = SelectCursorGeometry.endCursorX(x, cursorRight.paddingLeft)
         cursorRight.y = SelectCursorGeometry.cursorY(y, cursorRight.paddingTop)
         cursorRight.visible(true)
     }
 
-    /**
-     * 取消文字选择
-     */
     override fun onCancelSelect() = binding.run {
         cursorLeft.invisible()
         cursorRight.invisible()
@@ -1179,9 +1144,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return binding.readView.onTouchEvent(event)
     }
 
-    /**
-     * 显示文本操作菜单
-     */
     override fun showTextActionMenu() {
         textActionMenu.show(
             binding.textMenuPosition,
@@ -1309,14 +1271,8 @@ class ReadBookActivity : BaseReadBookActivity(),
                 as? HighlightStyleDialog)?.refresh()
     }
 
-    /**
-     * 当前选择的文本
-     */
     override val selectedText: String get() = binding.readView.getSelectText()
 
-    /**
-     * 文本选择菜单操作
-     */
     override fun onMenuItemSelected(itemId: Int): Boolean {
         when (itemId) {
             R.id.menu_aloud_from_here -> lifecycleScope.launch {
@@ -1385,9 +1341,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         return false
     }
 
-    /**
-     * 文本选择菜单操作完成
-     */
     override fun onMenuActionFinally() = binding.run {
         textActionMenu.dismiss()
         readView.cancelSelect()
@@ -1416,9 +1369,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         tts?.speak(text)
     }
 
-    /**
-     * 鼠标滚轮翻页
-     */
     private fun mouseWheelPage(direction: PageDirection, distance: Float) {
         if (menuLayoutIsVisible || !AppConfig.mouseWheelPage) {
             return
@@ -1432,9 +1382,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 音量键翻页
-     */
     private fun volumeKeyPage(direction: PageDirection, longPress: Boolean): Boolean {
         if (!AppConfig.volumeKeyPage) {
             return false
@@ -1498,9 +1445,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         viewModel.loadChapterList(book)
     }
 
-    /**
-     * 内容加载完成
-     */
     override fun contentLoadFinish() {
         lifecycleScope.launch(Main.immediate) {
             observeBookmarks()
@@ -1513,9 +1457,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 更新内容
-     */
     override fun upContent(
         relativePosition: Int,
         resetPageOffset: Boolean,
@@ -1589,9 +1530,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 页面改变
-     */
     override fun pageChanged() {
         pageChanged = true
         if (!isScroll) aloudControls.onMovement(100f)
@@ -1665,20 +1603,14 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.readView.upContent(resetPageOffset = false)
     }
 
-    /**
-     * 更新进度条位置
-     */
     private fun upSeekBarProgress() {
         val progress = when (AppConfig.progressBarBehavior) {
             "page" -> ReadBook.durPageIndex
-            else /* chapter */ -> ReadBook.durChapterIndex
+            else -> ReadBook.durChapterIndex
         }
         binding.readMenu.setSeekPage(progress)
     }
 
-    /**
-     * 显示菜单
-     */
     override fun showMenuBar() {
         binding.readMenu.runMenuIn()
     }
@@ -1720,9 +1652,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 把显示页定位到章内字符位置并绘制朗读高亮。
-     */
     private fun upTextChapterAloudSpan(chapterStart: Int) {
         if (chapterStart < 0) return
         val textChapter = ReadBook.curTextChapter ?: return
@@ -1788,16 +1717,10 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 显示朗读菜单
-     */
     override fun showReadAloudDialog() {
         showDialogFragment<ReadAloudDialog>()
     }
 
-    /**
-     * 自动翻页
-     */
     override fun autoPage() {
         ReadAloud.stop(this)
         if (isAutoPage) {
@@ -1836,9 +1759,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 替换
-     */
     override fun openReplaceRule() {
         // 带上当前书籍：在阅读界面新建的替换规则默认只对本书生效，按 bookUrl 精确匹配
         replaceActivity.launch(
@@ -1846,18 +1766,12 @@ class ReadBookActivity : BaseReadBookActivity(),
         )
     }
 
-    /**
-     * 打开目录
-     */
     override fun openChapterList() {
         ReadBook.book?.let {
             tocActivity.launch(it.bookUrl)
         }
     }
 
-    /**
-     * 打开搜索界面
-     */
     override fun openSearchActivity(searchWord: String?) {
         val book = ReadBook.book ?: return
         binding.readView.updateScrollReadPosition()
@@ -1895,24 +1809,15 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 禁用书源
-     */
     override fun disableSource() {
         resetReviewSummaryState()
         viewModel.disableSource()
     }
 
-    /**
-     * 显示阅读样式配置
-     */
     override fun showReadStyle() {
         showDialogFragment<ReadStyleDialog>()
     }
 
-    /**
-     * 显示更多设置
-     */
     override fun showMoreSetting() {
         showDialogFragment<MoreConfigDialog>()
     }
@@ -1929,15 +1834,11 @@ class ReadBookActivity : BaseReadBookActivity(),
         showDialogFragment<MoreConfigDialog>()
     }
 
-    /**
-     * 更新状态栏,导航栏
-     */
     override fun upSystemUiVisibility() {
         upSystemUiVisibility(isInMultiWindow, !menuLayoutIsVisible, bottomDialog > 0)
         upNavigationBarColor()
     }
 
-    // 退出全文搜索
     override fun exitSearchMenu() {
         searchJumpGeneration++
         searchJumpJob?.cancel()
@@ -1950,7 +1851,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /* 恢复到 全文搜索/进度条跳转前的位置 */
     private fun restoreLastBookProcess() {
         if (confirmRestoreProcess == true) {
             ReadBook.restoreLastBookProgress()
@@ -2037,9 +1937,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * 点击图片
-     */
     override fun oldClickImg(src: String): Boolean {
         val urlMatcher = paramPattern.matcher(src)
         if (urlMatcher.find()) {
@@ -2453,9 +2350,6 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
 
 
-    /**
-     * 朗读按钮
-     */
     override fun onClickReadAloud() {
         autoPageStop()
         when {
@@ -2525,9 +2419,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         showHelp("readMenuHelp")
     }
 
-    /**
-     * 长按图片
-     */
     @SuppressLint("RtlHardcoded")
     override fun onImageLongPress(x: Float, y: Float, src: String) {
         popupAction.setItems(
@@ -2662,13 +2553,11 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /* 进度条跳转到指定章节 */
     override fun skipToChapter(index: Int) {
         ReadBook.saveCurrentBookProgress() //退出章节跳转恢复此时进度
         viewModel.openChapter(index)
     }
 
-    /* 全文搜索跳转 */
     override fun navigateToSearch(searchResult: SearchResult, index: Int) {
         viewModel.searchResultIndex = index
         skipToSearch(searchResult)
@@ -2702,7 +2591,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.readView.onLayoutPageCompleted(index, page)
     }
 
-    /* 全文搜索跳转 */
     private fun skipToSearch(searchResult: SearchResult) {
         val generation = ++searchJumpGeneration
         searchJumpJob?.cancel()
@@ -2748,7 +2636,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                     1 -> binding.readView.curPage.selectEndMoveIndex(
                         0, lineIndex + 1, charIndex2
                     )
-                    // 翻页后跳到对应滚动位置
                     -1 -> binding.readView.curPage.selectEndMoveIndex(1, 0, charIndex2)
                 }
                 binding.readView.isTextSelected = true
@@ -2985,7 +2872,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         highlightPopup?.dismiss()
         binding.readView.onDestroy()
         val wasCurrentReader = ReadBook.unregister(this)
-        handler.removeCallbacksAndMessages(null) // 清理Handler消息
+        handler.removeCallbacksAndMessages(null)
         if (wasCurrentReader && !ReadBook.inBookshelf && !isChangingConfigurations) {
             viewModel.removeFromBookshelf(null)
         }
@@ -3047,8 +2934,9 @@ class ReadBookActivity : BaseReadBookActivity(),
         observeEvent<Boolean>(EventBus.READ_ALOUD_FOLLOW) {
             updateReadAloudFloatBar()
         }
-        observeEventSticky<Int>(EventBus.TTS_PROGRESS) { chapterStart ->
-            lastReadAloudChapterStart = chapterStart
+        observeEventSticky<TtsProgress> { progress ->
+            if (ReadBook.book?.bookUrl != progress.bookUrl) return@observeEventSticky
+            lastReadAloudChapterStart = progress.chapterStart
             lastReadAloudChapterIndex = ReadAloud.readAloudChapterIndex
             if (!ReadAloud.followReadAloudPosition) {
                 updateCrossPageAloudHighlight()
@@ -3056,19 +2944,20 @@ class ReadBookActivity : BaseReadBookActivity(),
                 return@observeEventSticky
             }
             lifecycleScope.launch(Main.immediate) {
+                if (ReadBook.book?.bookUrl != progress.bookUrl) return@launch
                 if (BaseReadAloudService.shouldApplySpeechProgressToVisibleReader(
                         isSpeechPlaying = BaseReadAloudService.isPlay()
                     )
                 ) {
                     ReadBook.curTextChapter?.let { textChapter ->
-                        ReadBook.durChapterPos = chapterStart
+                        ReadBook.durChapterPos = progress.chapterStart
                         val pageIndex = ReadBook.durPageIndex
-                        val aloudSpanStart = chapterStart - textChapter.getReadLength(pageIndex)
+                        val aloudSpanStart = progress.chapterStart - textChapter.getReadLength(pageIndex)
                         val page = textChapter.getPage(pageIndex)
                         if (getPrefBoolean(PreferKey.readAloudByPage)) {
                             page?.upPageAloudSpan(aloudSpanStart)
                         } else {
-                            textChapter.upParagraphAloudSpan(chapterStart)
+                            textChapter.upParagraphAloudSpan(progress.chapterStart)
                         }
                         if (readView.isTouching && readView.curPage.textPage === page) {
                             // Same-page speech ranges must not cancel the user's pending swipe.
@@ -3119,9 +3008,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         screenOffTimerStart()
     }
 
-    /**
-     * 重置黑屏时间
-     */
     override fun screenOffTimerStart() {
         handler.post {
             if (screenTimeOut < 0) {

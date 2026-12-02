@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.google.gson.JsonElement
+import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import io.legado.app.constant.BookType
@@ -357,6 +358,12 @@ interface BookDao {
     @Transaction
     fun updateReverseTocDisplay(bookUrl: String, reversed: Boolean) {
         updateReadConfigJson(bookUrl, getReadConfigJson(bookUrl).withReadConfigProperty("reverseTocDisplay", JsonPrimitive(reversed)))
+    }
+
+    @Transaction
+    fun updateTtsEngine(bookUrl: String, ttsEngine: String?) {
+        val value = ttsEngine?.let(::JsonPrimitive) ?: JsonNull.INSTANCE
+        updateReadConfigJson(bookUrl, getReadConfigJson(bookUrl).withReadConfigProperty("ttsEngine", value))
     }
 
     @Delete

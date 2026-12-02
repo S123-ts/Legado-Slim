@@ -38,7 +38,13 @@ internal fun resolveReadAloudEngineName(
 
 object ReadAloud {
     var httpTTS: HttpTTS? = null
-    val ttsEngine get() = ReadBook.book?.getTtsEngine() ?: AppConfig.ttsEngine
+    val ttsEngine: String?
+        get() = if (BaseReadAloudService.isSpeechBookActive) {
+            BaseReadAloudService.speechTtsEngine?.takeIf { it.isNotBlank() }
+                ?: AppConfig.ttsEngine
+        } else {
+            ReadBook.book?.getTtsEngine() ?: AppConfig.ttsEngine
+        }
     private var aloudClass: Class<*> = getReadAloudClass()
 
     val followReadAloudPosition: Boolean
@@ -58,7 +64,7 @@ object ReadAloud {
         BaseReadAloudService.restoreReadAloudFollow()
     }
 
-    private fun getReadAloudClass(): Class<*> {
+    private fun getReadAloudClass(ttsEngine: String? = this.ttsEngine): Class<*> {
         httpTTS = null
         val ttsEngine = ttsEngine
         if (ttsEngine.isNullOrBlank()) {
@@ -74,8 +80,9 @@ object ReadAloud {
     }
 
     fun upReadAloudClass() {
+        val selectedEngine = ttsEngine
         stop(appCtx)
-        aloudClass = getReadAloudClass()
+        aloudClass = getReadAloudClass(selectedEngine)
     }
 
     fun play(

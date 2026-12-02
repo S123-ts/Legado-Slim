@@ -30,7 +30,6 @@ import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.ImageProvider
 import io.legado.app.model.CacheBook
-import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.model.SourceCallBack
 import io.legado.app.model.localBook.LocalBook
@@ -97,9 +96,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         ReadBook.upReadBookConfig(book)
     }
 
-    /**
-     * 初始化
-     */
     fun initData(intent: Intent, success: (() -> Unit)? = null) {
         execute {
             ReadBook.inBookshelf = intent.getBooleanExtra("inBookshelf", true)
@@ -207,9 +203,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 加载详情页
-     */
     private suspend fun loadBookInfo(book: Book): Boolean {
         val source = ReadBook.bookSource ?: return true
         try {
@@ -222,9 +215,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 加载目录
-     */
     fun loadChapterList(book: Book) {
         execute {
             if (loadChapterListAwait(book)) {
@@ -281,18 +271,12 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         return true
     }
 
-    /**
-     * 同步进度
-     */
     /** 云端进度同步已下线，保留本地处理 */
     fun syncBookProgress(
         book: Book,
         alertSync: ((progress: BookProgress) -> Unit)? = null
     ) = Unit
 
-    /**
-     * 换源
-     */
     fun changeTo(book: Book, toc: List<BookChapter>, onSuccess: () -> Unit = {}) {
         changeSourceCoroutine?.cancel()
         changeSourceCoroutine = execute {
@@ -314,9 +298,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 自动换源
-     */
     private fun autoChangeSource(name: String, author: String) {
         if (!AppConfig.autoChangeSource) return
         execute {
@@ -510,9 +491,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 保存内容
-     */
     fun saveContent(book: Book, content: String) {
         execute {
             appDb.bookChapterDao.getChapter(book.bookUrl, ReadBook.durChapterIndex)
@@ -523,9 +501,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 反转内容
-     */
     fun reverseContent(book: Book) {
         val chapterIndex = ReadBook.durChapterIndex
         execute {
@@ -538,14 +513,10 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 内容搜索跳转
-     */
     fun searchResultPositions(
         textChapter: TextChapter,
         searchResult: SearchResult
     ): Array<Int> {
-        // calculate search result's pageIndex
         val pages = textChapter.pages
         if (searchResult.contentAnchor != null && (!textChapter.isCompleted || pages.isEmpty() ||
                 textChapter.chapter.index != searchResult.chapterIndex)) {
@@ -578,7 +549,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         val pageIndex = contentSearchPageIndex(pages.map { it.text.length }, contentPosition)
         var length = pages.take(pageIndex + 1).sumOf { it.text.length }
 
-        // calculate search result's lineIndex
         val currentPage = pages[pageIndex]
         val curTextLines = currentPage.lines
         if (searchResult.contentAnchor != null && curTextLines.isEmpty()) throw ContentSearchAnchorException()
@@ -593,7 +563,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
             if (curLine.isParagraphEnd) length++
         }
 
-        // charIndex
         val currentLine = currentPage.lines[lineIndex]
         var curLineLength = currentLine.text.length
         if (currentLine.isParagraphEnd) curLineLength++
@@ -602,12 +571,10 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         val charIndex = contentPosition - length
         var addLine = 0
         var charIndex2 = 0
-        // change line
         if ((charIndex + queryLength) > curLineLength) {
             addLine = 1
             charIndex2 = charIndex + queryLength - curLineLength - 1
         }
-        // changePage
         if ((lineIndex + addLine + 1) > currentPage.lines.size) {
             addLine = -1
             charIndex2 = charIndex + queryLength - curLineLength - 1
@@ -615,9 +582,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         return arrayOf(pageIndex, lineIndex, charIndex, addLine, charIndex2, queryLength)
     }
 
-    /**
-     * 翻转删除重复标题
-     */
     fun reverseRemoveSameTitle() {
         execute {
             val book = ReadBook.book ?: return@execute
@@ -629,9 +593,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 刷新图片
-     */
     fun refreshImage(src: String) {
         val book = ReadBook.book ?: return
         execute {
@@ -643,9 +604,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 保存图片
-     */
     fun saveImage(src: String?, uri: Uri) {
         src ?: return
         val book = ReadBook.book ?: return
@@ -673,9 +631,6 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    /**
-     * 替换规则变化
-     */
     fun replaceRuleChanged() {
         execute {
             ReadBook.book?.let {
@@ -697,9 +652,7 @@ class ReadBookViewModel(application: Application) : BaseViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
-        if (BaseReadAloudService.isRun && BaseReadAloudService.pause) {
-            ReadAloud.stop(context)
-        }
+        // 不再因离开阅读页而停止暂停中的朗读，交给全局播放条继续控制
     }
 
 }

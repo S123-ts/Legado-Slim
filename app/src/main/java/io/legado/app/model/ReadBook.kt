@@ -207,6 +207,8 @@ object ReadBook : CoroutineScope by MainScope() {
     val downloadFailChapters = hashMapOf<Int, Int>()
     var contentProcessor: ContentProcessor? = null
     val downloadScope = CoroutineScope(SupervisorJob() + IO)
+    private val speechProgressScope = CoroutineScope(SupervisorJob() + IO)
+    private val speechProgressMutex = Mutex()
     val preDownloadSemaphore = Semaphore(2)
     val executor = globalExecutor
 
@@ -821,6 +823,33 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
+    fun uploadProgress(
+        bookUrl: String,
+        chapterIndex: Int,
+        chapterPos: Int,
+        chapterTitle: String? = null,
+    ) {
+        speechProgressScope.launch {
+            speechProgressMutex.withLock {
+                val book = appDb.bookDao.getBook(bookUrl) ?: return@withLock
+                book.durChapterIndex = chapterIndex
+                book.durChapterPos = chapterPos
+                book.durChapterTime = System.currentTimeMillis()
+                chapterTitle?.let { book.durChapterTitle = it }
+                book.update()
+                // 朗读书恰为当前阅读书时同步内存态，避免退出阅读页时用旧值覆盖刚写入的进度
+                withContext(Main) {
+                    val currentBook = this@ReadBook.book
+                    if (currentBook?.bookUrl == bookUrl) {
+                        this@ReadBook.durChapterIndex = chapterIndex
+                        this@ReadBook.durChapterPos = chapterPos
+                        chapterTitle?.let { currentBook.durChapterTitle = it }
+                    }
+                }
+            }
+        }
+    }
+
     /** 云端进度同步已下线，保留本地处理 */
     fun syncProgress(
         newProgressAction: ((progress: BookProgress) -> Unit)? = null,
@@ -1129,9 +1158,6 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 当前页面变化
-     */
     private fun curPageChanged(
         pageChanged: Boolean = false,
         syncReadAloudFollow: Boolean = false,
@@ -1163,9 +1189,6 @@ object ReadBook : CoroutineScope by MainScope() {
         preDownload()
     }
 
-    /**
-     * 朗读
-     */
     fun readAloud(
         play: Boolean = true,
         startPos: Int = 0,
@@ -1183,9 +1206,6 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 当前页数
-     */
     val durPageIndex: Int
         get() {
             return curTextChapter?.getPageIndexByCharIndex(durChapterPos) ?: durChapterPos
@@ -1835,9 +1855,6 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 预下载
-     */
     private fun preDownload() {
         if (book?.isLocal == true) return
         executor.execute {
@@ -2104,9 +2121,6 @@ object ReadBook : CoroutineScope by MainScope() {
         val layoutBodyText: String? = null,
     )
 
-    /**
-     * 注册回调
-     */
     fun register(cb: CallBack) {
         callBack?.notifyBookChanged()
         callBack = cb
