@@ -56,6 +56,11 @@ object ReadAloud {
     val readAloudChapterStart: Int
         get() = BaseReadAloudService.readAloudChapterStart
 
+    /** 当前朗读书的封面，悬浮球/朗读条用它做图标 */
+    val readAloudCover: String?
+        get() = BaseReadAloudService.speechBookCover
+            ?: ReadBook.book?.getDisplayCover()
+
     fun detachReadAloudFollow() {
         BaseReadAloudService.detachReadAloudFollow()
     }

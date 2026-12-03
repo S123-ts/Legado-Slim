@@ -31,6 +31,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Reader-only controls; positions are fractions of the safe viewport, so rotation stays reachable. */
+/** 书内是否显示悬浮朗读控件。关闭后正文保持干净，控制入口在菜单「朗读」。 */
+private const val READER_ALOUD_CONTROLS_VISIBLE = false
+
 class ReadAloudControls(
     private val binding: ViewReadAloudFloatBarBinding,
     private val refresh: () -> Unit,
@@ -86,7 +89,7 @@ class ReadAloudControls(
         running = isRun
         wasFollowing = following
         val showPause = following && prefs.getBoolean(PreferKey.readAloudControlsPause, true)
-        val shouldShow = ReadAloudBarVisibility.shouldShow(
+        val shouldShow = READER_ALOUD_CONTROLS_VISIBLE && ReadAloudBarVisibility.shouldShow(
             isRun, following, menuVisible, showPause,
             prefs.getBoolean(PreferKey.readAloudControlsPosition, true),
         ) && !hidden

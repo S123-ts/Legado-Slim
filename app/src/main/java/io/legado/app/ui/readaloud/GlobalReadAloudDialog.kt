@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
@@ -47,6 +48,8 @@ class GlobalReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
         binding.llMainMenu.isVisible = false
         binding.llCatalog.isVisible = false
         binding.llToBackstage.isVisible = false
+        // 全局面板独有的出口：关掉悬浮球（下次开始朗读自动恢复）
+        binding.llCloseBall.isVisible = true
 
         val bg = requireContext().bottomBackground
         val textColor = requireContext().getPrimaryTextColor(ColorUtils.isColorLight(bg))
@@ -69,6 +72,8 @@ class GlobalReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
             ivEngineArrow.setColorFilter(textColor)
             ivSetting.setColorFilter(textColor)
             tvSetting.setTextColor(textColor)
+            ivCloseBall.setColorFilter(textColor)
+            tvCloseBall.setTextColor(textColor)
             cbTtsFollowSys.setTextColor(textColor)
         }
 
@@ -90,6 +95,10 @@ class GlobalReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
         llSetting.setOnClickListener {
             ReadAloudConfigDialog().show(childFragmentManager, "readAloudConfigDialog")
         }
+        llCloseBall.setOnClickListener {
+            (requireActivity() as? AppCompatActivity)?.let { GlobalReadAloudBar.hide(it) }
+            dismissAllowingStateLoss()
+        }
         llEngine.setOnClickListener {
             SpeakEngineDialog().show(childFragmentManager, "speakEngineDialog")
         }
@@ -98,6 +107,11 @@ class GlobalReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
             dismissAllowingStateLoss()
         }
         ivPlayPause.setOnClickListener {
+            if (!BaseReadAloudService.isRun) {
+                // 服务已停止：没有章节上下文可续读，给出明确提示而不是静默无反应
+                toastOnUi(getString(R.string.read_aloud_stopped_hint))
+                return@setOnClickListener
+            }
             if (BaseReadAloudService.pause) {
                 ReadAloud.resume(requireContext())
             } else {

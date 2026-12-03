@@ -447,6 +447,43 @@
                 android:textColor="@color/primaryText"
                 android:textSize="12sp" />
         </LinearLayout>
+        <!--关闭悬浮球，仅全局面板显示-->
+        <LinearLayout
+            android:id="@+id/ll_close_ball"
+            android:layout_width="60dp"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/close_read_aloud_ball"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingBottom="7dp"
+            android:visibility="gone">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/iv_close_ball"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/close_read_aloud_ball"
+                android:maxHeight="20dp"
+                android:src="@drawable/ic_baseline_close"
+                app:tint="@color/primaryText"
+                tools:ignore="NestedWeights" />
+
+            <TextView
+                android:id="@+id/tv_close_ball"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="3dp"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:text="@string/close_read_aloud_ball"
+                android:textColor="@color/primaryText"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 

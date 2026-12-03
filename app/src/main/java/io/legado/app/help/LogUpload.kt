@@ -243,7 +243,8 @@ object LogUpload {
             appendLine("recordHeapDump=${AppConfig.recordHeapDump}")
             appendLine("crashFiles=${cache.getFile("crash").listFiles()?.size ?: 0}")
             appendLine("logFiles=${cache.getFile("logs").listFiles()?.size ?: 0}")
-            appendLine("uploadUrl=${currentUrl()}")
+            // uploadUrl 可能带 ?token=，写入包内前脱敏，避免随日志外传口令
+            appendLine("uploadUrl=${maskSensitive(currentUrl())}")
             appendLine()
             appendLine("---- AppLog（内存中最近 100 条）----")
             appendLine(maskSensitive(AppLog.exportText(AppLog.logs)))

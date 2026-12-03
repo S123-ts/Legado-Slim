@@ -3,7 +3,7 @@
     <string formatted="false" name="read_aloud_controls_realtime">显示朗读实时状态</string>
     <string formatted="false" name="read_aloud_controls_position">显示原进度/从本页听控件</string>
     <string formatted="false" name="read_aloud_controls">朗读播放控件设置</string>
-    <string formatted="false" name="read_aloud_controls_pause">显示暂停/继续控件</string>
+    <string formatted="false" name="read_aloud_controls_pause">显示播放/上一句/关闭控件</string>
     <string formatted="false" name="read_aloud_controls_auto_hide">自动隐藏</string>
     <string formatted="false" name="read_aloud_controls_drag">允许拖动</string>
     <string formatted="false" name="read_aloud_controls_dock">贴靠左右边缘</string>
@@ -22,6 +22,8 @@
     <string name="read_aloud_start">首次朗读起始设置</string>
     <string name="read_aloud_start_page">页首开始朗读</string>
     <string name="read_aloud_start_sentence">句首开始朗读</string>
+    <string name="close_read_aloud_ball">关闭悬浮球</string>
+    <string name="read_aloud_stopped_hint">朗读已停止，请在书籍中重新开始</string>
     <string-array name="read_aloud_start_entries">
         <item>@string/read_aloud_start_page</item>
         <item>@string/read_aloud_start_sentence</item>

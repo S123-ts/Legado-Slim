@@ -58,6 +58,7 @@ import io.legado.app.utils.activityPendingIntent
 import io.legado.app.utils.broadcastPendingIntent
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.observeEvent
+import io.legado.app.utils.putPrefBoolean
 import io.legado.app.utils.observeSharedPreferences
 import io.legado.app.utils.postEvent
 import io.legado.app.utils.toastOnUi
@@ -171,6 +172,11 @@ abstract class BaseReadAloudService : BaseService(),
         @Volatile
         var speechBookName: String? = null
             private set
+
+        /** 朗读书的封面，供悬浮球/朗读条显示书的首页图片 */
+        @JvmStatic
+        val speechBookCover: String?
+            get() = speechBook?.getDisplayCover()
 
         @JvmStatic
         @Volatile
@@ -441,6 +447,8 @@ abstract class BaseReadAloudService : BaseService(),
         speechBookUrl = book.bookUrl
         speechBookTtsEngine = book.getTtsEngine()
         updateSpeechMetadata(book.name, textChapter.title)
+        // 新一次朗读：把用户之前关闭的全局悬浮球恢复显示
+        appCtx.putPrefBoolean(PreferKey.globalReadAloudBallHidden, false)
         readAloudJob = execute(executeContext = IO) {
             val readAloudByPage = getPrefBoolean(PreferKey.readAloudByPage)
             val contentList = textChapter.getNeedReadAloud(0, readAloudByPage, 0)
@@ -493,6 +501,8 @@ abstract class BaseReadAloudService : BaseService(),
 
     @SuppressLint("WakelockTimeout")
     open fun play() {
+        // 真正开始/恢复播放时恢复用户之前关闭的全局悬浮球；覆盖通知栏「继续播放」等不经 speakBook 的路径
+        appCtx.putPrefBoolean(PreferKey.globalReadAloudBallHidden, false)
         if (useWakeLock) {
             wakeLock.acquire()
             wifiLock?.acquire()
@@ -532,6 +542,8 @@ abstract class BaseReadAloudService : BaseService(),
     }
 
     private fun resumeReadAloudInternal() {
+        // 从通知栏「继续播放」恢复时不经过 play()/speakBook()，这里同样清除隐藏标记
+        appCtx.putPrefBoolean(PreferKey.globalReadAloudBallHidden, false)
         markResumedInternal()
         postEvent(EventBus.ALOUD_STATE, Status.PLAY)
     }

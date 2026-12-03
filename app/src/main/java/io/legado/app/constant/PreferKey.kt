@@ -60,12 +60,16 @@ object PreferKey {
     const val readAloudControlsAutoHide = "readAloudControlsAutoHide"
     const val readAloudControlsDrag = "readAloudControlsDrag"
     const val readAloudControlsDock = "readAloudControlsDock"
+    const val readAloudControlsCollapsed = "readAloudControlsCollapsed"
     const val readAloudControlsSize = "readAloudControlsSize"
     const val readAloudControlsWidth = "readAloudControlsWidth"
     const val readAloudControlsOpacity = "readAloudControlsOpacity"
     const val readAloudControlsThreshold = "readAloudControlsThreshold"
     const val readAloudControlsX = "readAloudControlsX"
     const val readAloudControlsY = "readAloudControlsY"
+
+    /** 用户主动关闭了全局朗读悬浮球；下一次开始朗读时清除 */
+    const val globalReadAloudBallHidden = "globalReadAloudBallHidden"
     const val ttsEngine = "appTtsEngine"
     const val ttsFollowSys = "ttsFollowSys"
     const val ttsSpeechRate = "ttsSpeechRate"

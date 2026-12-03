@@ -1705,6 +1705,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun showActionMenu() {
         when {
+            // 书内不显示悬浮朗读控件，点屏幕直接打开朗读控制面板
             BaseReadAloudService.isRun -> showReadAloudDialog()
             isAutoPage -> showDialogFragment<AutoReadDialog>()
             isShowingSearchResult -> binding.searchMenu.runMenuIn()
@@ -2565,7 +2566,6 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun onMenuHide() {
         binding.readView.autoPager.resume()
-        aloudControls.reveal()
         updateReadAloudFloatBar(menuHiding = true)
     }
 

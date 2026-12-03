@@ -1,6 +1,7 @@
 package io.legado.app.service
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -31,7 +32,11 @@ class TtsEstimatedPageProgressTest {
         assertTrue(service.contains("if (!isCurrentPlayback(sessionId) || rangeProgressAvailable) return@execute"))
         assertTrue(service.contains("if (!shouldSyncSpeechNavigation()) return@execute"))
         assertTrue(service.contains("moveToSpeechPage(boundary)"))
-        assertTrue(service.contains("upTtsProgress(boundary)"))
+        // 估算只负责翻页；朗读位置（高亮依据）必须来自真实回调，否则误差会表现为高亮与语音不同步
+        assertFalse(service.contains("upTtsProgress(boundary)"))
+        assertFalse(service.contains("upTtsProgress(chunkEnd)"))
+        // 正向断言：段切换时必须用真实段起点推进高亮，缺了这行无逐字回调的引擎会高亮落后
+        assertTrue(service.contains("upTtsProgress(readAloudNumber)"))
     }
 
     @Test

@@ -339,6 +339,8 @@ class TTSReadAloudService : BaseReadAloudService() {
                 }
                 readAloudNumber = checkNotNull(textChapter).getParagraphs(readAloudByPage)[nowSpeak].chapterPosition
             } while (contentList[nowSpeak].matches(AppPattern.notReadAloudRegex))
+            // 段切换即把高亮推到新段起点：无逐字回调的引擎下一段 onStart 会明显滞后
+            upTtsProgress(readAloudNumber)
         }
 
         @Deprecated("Deprecated in Java")
@@ -375,7 +377,8 @@ class TTSReadAloudService : BaseReadAloudService() {
         estimatedProgressPosition = position
         estimatedPageJob?.cancel()
         if (boundaries.isEmpty()) return
-        // 朗读回调运行在主线程，估算推进同样在主线程，避免与页面状态竞争
+        // 朗读回调运行在主线程，估算推进同样在主线程，避免与页面状态竞争。
+        // 只驱动页面跟随，不写朗读位置：估算有误差，会让高亮领先或落后于真实语音。
         estimatedPageJob = execute(context = Main) {
             for (boundary in boundaries) {
                 delay(estimatedBoundaryDelayMs(msPerChar, estimatedProgressPosition, boundary))
@@ -383,7 +386,6 @@ class TTSReadAloudService : BaseReadAloudService() {
                 if (!isCurrentPlayback(sessionId) || rangeProgressAvailable) return@execute
                 if (!shouldSyncSpeechNavigation()) return@execute
                 moveToSpeechPage(boundary)
-                upTtsProgress(boundary)
                 estimatedProgressPosition = boundary
             }
         }
@@ -397,14 +399,14 @@ class TTSReadAloudService : BaseReadAloudService() {
             if (chars > 0 && elapsed > 0L) {
                 msPerChar = (elapsed.toFloat() / chars).coerceIn(80f, 600f)
             }
-            // 估算偏慢时补翻，避免退化成「读完才翻」；已翻到段末所在页则不动
+            // 估算偏慢时补翻，避免退化成「读完才翻」；已翻到段末所在页则不动。
+            // 同样只翻页：朗读位置交给 onStart/onDone 的真实段起点。
             val chapter = textChapter
             if (chapter != null && estimatedProgressPosition < chunkEnd) {
                 val reachedPage = chapter.getPageIndexByCharIndex(estimatedProgressPosition)
                 val endPage = chapter.getPageIndexByCharIndex(chunkEnd)
                 if (endPage > reachedPage && shouldSyncSpeechNavigation()) {
                     moveToSpeechPage(chunkEnd)
-                    upTtsProgress(chunkEnd)
                 }
             }
         }
