@@ -278,7 +278,7 @@ if (-not $Draft) {
 # 只保留本次 release；旧 release 连资产一起删除，旧 tag 保留供代码追溯。
 if (-not $Draft) {
     try {
-        $allReleases = Invoke-RestMethod -Method Get -Uri "$releaseUrl?per_page=100" -Headers $headers -TimeoutSec 60 @proxyArgs
+        $allReleases = Invoke-RestMethod -Method Get -Uri "$($releaseUrl)?per_page=100" -Headers $headers -TimeoutSec 60 @proxyArgs
         foreach ($old in @($allReleases)) {
             if ($old.id -eq $releaseId) { continue }
             Write-Step "删除旧版本 $($old.tag_name)"
