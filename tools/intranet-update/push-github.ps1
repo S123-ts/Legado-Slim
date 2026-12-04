@@ -180,8 +180,9 @@ if ($null -ne $existing) {
     Write-Step "release 已存在，覆盖资产"
     $release = $existing
     $patch = @{ name = $Tag; body = [string]$manifest.updateLog } | ConvertTo-Json
+    $patchBytes = [System.Text.Encoding]::UTF8.GetBytes($patch)
     try {
-        Invoke-RestMethod -Method Patch -Uri "$releaseUrl/$($release.id)" -Headers $headers -Body $patch -ContentType "application/json" -TimeoutSec 60 @proxyArgs | Out-Null
+        Invoke-RestMethod -Method Patch -Uri "$releaseUrl/$($release.id)" -Headers $headers -Body $patchBytes -ContentType "application/json; charset=utf-8" -TimeoutSec 60 @proxyArgs | Out-Null
     } catch {
         Write-Step "更新 release 说明失败（不影响资产）：$($_.Exception.Message)"
     }
@@ -194,7 +195,8 @@ if ($null -ne $existing) {
         prerelease       = $false
         target_commitish = "master"
     } | ConvertTo-Json
-    $release = Invoke-RestMethod -Method Post -Uri $releaseUrl -Headers $headers -Body $body -ContentType "application/json" -TimeoutSec 60 @proxyArgs
+    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+    $release = Invoke-RestMethod -Method Post -Uri $releaseUrl -Headers $headers -Body $bodyBytes -ContentType "application/json; charset=utf-8" -TimeoutSec 60 @proxyArgs
     Write-Step "release 已创建: $($release.html_url)"
 }
 
@@ -268,6 +270,26 @@ if (-not $Draft) {
         }
     } catch {
         Write-Fail "公网清单读取失败：$($_.Exception.Message)（CDN 可能还没刷新，稍后重试）"
+    }
+}
+
+# ---------- 清理旧版本 ----------
+
+# 只保留本次 release；旧 release 连资产一起删除，旧 tag 保留供代码追溯。
+if (-not $Draft) {
+    try {
+        $allReleases = Invoke-RestMethod -Method Get -Uri "$releaseUrl?per_page=100" -Headers $headers -TimeoutSec 60 @proxyArgs
+        foreach ($old in @($allReleases)) {
+            if ($old.id -eq $releaseId) { continue }
+            Write-Step "删除旧版本 $($old.tag_name)"
+            try {
+                Invoke-RestMethod -Method Delete -Uri "$releaseUrl/$($old.id)" -Headers $headers -TimeoutSec 60 @proxyArgs | Out-Null
+            } catch {
+                Write-Fail "删除旧版本 $($old.tag_name) 失败：$($_.Exception.Message)"
+            }
+        }
+    } catch {
+        Write-Fail "读取旧版本列表失败：$($_.Exception.Message)"
     }
 }
 
