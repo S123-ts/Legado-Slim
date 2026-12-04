@@ -20,6 +20,7 @@ import io.legado.app.databinding.ItemRssBinding
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.primaryTextColor
+import io.legado.app.ui.browser.WebViewActivity
 import io.legado.app.ui.main.MainFragmentInterface
 import io.legado.app.ui.rss.article.ReadRecordDialog
 import io.legado.app.ui.rss.article.RssSortActivity
@@ -131,6 +132,18 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
                 ivIcon.setImageResource(R.drawable.image_legado)
                 root.setOnClickListener {
                     startActivity<RuleSubActivity>()
+                }
+            }
+        }
+        adapter.addHeaderView {
+            ItemRssBinding.inflate(layoutInflater, it, false).apply {
+                tvName.setText(R.string.book_source_repository)
+                ivIcon.setImageResource(R.drawable.ic_add_online)
+                root.setOnClickListener {
+                    startActivity<WebViewActivity> {
+                        putExtra("title", getString(R.string.book_source_repository))
+                        putExtra("url", "https://www.yckceo.com/yuedu/shuyuan/index.html")
+                    }
                 }
             }
         }
