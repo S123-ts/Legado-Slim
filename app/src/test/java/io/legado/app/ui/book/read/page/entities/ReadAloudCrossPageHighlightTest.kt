@@ -90,6 +90,16 @@ class ReadAloudCrossPageHighlightTest {
         assertTrue("停止朗读应清除整章高亮，而非仅当前页", stopBranch.contains("textChapter.pages.forEach"))
     }
 
+    @Test
+    fun `reader subscribes speech progress with an event tag`() {
+        // observeEventSticky 的签名是 vararg tags：不传 tag 时 forEach 不执行，
+        // 观察者不会被注册，高亮只停在第一段。这条断言防止 tag 被误删后静默回归。
+        assertTrue(
+            "TTS 进度必须带 tag 订阅",
+            readBookActivity.contains("observeEventSticky<TtsProgress>(EventBus.TTS_PROGRESS)"),
+        )
+    }
+
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull { it.isFile }

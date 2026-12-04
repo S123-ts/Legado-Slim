@@ -175,6 +175,7 @@
     <string name="read_aloud_pause">Speak Paused</string>
     <string name="read_aloud_timer">Speaking(%d min left)</string>
     <string name="read_aloud_timer_chapter">Speaking(%d chapters left)</string>
+    <string name="read_aloud_timer_30_minutes">Timer 30 min</string>
     <string name="playing_timer">Playing(%d min left)</string>
     <string name="playing_timer_chapter">Playing(%d chapters left)</string>
     <string name="sleep_timer_title">Sleep timer</string>

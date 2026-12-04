@@ -316,6 +316,7 @@
                     android:clickable="true"
                     android:contentDescription="@string/chapter_list"
                     android:focusable="true"
+                    android:minHeight="48dp"
                     android:orientation="vertical"
                     android:paddingBottom="7dp"
                     tools:ignore="VisualLintBounds">
@@ -360,6 +361,7 @@
                     android:clickable="true"
                     android:contentDescription="@string/read_aloud"
                     android:focusable="true"
+                    android:minHeight="48dp"
                     android:orientation="vertical"
                     android:paddingBottom="7dp"
                     tools:ignore="VisualLintBounds">
@@ -404,6 +406,7 @@
                     android:clickable="true"
                     android:contentDescription="@string/interface_setting"
                     android:focusable="true"
+                    android:minHeight="48dp"
                     android:orientation="vertical"
                     android:paddingBottom="7dp"
                     tools:ignore="VisualLintBounds">
@@ -448,6 +451,7 @@
                     android:clickable="true"
                     android:contentDescription="@string/setting"
                     android:focusable="true"
+                    android:minHeight="48dp"
                     android:orientation="vertical"
                     android:paddingBottom="7dp"
                     tools:ignore="VisualLintBounds">

@@ -49,10 +49,17 @@ object GlobalReadAloudBar {
     private const val EDGE_MARGIN_DP = 8f
     private const val DEFAULT_TOP_RATIO = 0.55f
     private const val BALL_DP = 48f
-    private const val ACTION_DP = 40f
+    private const val ACTION_DP = 48f
     private const val ACTION_COUNT = 2
     private const val EXPAND_DURATION_MS = 180L
     private const val COVER_ROTATE_MS = 20_000L
+    private const val TIMER_MINUTES = 30
+
+    /** 长按快捷菜单的 itemId；与顺序无关，避免用裸数字判断。 */
+    private const val MENU_PREV_CHAPTER = 1
+    private const val MENU_NEXT_CHAPTER = 2
+    private const val MENU_TIMER = 3
+    private const val MENU_STOP = 4
 
     /** 正在被拖动的球。按 View 记录而非单个全局监听，多 Activity 栈时各自判断自己的球。 */
     private val draggingBalls: MutableSet<View> =
@@ -227,16 +234,16 @@ object GlobalReadAloudBar {
     /** 长按全局球：上一章 / 下一章 / 定时 30 分钟 / 停止。 */
     private fun showQuickMenu(activity: AppCompatActivity, anchor: View) {
         PopupMenu(activity, anchor).apply {
-            menu.add(0, 1, 0, R.string.previous_chapter)
-            menu.add(0, 2, 1, R.string.next_chapter)
-            menu.add(0, 3, 2, "定时 30 分钟")
-            menu.add(0, 4, 3, R.string.stop)
+            menu.add(0, MENU_PREV_CHAPTER, 0, R.string.previous_chapter)
+            menu.add(0, MENU_NEXT_CHAPTER, 1, R.string.next_chapter)
+            menu.add(0, MENU_TIMER, 2, R.string.read_aloud_timer_30_minutes)
+            menu.add(0, MENU_STOP, 3, R.string.stop)
             setOnMenuItemClickListener {
                 when (it.itemId) {
-                    1 -> ReadAloud.prevChapter(activity)
-                    2 -> ReadAloud.nextChapter(activity)
-                    3 -> ReadAloud.setTimer(activity, 30)
-                    4 -> {
+                    MENU_PREV_CHAPTER -> ReadAloud.prevChapter(activity)
+                    MENU_NEXT_CHAPTER -> ReadAloud.nextChapter(activity)
+                    MENU_TIMER -> ReadAloud.setTimer(activity, TIMER_MINUTES)
+                    MENU_STOP -> {
                         ReadAloud.stop(activity)
                         hide(activity)
                     }

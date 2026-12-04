@@ -33,6 +33,10 @@ import kotlin.math.roundToInt
 /** Reader-only controls; positions are fractions of the safe viewport, so rotation stays reachable. */
 /** 书内是否显示悬浮朗读控件。关闭后正文保持干净，控制入口在菜单「朗读」。 */
 private const val READER_ALOUD_CONTROLS_VISIBLE = true
+/** 浮条最小宽度：两个文本段 + 设置键，保证每段不窄于约 56dp。 */
+private const val MIN_CONTROL_WIDTH_DP = 168
+/** 低于默认宽度时切换短文案并隐藏图标，避免全称被压到过小字号。 */
+private const val COMPACT_CONTROL_WIDTH_DP = 288
 
 class ReadAloudControls(
     private val binding: ViewReadAloudFloatBarBinding,
@@ -43,6 +47,10 @@ class ReadAloudControls(
     private val context = bar.context
     private val prefs = context.defaultSharedPreferences
     private val parent get() = bar.parent as ViewGroup
+
+    /** 浮条当前是否真的显示；受「跟随朗读 / 暂停控件 / 定位控件 / 自动隐藏」多个开关共同控制。 */
+    val isBarVisible: Boolean get() = bar.isVisible
+
     private var menuVisible = false
     private var hidden = false
     private var movement = 0f
@@ -64,8 +72,13 @@ class ReadAloudControls(
         prefs.registerOnSharedPreferenceChangeListener(this)
         bar.addOnLayoutChangeListener(layoutListener)
         parent.addOnLayoutChangeListener(layoutListener)
-        listOf(bar, binding.ivPauseAloud, binding.llBackToSpeech, binding.llReadFromHere)
-            .forEach { it.setOnTouchListener(::onTouch) }
+        listOf(
+            bar,
+            binding.ivPauseAloud,
+            binding.ivAloudSettings,
+            binding.llBackToSpeech,
+            binding.llReadFromHere,
+        ).forEach { it.setOnTouchListener(::onTouch) }
         binding.ivPauseAloud.setOnLongClickListener {
             ReadAloud.stop(context)
             true
@@ -130,11 +143,14 @@ class ReadAloudControls(
     }
 
     private fun updateSize(showPause: Boolean) {
-        val width = minOf(readAloudControlWidth(prefs).dpToPx(),
-            (parent.width - 32.dpToPx()).coerceAtLeast(85.dpToPx()))
-        val scale = width / 288f.dpToPx()
-        val height = (width / 6f).roundToInt().coerceAtLeast(1)
-        fun scaled(dp: Float) = (dp.dpToPx() * scale).roundToInt()
+        // 高度固定 48dp，保证触摸目标达标；宽度独立缩放，最小容纳两个文本段 + 设置键。
+        val height = 48.dpToPx()
+        val width = minOf(
+            readAloudControlWidth(prefs).dpToPx(),
+            (parent.width - 32.dpToPx()).coerceAtLeast(MIN_CONTROL_WIDTH_DP.dpToPx()),
+        ).coerceAtLeast(MIN_CONTROL_WIDTH_DP.dpToPx())
+        val compact = width < COMPACT_CONTROL_WIDTH_DP.dpToPx()
+        fun scaled(dp: Float) = dp.dpToPx().roundToInt()
         bar.updateLayoutParams<FrameLayout.LayoutParams> {
             this.width = if (showPause) height * 2 else width
             this.height = height
@@ -154,7 +170,6 @@ class ReadAloudControls(
             val padding = scaled(12f)
             setPadding(padding, padding, padding, padding)
         }
-        val compact = scale < .65f
         listOf(binding.llBackToSpeech, binding.llReadFromHere).forEach {
             it.minimumHeight = 0
             it.updateLayoutParams { this.height = height }
@@ -178,9 +193,9 @@ class ReadAloudControls(
                 marginStart = if (compact) 0 else scaled(4f)
                 this.height = height
             }
-            // Fit complete labels inside the scaled background, including larger system fonts.
+            // 字号随紧凑态切换，但不再乘缩放系数，避免被压到不可读的 1px。
             val textPixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                (if (compact) 22f else 14f) * scale, context.resources.displayMetrics).roundToInt().coerceAtLeast(2)
+                if (compact) 13f else 14f, context.resources.displayMetrics).roundToInt().coerceAtLeast(2)
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(text, 1, textPixels, 1, TypedValue.COMPLEX_UNIT_PX)
         }
     }
@@ -298,4 +313,4 @@ class ReadAloudControls(
 
 internal fun readAloudControlWidth(prefs: SharedPreferences): Int =
     prefs.getInt(PreferKey.readAloudControlsWidth,
-        prefs.getInt(PreferKey.readAloudControlsSize, 48).coerceIn(48, 72) * 6).coerceIn(85, 432)
+        prefs.getInt(PreferKey.readAloudControlsSize, 48).coerceIn(48, 72) * 6).coerceIn(MIN_CONTROL_WIDTH_DP, 432)

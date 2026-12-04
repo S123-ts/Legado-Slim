@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -563,10 +564,9 @@ abstract class BaseReadAloudService : BaseService(),
     fun upTtsProgress(progress: Int) {
         readAloudChapterStart = progress
         val bookUrl = speechBook?.bookUrl ?: return
-        // 播放中按间隔落盘, 避免进程被系统回收时丢失本节已听进度
-        val now = System.currentTimeMillis()
-        if (now - lastProgressSaveAt >= 5000L) {
-            lastProgressSaveAt = now
+        // 播放中按间隔落盘, 避免进程被系统回收时丢失本节已听进度。
+        // 用 elapsedRealtime 而非 wall clock: 系统校时或手动改时间不会让节流失效。
+        if (SystemClock.elapsedRealtime() - lastProgressSaveAt >= 5000L) {
             saveSpeechProgress()
         }
         postEvent(EventBus.TTS_PROGRESS, TtsProgress(bookUrl, progress))
@@ -995,6 +995,8 @@ abstract class BaseReadAloudService : BaseService(),
     private fun saveSpeechProgress() {
         val bookUrl = speechBook?.bookUrl ?: return
         val chapter = textChapter ?: return
+        // 落盘即重置节流计时: 暂停/销毁时的主动保存也让随后的进度回调不必重复写
+        lastProgressSaveAt = SystemClock.elapsedRealtime()
         ReadBook.uploadProgress(
             bookUrl = bookUrl,
             chapterIndex = chapter.chapter.index,

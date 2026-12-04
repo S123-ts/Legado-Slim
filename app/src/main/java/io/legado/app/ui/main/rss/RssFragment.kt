@@ -142,7 +142,7 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
                 root.setOnClickListener {
                     startActivity<WebViewActivity> {
                         putExtra("title", getString(R.string.book_source_repository))
-                        putExtra("url", "https://www.yckceo.com/yuedu/shuyuan/index.html")
+                        putExtra("url", BOOK_SOURCE_REPOSITORY_URL)
                     }
                 }
             }
@@ -250,5 +250,10 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
 
     override fun disable(rssSource: RssSource) {
         viewModel.disable(rssSource)
+    }
+
+    private companion object {
+        /** 第三方书源分享站；站点迁移时只改这里，避免 URL 散落在业务代码中 */
+        const val BOOK_SOURCE_REPOSITORY_URL = "https://www.yckceo.com/yuedu/shuyuan/index.html"
     }
 }

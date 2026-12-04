@@ -173,6 +173,7 @@
     <string name="read_aloud_pause">朗读暂停</string>
     <string name="read_aloud_timer">正在朗读（还剩 %d 分钟）</string>
     <string name="read_aloud_timer_chapter">正在朗读（还剩 %d 章）</string>
+    <string name="read_aloud_timer_30_minutes">定时 30 分钟</string>
     <string name="playing_timer">正在播放（还剩 %d 分钟）</string>
     <string name="playing_timer_chapter">正在播放（还剩 %d 集）</string>
     <string name="sleep_timer_title">停止设置</string>

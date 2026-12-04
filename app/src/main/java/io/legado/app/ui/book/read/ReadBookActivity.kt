@@ -1712,7 +1712,16 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun showActionMenu() {
         when {
-            BaseReadAloudService.isRun -> showReadAloudControls()
+            BaseReadAloudService.isRun -> {
+                showReadAloudControls()
+                // 浮条能否显示由「跟随朗读 / 显示暂停控件 / 显示定位控件」共同决定:
+                // 例如跟随朗读时关掉暂停控件, 浮条就不再显示。此时若仍只走浮条入口,
+                // 点屏幕将毫无反应, 故退回朗读对话框, 保证始终有可达的控制入口。
+                // 菜单已展开时浮条本就应隐藏, 不能据此弹对话框, 故排除该情况。
+                if (!aloudControls.isBarVisible && !menuLayoutIsVisible) {
+                    showReadAloudDialog()
+                }
+            }
             isAutoPage -> showDialogFragment<AutoReadDialog>()
             isShowingSearchResult -> binding.searchMenu.runMenuIn()
             else -> binding.readMenu.runMenuIn()
