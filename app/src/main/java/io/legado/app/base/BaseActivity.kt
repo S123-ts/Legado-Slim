@@ -107,8 +107,14 @@ abstract class BaseActivity<VB : ViewBinding>(
         GlobalReadAloudBar.attach(this)
     }
 
+    override fun onPause() {
+        super.onPause()
+        GlobalReadAloudBar.setFrontVisible(this, false)
+    }
+
     override fun onResume() {
         super.onResume()
+        GlobalReadAloudBar.setFrontVisible(this, true)
         GlobalReadAloudBar.refresh(this)
     }
 

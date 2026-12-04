@@ -272,6 +272,7 @@ abstract class BaseReadAloudService : BaseService(),
     private var needResumeOnAudioFocusGain = false
     private var needResumeOnCallStateIdle = false
     private var registeredPhoneStateListener = false
+    private var lastProgressSaveAt = 0L
     private val chapterStopTimer = ChapterStopTimer()
     private var dsJob: Job? = null
     private var readAloudJob: Coroutine<*>? = null
@@ -562,6 +563,12 @@ abstract class BaseReadAloudService : BaseService(),
     fun upTtsProgress(progress: Int) {
         readAloudChapterStart = progress
         val bookUrl = speechBook?.bookUrl ?: return
+        // 播放中按间隔落盘, 避免进程被系统回收时丢失本节已听进度
+        val now = System.currentTimeMillis()
+        if (now - lastProgressSaveAt >= 5000L) {
+            lastProgressSaveAt = now
+            saveSpeechProgress()
+        }
         postEvent(EventBus.TTS_PROGRESS, TtsProgress(bookUrl, progress))
     }
 

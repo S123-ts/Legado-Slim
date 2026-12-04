@@ -32,11 +32,12 @@ import kotlin.math.roundToInt
 
 /** Reader-only controls; positions are fractions of the safe viewport, so rotation stays reachable. */
 /** 书内是否显示悬浮朗读控件。关闭后正文保持干净，控制入口在菜单「朗读」。 */
-private const val READER_ALOUD_CONTROLS_VISIBLE = false
+private const val READER_ALOUD_CONTROLS_VISIBLE = true
 
 class ReadAloudControls(
     private val binding: ViewReadAloudFloatBarBinding,
     private val refresh: () -> Unit,
+    private val onLongPress: () -> Unit,
 ) : SharedPreferences.OnSharedPreferenceChangeListener {
     private val bar = binding.root
     private val context = bar.context
@@ -69,6 +70,10 @@ class ReadAloudControls(
             ReadAloud.stop(context)
             true
         }
+        bar.setOnLongClickListener {
+            onLongPress()
+            true
+        }
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
@@ -99,6 +104,7 @@ class ReadAloudControls(
         binding.llBackToSpeech.isVisible = !showPause
         binding.llReadFromHere.isVisible = !showPause
         binding.vBarDivider.isVisible = !showPause
+        binding.ivAloudSettings.isVisible = true
         binding.ivPauseAloud.setImageResource(
             if (BaseReadAloudService.pause) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
         )
@@ -113,6 +119,7 @@ class ReadAloudControls(
             setStroke(1.dpToPx(), ColorUtils.withAlpha(foreground, if (AppConfig.isEInkMode) 1f else .25f))
         }
         binding.ivPauseAloud.setColorFilter(foreground)
+        binding.ivAloudSettings.setColorFilter(foreground)
         binding.ivBackToSpeech.setColorFilter(foreground)
         binding.ivReadFromHere.setColorFilter(foreground)
         binding.tvBackToSpeech.setTextColor(foreground)
@@ -129,11 +136,18 @@ class ReadAloudControls(
         val height = (width / 6f).roundToInt().coerceAtLeast(1)
         fun scaled(dp: Float) = (dp.dpToPx() * scale).roundToInt()
         bar.updateLayoutParams<FrameLayout.LayoutParams> {
-            this.width = if (showPause) height else width
+            this.width = if (showPause) height * 2 else width
             this.height = height
         }
         (bar.background as GradientDrawable).cornerRadius = height / 2f
         binding.ivPauseAloud.apply {
+            minimumWidth = 0
+            minimumHeight = 0
+            updateLayoutParams { this.width = height; this.height = height }
+            val padding = scaled(12f)
+            setPadding(padding, padding, padding, padding)
+        }
+        binding.ivAloudSettings.apply {
             minimumWidth = 0
             minimumHeight = 0
             updateLayoutParams { this.width = height; this.height = height }

@@ -309,7 +309,11 @@ class ReadBookActivity : BaseReadBookActivity(),
     private var bookChanged = false
     private var pageChanged = false
     private val aloudControls by lazy {
-        ReadAloudControls(binding.readAloudFloatBarContainer) { updateReadAloudFloatBar() }
+        ReadAloudControls(
+            binding.readAloudFloatBarContainer,
+            { updateReadAloudFloatBar() },
+            { binding.readMenu.runMenuIn() },
+        )
     }
     private val restoreAloudFollowRunnable = Runnable { restoreAloudFollowOnVisiblePage() }
     /** 最近一次朗读进度的章内字符位置; 供"回到朗读位置"在同章内即时跳转 */
@@ -382,6 +386,9 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
         binding.readAloudFloatBarContainer.llReadFromHere.setOnClickListener {
             ReadBook.readAloud()
+        }
+        binding.readAloudFloatBarContainer.ivAloudSettings.setOnClickListener {
+            showReadAloudDialog()
         }
         window.setBackgroundDrawable(null)
         upScreenTimeOut()
@@ -1705,8 +1712,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun showActionMenu() {
         when {
-            // 书内不显示悬浮朗读控件，点屏幕直接打开朗读控制面板
-            BaseReadAloudService.isRun -> showReadAloudDialog()
+            BaseReadAloudService.isRun -> showReadAloudControls()
             isAutoPage -> showDialogFragment<AutoReadDialog>()
             isShowingSearchResult -> binding.searchMenu.runMenuIn()
             else -> binding.readMenu.runMenuIn()
@@ -2918,7 +2924,8 @@ class ReadBookActivity : BaseReadBookActivity(),
             updateReadAloudFloatBar()
         }
         observeEvent<Int>(EventBus.ALOUD_STATE) {
-            if (it == Status.STOP || it == Status.PAUSE) {
+            // 暂停保留当前位置高亮, 便于恢复; 仅停止时清除整章高亮
+            if (it == Status.STOP) {
                 ReadBook.curTextChapter?.let { textChapter ->
                     textChapter.pages.forEach { page -> page.removePageAloudSpan() }
                     readView.upContent(resetPageOffset = false)
@@ -2929,7 +2936,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         observeEvent<Boolean>(EventBus.READ_ALOUD_FOLLOW) {
             updateReadAloudFloatBar()
         }
-        observeEventSticky<TtsProgress> { progress ->
+        observeEventSticky<TtsProgress>(EventBus.TTS_PROGRESS) { progress ->
             if (ReadBook.book?.bookUrl != progress.bookUrl) return@observeEventSticky
             lastReadAloudChapterStart = progress.chapterStart
             lastReadAloudChapterIndex = ReadAloud.readAloudChapterIndex

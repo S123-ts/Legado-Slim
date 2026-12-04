@@ -84,7 +84,8 @@ class ReadAloudCrossPageHighlightTest {
         ).findAll(readBookActivity).count()
         assertTrue("内容更新后应刷新跨页高亮，实际命中 $updates 处", updates >= 2)
 
-        val stopBranch = readBookActivity.substringAfter("if (it == Status.STOP || it == Status.PAUSE)")
+        assertTrue("暂停不应清除高亮", !readBookActivity.contains("Status.STOP || it == Status.PAUSE"))
+        val stopBranch = readBookActivity.substringAfter("if (it == Status.STOP)")
             .substringBefore("updateReadAloudFloatBar()")
         assertTrue("停止朗读应清除整章高亮，而非仅当前页", stopBranch.contains("textChapter.pages.forEach"))
     }

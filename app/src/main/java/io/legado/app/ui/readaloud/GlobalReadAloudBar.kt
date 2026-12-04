@@ -2,6 +2,7 @@ package io.legado.app.ui.readaloud
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Outline
@@ -10,8 +11,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.PopupMenu
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import io.legado.app.R
@@ -49,6 +52,7 @@ object GlobalReadAloudBar {
     private const val ACTION_DP = 40f
     private const val ACTION_COUNT = 2
     private const val EXPAND_DURATION_MS = 180L
+    private const val COVER_ROTATE_MS = 20_000L
 
     /** 正在被拖动的球。按 View 记录而非单个全局监听，多 Activity 栈时各自判断自己的球。 */
     private val draggingBalls: MutableSet<View> =
@@ -60,6 +64,13 @@ object GlobalReadAloudBar {
 
     /** 展开/收起动画按 View 保存，快速连点时先取消上一段动画。 */
     private val widthAnimators = WeakHashMap<View, ValueAnimator>()
+
+    /** 播放中的封面旋转动画；暂停时冻结，离开页面或隐藏时取消。 */
+    private val coverRotators = WeakHashMap<View, ObjectAnimator>()
+
+    /** 处于前台的封面：只在前台且播放时旋转，关闭后再按状态事件恢复。 */
+    private val frontIcons: MutableSet<View> =
+        Collections.newSetFromMap(WeakHashMap<View, Boolean>())
 
     fun attach(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
@@ -88,6 +99,14 @@ object GlobalReadAloudBar {
                 }
             }
             clipToOutline = true
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    coverRotators.remove(v)?.cancel()
+                    frontIcons.remove(v)
+                }
+            })
             setOnClickListener {
                 setExpanded(
                     activity,
@@ -105,7 +124,9 @@ object GlobalReadAloudBar {
             hide(activity)
         }
 
-        val touchListener = BallTouchListener(activity, container, ball, edge, draggingBalls)
+        val touchListener = BallTouchListener(activity, container, ball, edge, draggingBalls) {
+            showQuickMenu(activity, ball)
+        }
         binding.ivGlobalAloudIcon.setOnTouchListener(touchListener)
         // 旋转或容器尺寸变化后重新夹回可视范围；拖动过程中不要抢位置
         container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -128,6 +149,7 @@ object GlobalReadAloudBar {
         val hidden = activity.getPrefBoolean(PreferKey.globalReadAloudBallHidden, false)
         val edge = (EDGE_MARGIN_DP * ball.resources.displayMetrics.density).toInt()
         if (hidden || !BaseReadAloudService.isRun) {
+            resetCoverRotation(binding.ivGlobalAloudIcon)
             setExpanded(activity, container, ball, edge, expanded = false, animate = false)
             ball.isVisible = false
             return
@@ -142,6 +164,7 @@ object GlobalReadAloudBar {
         loadCover(binding.ivGlobalAloudIcon)
         // 暂停时压低封面亮度：仍是同一本书，但状态一眼可辨
         binding.ivGlobalAloudIcon.alpha = if (paused) 0.55f else 1f
+        updateCoverRotation(binding.ivGlobalAloudIcon, playing = !paused)
         binding.btnGlobalAloudPlay.setImageResource(
             if (paused) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
         )
@@ -160,6 +183,68 @@ object GlobalReadAloudBar {
     fun hide(activity: AppCompatActivity) {
         activity.putPrefBoolean(PreferKey.globalReadAloudBallHidden, true)
         refresh(activity)
+    }
+
+    /** Activity 前后台切换；退后台停住旋转，前台再交给 refresh 恢复。 */
+    fun setFrontVisible(activity: AppCompatActivity, visible: Boolean) {
+        if (activity is ReadBookActivity) return
+        val container = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
+        val ball = container.findViewWithTag<View>(TAG) ?: return
+        val icon = ViewGlobalReadAloudBarBinding.bind(ball).ivGlobalAloudIcon
+        if (visible) {
+            frontIcons.add(icon)
+        } else {
+            frontIcons.remove(icon)
+            coverRotators[icon]?.pause()
+        }
+    }
+
+    private fun updateCoverRotation(icon: ImageView, playing: Boolean) {
+        val current = coverRotators[icon]
+        if (!playing || !frontIcons.contains(icon)) {
+            current?.pause()
+            return
+        }
+        val animator = current ?: ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, 360f).apply {
+            duration = COVER_ROTATE_MS
+            interpolator = LinearInterpolator()
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+            start()
+        }.also { coverRotators[icon] = it }
+        if (animator.isPaused) {
+            animator.resume()
+        } else if (!animator.isStarted) {
+            animator.start()
+        }
+    }
+
+    private fun resetCoverRotation(icon: ImageView) {
+        coverRotators.remove(icon)?.cancel()
+        icon.rotation = 0f
+    }
+
+    /** 长按全局球：上一章 / 下一章 / 定时 30 分钟 / 停止。 */
+    private fun showQuickMenu(activity: AppCompatActivity, anchor: View) {
+        PopupMenu(activity, anchor).apply {
+            menu.add(0, 1, 0, R.string.previous_chapter)
+            menu.add(0, 2, 1, R.string.next_chapter)
+            menu.add(0, 3, 2, "定时 30 分钟")
+            menu.add(0, 4, 3, R.string.stop)
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> ReadAloud.prevChapter(activity)
+                    2 -> ReadAloud.nextChapter(activity)
+                    3 -> ReadAloud.setTimer(activity, 30)
+                    4 -> {
+                        ReadAloud.stop(activity)
+                        hide(activity)
+                    }
+                }
+                true
+            }
+            show()
+        }
     }
 
     private fun togglePlay(activity: AppCompatActivity) {
@@ -283,10 +368,17 @@ object GlobalReadAloudBar {
         private val ball: View,
         private val edge: Int,
         private val draggingBalls: MutableSet<View>,
+        private val onLongPress: () -> Unit,
     ) : View.OnTouchListener {
 
         private val touchSlop = ViewConfiguration.get(container.context).scaledTouchSlop
         private val density = container.resources.displayMetrics.density
+        private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
+        private var longPressed = false
+        private val longPressRunnable = Runnable {
+            longPressed = true
+            onLongPress()
+        }
         private var downRawX = 0f
         private var downRawY = 0f
         private var startLeft = 0
@@ -306,7 +398,9 @@ object GlobalReadAloudBar {
                     startLeft = params.marginStart
                     startTop = params.topMargin
                     isDragging = false
+                    longPressed = false
                     draggingBalls.remove(ball)
+                    ball.postDelayed(longPressRunnable, longPressTimeout)
                     press(true)
                 }
 
@@ -314,6 +408,7 @@ object GlobalReadAloudBar {
                     val dx = (event.rawX - downRawX).toInt()
                     val dy = (event.rawY - downRawY).toInt()
                     if (!isDragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        ball.removeCallbacks(longPressRunnable)
                         isDragging = true
                         draggingBalls.add(ball)
                         press(true)
@@ -328,6 +423,7 @@ object GlobalReadAloudBar {
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    ball.removeCallbacks(longPressRunnable)
                     val wasDragging = isDragging
                     isDragging = false
                     draggingBalls.remove(ball)
@@ -338,9 +434,10 @@ object GlobalReadAloudBar {
                         container.context.putPrefBoolean(PREF_BALL_LEFT, snapToLeft)
                         container.context.putPrefInt(PREF_BALL_TOP, params.topMargin)
                         applyPosition(activity, ball, container, edge)
-                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    } else if (event.actionMasked == MotionEvent.ACTION_UP && !longPressed) {
                         view.performClick()
                     }
+                    longPressed = false
                 }
             }
             return true
