@@ -30,10 +30,10 @@ class TtsEstimatedPageProgressTest {
     fun `estimated progress is gated by session and manual navigation`() {
         val service = readService()
         assertTrue(service.contains("if (!isCurrentPlayback(sessionId) || rangeProgressAvailable) return@execute"))
-        assertTrue(service.contains("if (!shouldSyncSpeechNavigation()) return@execute"))
-        assertTrue(service.contains("moveToSpeechPage(boundary)"))
-        // 估算只负责翻页；朗读位置（高亮依据）必须来自真实回调，否则误差会表现为高亮与语音不同步
-        assertFalse(service.contains("upTtsProgress(boundary)"))
+        // 手动翻页只脱离页面跟随，高亮仍要跟着语音走，不能整段停摆
+        assertTrue(service.contains("if (shouldSyncSpeechNavigation()) moveToSpeechPage(boundary)"))
+        // 估算位置推进视觉高亮，但必须标记 estimated，避免污染阅读进度落盘
+        assertTrue(service.contains("upTtsProgress(boundary, estimated = true)"))
         assertFalse(service.contains("upTtsProgress(chunkEnd)"))
         // 正向断言：段切换时必须用真实段起点推进高亮，缺了这行无逐字回调的引擎会高亮落后
         assertTrue(service.contains("upTtsProgress(readAloudNumber)"))

@@ -713,7 +713,10 @@ class HttpReadAloudService : BaseReadAloudService(),
                     && readAloudNumber + i > textChapter.getReadLength(pageIndex + 1)
                 ) {
                     pageIndex++
-                    ReadBook.moveToNextPage(syncReadAloudFollow = true)
+                    // 手动翻页后停止自动翻页，只推进朗读页游标
+                    if (BaseReadAloudService.shouldSyncSpeechNavigation()) {
+                        ReadBook.moveToNextPage(syncReadAloudFollow = true)
+                    }
                     upTtsProgress(readAloudNumber + i.toInt())
                 }
                 delay(sleep)

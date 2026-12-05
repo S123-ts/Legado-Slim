@@ -41,21 +41,32 @@ internal fun speechChunkEnd(text: String, start: Int, limit: Int): Int {
     return end
 }
 
-/** 估算朗读 chunk 内落在页边界上的章内字符位置，供无逐字回调的引擎同步视觉页。 */
-internal fun estimatedPageBoundaries(
+/**
+ * 估算朗读 chunk 内需要推进视觉的章内字符位置：段首 + 页首。
+ *
+ * 段首决定段落级高亮换段，页首决定页面跟随；两者缺一都会表现为
+ * 「语音读过去了、高亮/页面还停在原处」。供无逐字回调的引擎使用。
+ */
+internal fun estimatedAloudBoundaries(
     chapter: TextChapter,
     fromPageIndex: Int,
     chunkStart: Int,
     chunkEnd: Int
 ): List<Int> {
     if (fromPageIndex < 0 || chunkEnd <= chunkStart) return emptyList()
-    val boundaries = mutableListOf<Int>()
-    for (index in (fromPageIndex + 1) until chapter.pageSize) {
-        val boundary = chapter.getReadLength(index)
-        if (boundary >= chunkEnd) break
-        if (boundary > chunkStart) boundaries.add(boundary)
+    val boundaries = sortedSetOf<Int>()
+    // 段首：段落级高亮只在跨段时换段
+    chapter.getParagraphs(false).forEach { paragraph ->
+        val position = paragraph.chapterPosition
+        if (position > chunkStart && position < chunkEnd) boundaries.add(position)
     }
-    return boundaries
+    // 页首：页面跟随
+    for (index in (fromPageIndex + 1) until chapter.pageSize) {
+        val position = chapter.getReadLength(index)
+        if (position >= chunkEnd) break
+        if (position > chunkStart) boundaries.add(position)
+    }
+    return boundaries.toList()
 }
 
 /** 按标定的每字毫秒数估算读到页边界还需多久。 */
@@ -359,6 +370,11 @@ class TTSReadAloudService : BaseReadAloudService() {
         if (!isSpeechBookVisible()) return false
         val targetPageIndex = textChapter?.getPageIndexByCharIndex(position) ?: return false
         val moves = pendingSpeechPageMoves(pageIndex, targetPageIndex)
+        // 手动翻页后不再自动翻页：只推进朗读页游标，等读到用户停留的那页再恢复跟随
+        if (!shouldSyncSpeechNavigation()) {
+            pageIndex = targetPageIndex
+            return false
+        }
         repeat(moves) {
             pageIndex++
             ReadBook.moveToNextPage(syncReadAloudFollow = true)
@@ -370,7 +386,7 @@ class TTSReadAloudService : BaseReadAloudService() {
         if (rangeProgressAvailable) return
         val chapter = textChapter ?: return
         val chunkEnd = utteranceEnds[utteranceId] ?: return
-        val boundaries = estimatedPageBoundaries(chapter, pageIndex, position, chunkEnd)
+        val boundaries = estimatedAloudBoundaries(chapter, pageIndex, position, chunkEnd)
         val sessionId = playbackSessionId.get()
         utteranceStartedAt = SystemClock.elapsedRealtime()
         utteranceStartPosition = position
@@ -378,14 +394,18 @@ class TTSReadAloudService : BaseReadAloudService() {
         estimatedPageJob?.cancel()
         if (boundaries.isEmpty()) return
         // 朗读回调运行在主线程，估算推进同样在主线程，避免与页面状态竞争。
-        // 只驱动页面跟随，不写朗读位置：估算有误差，会让高亮领先或落后于真实语音。
+        // 估算位置只做视觉推进（高亮 + 翻页），标记 estimated 以免污染阅读进度落盘；
+        // 真实 onStart/onRangeStart 到达后仍以真实位置为准。
         estimatedPageJob = execute(context = Main) {
             for (boundary in boundaries) {
                 delay(estimatedBoundaryDelayMs(msPerChar, estimatedProgressPosition, boundary))
                 ensureActive()
                 if (!isCurrentPlayback(sessionId) || rangeProgressAvailable) return@execute
-                if (!shouldSyncSpeechNavigation()) return@execute
-                moveToSpeechPage(boundary)
+                // 手动翻页只脱离页面跟随，高亮仍要跟着语音走，不能整段停摆
+                if (shouldSyncSpeechNavigation()) moveToSpeechPage(boundary)
+                if (boundary > readAloudChapterStart) {
+                    upTtsProgress(boundary, estimated = true)
+                }
                 estimatedProgressPosition = boundary
             }
         }

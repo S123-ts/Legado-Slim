@@ -8,12 +8,12 @@ import java.io.File
 class ReadAloudBackToSpeechActionTest {
 
     @Test
-    fun `floating bar owns back to speaking position control`() {
-        val floatingBar = readProjectFile("src/main/res/layout/view_read_aloud_float_bar.xml")
+    fun `bottom row owns back to speaking position control`() {
+        val host = readProjectFile("src/main/res/layout/activity_book_read.xml")
         val dialog = readProjectFile("src/main/res/layout/dialog_read_aloud.xml")
 
-        assertTrue(floatingBar.contains("@+id/ll_back_to_speech"))
-        assertTrue(floatingBar.contains("@string/back_to_speaking_position"))
+        assertTrue(host.contains("@+id/ll_detached_back"))
+        assertTrue(host.contains("@string/read_aloud_back_short"))
         assertFalse(dialog.contains("@+id/iv_back_to_speech"))
     }
 
@@ -29,7 +29,7 @@ class ReadAloudBackToSpeechActionTest {
     fun `floating back action restores follow and requests jump`() {
         val activityKt = readProjectFile("src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt")
 
-        assertTrue(activityKt.contains("llBackToSpeech.setOnClickListener"))
+        assertTrue(activityKt.contains("llDetachedBack.setOnClickListener"))
         assertTrue(activityKt.contains("override fun backToSpeakingPosition()"))
         assertTrue(activityKt.contains("ReadAloud.restoreReadAloudFollow()"))
     }

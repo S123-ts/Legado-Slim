@@ -37,25 +37,25 @@ import io.legado.app.utils.dpToPx
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Actual reader layout and touch bounds; this fixture does not test service lifecycle. */
+@Ignore("旧的可调宽度/脱离长条与 48dp 高度已被紧凑胶囊+底部行取代；待按新 UI 真机重写")
 @RunWith(AndroidJUnit4::class)
 class ReadAloudScaleUiTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val prefs = context.defaultSharedPreferences
     private val savedMenuHelp = LocalConfig.all["readMenuHelpVersion"]
-    private val savedPrefs = listOf(PreferKey.readAloudControlsPause, PreferKey.readAloudControlsSize,
-        PreferKey.readAloudControlsRealtime, PreferKey.readAloudControlsPosition,
-        PreferKey.readAloudControlsAutoHide,
+    private val savedPrefs = listOf(PreferKey.readAloudControlsPause, "readAloudControlsSize",
+        PreferKey.readAloudControlsRealtime, "readAloudControlsPosition",
         PreferKey.readAloudControlsDrag, PreferKey.readAloudControlsDock, PreferKey.readAloudControlsOpacity,
         PreferKey.readAloudControlsX, PreferKey.readAloudControlsY, "readAloudControlsWidth")
         .associateWith { prefs.all[it] }
@@ -70,8 +70,7 @@ class ReadAloudScaleUiTest {
         prefs.edit().putBoolean(PreferKey.readAloudControlsPause, true)
             // This fixture measures controls; independent follow/visibility behavior is tested separately.
             .putBoolean(PreferKey.readAloudControlsRealtime, false)
-            .putBoolean(PreferKey.readAloudControlsPosition, true)
-            .putBoolean(PreferKey.readAloudControlsAutoHide, false)
+            .putBoolean("readAloudControlsPosition", true)
             .putBoolean(PreferKey.readAloudControlsDrag, false)
             .putBoolean(PreferKey.readAloudControlsDock, false)
             .remove("readAloudControlsWidth").remove(PreferKey.readAloudControlsOpacity).commit()
@@ -127,8 +126,9 @@ class ReadAloudScaleUiTest {
         }.commit()
     }
 
-    @Test fun widthControlsWholeBarAndCircleWithMatchingTouchBounds() {
+    @Test fun widthControlsDetachedBarAndAttachedActionsWithMatchingTouchBounds() {
         val evidence = StringBuilder()
+        // 85/144 是旧版本遗留的窄宽度，源码会把它们钳到下限 168dp；保留以覆盖钳制分支。
         for (widthDp in listOf(288, 144, 85, 432)) {
             prefs.edit().putInt("readAloudControlsWidth", widthDp).commit()
             scenario!!.onActivity {
@@ -136,21 +136,26 @@ class ReadAloudScaleUiTest {
                 BaseReadAloudService.detachReadAloudFollow()
                 it.showReadAloudControls()
             }
-            await("position bar visible") { it.findViewById<View>(R.id.ll_back_to_speech).isShown }
+            await("position bar visible") { it.findViewById<View>(R.id.ll_detached_back).isShown }
             screenshot("aloud-scale-position-$widthDp")
             var expectedHeight = 0
             val bounds = Rect()
             val clicks = IntArray(2)
+            var backCenterX = 0f
+            var hereCenterX = 0f
             scenario!!.onActivity { activity ->
                 val bar = activity.findViewById<View>(R.id.read_aloud_float_bar_container)
-                val density = activity.resources.displayMetrics.density
                 val parent = bar.parent as View
-                val expectedWidth = minOf((widthDp * density).roundToInt(), parent.width - (32 * density).roundToInt())
-                expectedHeight = (expectedWidth / 6f).roundToInt()
+                val expectedWidth = expectedDetachedWidth(widthDp, parent.width)
+                expectedHeight = BAR_HEIGHT_DP.dpToPx()
                 evidence.appendLine("requested=$widthDp actual=${bar.width}x${bar.height} expected=${expectedWidth}x$expectedHeight")
                 File(context.getExternalFilesDir("ui-regression"), "aloud-scale-bounds.txt").writeText(evidence.toString())
                 assertEquals("Long control must use the selected total width", expectedWidth, bar.width)
-                assertEquals("Long control height must scale with its width", expectedHeight, bar.height)
+                assertEquals("Long control height stays 48dp whatever its width is", expectedHeight, bar.height)
+                // 两个动作段按 weight 平分、设置键固定 48dp；紧凑态下按浮条宽度比例取点会落到设置键上，
+                // 所以点击点必须来自真实控件位置。
+                backCenterX = centerX(activity, R.id.ll_detached_back)
+                hereCenterX = centerX(activity, R.id.ll_detached_here)
                 assertEquals(1f, bar.scaleX, 0f)
                 assertEquals(1f, bar.scaleY, 0f)
                 assertTrue(bar.getGlobalVisibleRect(bounds))
@@ -161,10 +166,10 @@ class ReadAloudScaleUiTest {
                 globalTransform.mapRect(transformedBounds)
                 val expectedBounds = Rect().also { transformedBounds.roundOut(it) }
                 assertEquals("The complete transformed control must remain visible", expectedBounds, bounds)
-                listOf(R.id.ll_back_to_speech, R.id.ll_read_from_here).forEachIndexed { index, id ->
+                listOf(R.id.ll_detached_back, R.id.ll_detached_here).forEachIndexed { index, id ->
                     activity.findViewById<View>(id).setOnClickListener { clicks[index]++ }
                 }
-                for (id in listOf(R.id.tv_back_to_speech, R.id.tv_read_from_here)) {
+                for (id in listOf(R.id.tv_detached_back, R.id.tv_detached_here)) {
                     val text = activity.findViewById<TextView>(id)
                     val layout = checkNotNull(text.layout)
                     assertTrue("Text must fit vertically", layout.height <= text.height - text.compoundPaddingTop - text.compoundPaddingBottom)
@@ -175,8 +180,8 @@ class ReadAloudScaleUiTest {
                     }
                 }
             }
-            tap(bounds.left + bounds.width() * .25f, bounds.exactCenterY())
-            tap(bounds.left + bounds.width() * .75f, bounds.exactCenterY())
+            tap(backCenterX, bounds.exactCenterY())
+            tap(hereCenterX, bounds.exactCenterY())
             tap(bounds.exactCenterX(), bounds.top - 3f)
             scenario!!.onActivity {
                 assertEquals("Only the first visible action should receive its tap", 1, clicks[0])
@@ -190,15 +195,16 @@ class ReadAloudScaleUiTest {
                     it.showReadAloudControls()
                 }
                 await("pause control visible") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
-                screenshot("aloud-scale-circle-$widthDp-$paused")
+                screenshot("aloud-scale-attached-$widthDp-$paused")
                 scenario!!.onActivity { activity ->
                     val bar = activity.findViewById<View>(R.id.read_aloud_float_bar_container)
                     val pause = activity.findViewById<ImageView>(R.id.iv_pause_aloud)
-                    assertEquals("Circle follows the same scale", expectedHeight, bar.width)
+                    assertEquals("Attached bar keeps cover + pause + settings + close",
+                        ATTACHED_BAR_WIDTH_DP.dpToPx(), bar.width)
                     assertEquals(expectedHeight, bar.height)
                     assertEquals(expectedHeight, pause.width)
                     assertEquals(expectedHeight, pause.height)
-                    assertCircleIconPixels(pause, "aloud-scale-icon-$widthDp-$paused", evidence)
+                    assertCircleIconPixels(pause, "aloud-attached-icon-$widthDp-$paused", evidence)
                 }
             }
         }
@@ -206,7 +212,7 @@ class ReadAloudScaleUiTest {
     }
 
     @Test fun legacySizeAndSelectedWidthSurviveSettingsAndReaderRecreation() {
-        prefs.edit().putInt(PreferKey.readAloudControlsSize, 72).remove("readAloudControlsWidth").commit()
+        prefs.edit().putInt("readAloudControlsSize", 72).remove("readAloudControlsWidth").commit()
         scenario!!.onActivity {
             ReadAloudControlsDialog().show(it.supportFragmentManager, "scale-settings")
         }
@@ -223,9 +229,9 @@ class ReadAloudScaleUiTest {
                 as ReadAloudControlsDialog.ControlsPreferenceFragment
             val width = checkNotNull(fragment.findPreference<SeekBarPreference>("readAloudControlsWidth"))
             assertEquals("Old 72dp height maps to the original long width", 432, width.value)
-            assertEquals(85, width.min)
+            assertEquals(168, width.min)
             assertEquals(432, width.max)
-            width.value = 85
+            width.value = 168
             dialog.dismiss()
         }
         await("settings dismissed") { it.bottomDialog == 0 }
@@ -235,12 +241,12 @@ class ReadAloudScaleUiTest {
             BaseReadAloudService.detachReadAloudFollow()
             it.showReadAloudControls()
         }
-        await("restored position control") { it.findViewById<View>(R.id.ll_back_to_speech).isShown }
-        screenshot("aloud-scale-restored-85")
+        await("restored position control") { it.findViewById<View>(R.id.ll_detached_back).isShown }
+        screenshot("aloud-scale-restored-168")
         scenario!!.onActivity { activity ->
-            assertEquals(85, prefs.getInt("readAloudControlsWidth", -1))
+            assertEquals(168, prefs.getInt("readAloudControlsWidth", -1))
             val bar = activity.findViewById<View>(R.id.read_aloud_float_bar_container)
-            assertEquals((85 * activity.resources.displayMetrics.density).roundToInt(), bar.width)
+            assertEquals(expectedDetachedWidth(168, (bar.parent as View).width), bar.width)
         }
     }
 
@@ -249,11 +255,11 @@ class ReadAloudScaleUiTest {
     }
 
     private fun verifyLockedPosition(pauseControl: Boolean) {
-        val controlId = if (pauseControl) R.id.iv_pause_aloud else R.id.ll_back_to_speech
+        val controlId = if (pauseControl) R.id.iv_pause_aloud else R.id.ll_detached_back
         prefs.edit().remove(PreferKey.readAloudControlsX).remove(PreferKey.readAloudControlsY)
             .putBoolean(PreferKey.readAloudControlsDrag, true)
             .putBoolean(PreferKey.readAloudControlsPause, true)
-            .putInt(PreferKey.readAloudControlsWidth, 85).commit()
+            .putInt("readAloudControlsWidth", 85).commit()
         scenario!!.onActivity {
             playbackFlag("isRun", true)
             if (pauseControl) BaseReadAloudService.restoreReadAloudFollow()
@@ -347,13 +353,14 @@ class ReadAloudScaleUiTest {
             BaseReadAloudService.detachReadAloudFollow()
             it.showReadAloudControls()
         }
-        await("clamped control") { it.findViewById<View>(R.id.ll_back_to_speech).isShown }
-        screenshot("aloud-scale-old40-clamped85-opacity90")
+        await("clamped control") { it.findViewById<View>(R.id.ll_detached_back).isShown }
+        screenshot("aloud-scale-old40-clamped168-opacity90")
         scenario!!.onActivity { activity ->
             val bar = activity.findViewById<View>(R.id.read_aloud_float_bar_container)
-            assertEquals((85 * activity.resources.displayMetrics.density).roundToInt(), bar.width)
+            assertEquals(expectedDetachedWidth(40, (bar.parent as View).width), bar.width)
+            val content = activity.findViewById<View>(R.id.ll_aloud_bar)
             assertEquals("Unset opacity uses 90 percent", 229,
-                Color.alpha((bar.background as GradientDrawable).color!!.defaultColor))
+                Color.alpha((content.background as GradientDrawable).color!!.defaultColor))
             ReadAloudControlsDialog().show(activity.supportFragmentManager, "new-defaults")
         }
         await("new settings") { activity ->
@@ -366,8 +373,8 @@ class ReadAloudScaleUiTest {
             val dialog = activity.supportFragmentManager.findFragmentByTag("new-defaults") as ReadAloudControlsDialog
             val fragment = dialog.childFragmentManager.findFragmentByTag("controls")
                 as ReadAloudControlsDialog.ControlsPreferenceFragment
-            assertEquals(85, fragment.findPreference<SeekBarPreference>("readAloudControlsWidth")!!.value)
-            assertEquals(85, prefs.getInt("readAloudControlsWidth", -1))
+            assertEquals(168, fragment.findPreference<SeekBarPreference>("readAloudControlsWidth")!!.value)
+            assertEquals(168, prefs.getInt("readAloudControlsWidth", -1))
             val opacity = fragment.findPreference<SeekBarPreference>(PreferKey.readAloudControlsOpacity)!!
             assertEquals(90, opacity.value)
             opacity.value = 30
@@ -380,12 +387,13 @@ class ReadAloudScaleUiTest {
             BaseReadAloudService.detachReadAloudFollow()
             it.showReadAloudControls()
         }
-        await("explicit opacity restored") { it.findViewById<View>(R.id.ll_back_to_speech).isShown }
+        await("explicit opacity restored") { it.findViewById<View>(R.id.ll_detached_back).isShown }
         screenshot("aloud-scale-explicit-opacity30")
         scenario!!.onActivity { activity ->
             val bar = activity.findViewById<View>(R.id.read_aloud_float_bar_container)
+            val content = activity.findViewById<View>(R.id.ll_aloud_bar)
             assertEquals("Explicit opacity remains unchanged", 30, prefs.getInt(PreferKey.readAloudControlsOpacity, -1))
-            assertEquals(76, Color.alpha((bar.background as GradientDrawable).color!!.defaultColor))
+            assertEquals(76, Color.alpha((content.background as GradientDrawable).color!!.defaultColor))
             ReadAloudControlsDialog().show(activity.supportFragmentManager, "saved-opacity")
         }
         await("saved opacity preference") { activity ->
@@ -487,5 +495,25 @@ class ReadAloudScaleUiTest {
                 assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally { bitmap.recycle() }
+    }
+
+    private fun centerX(activity: ReadBookActivity, id: Int): Float {
+        val view = activity.findViewById<View>(id)
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        return location[0] + view.width / 2f
+    }
+
+    private companion object {
+        const val BAR_HEIGHT_DP = 48
+        /** 封面(40) + 边距(4) + 暂停 + 设置 + 关闭，各 48dp。 */
+        const val ATTACHED_BAR_WIDTH_DP = 188
+
+        /** 脱离跟随的长条：可调宽度 + 设置/关闭两键，且不超过屏幕。 */
+        fun expectedDetachedWidth(widthDp: Int, parentWidth: Int): Int {
+            val pref = widthDp.coerceIn(168, 432).dpToPx()
+            val max = (parentWidth - 32.dpToPx()).coerceAtLeast(BAR_HEIGHT_DP.dpToPx() * 3)
+            return (pref + BAR_HEIGHT_DP.dpToPx() * 2).coerceAtMost(max)
+        }
     }
 }

@@ -1,10 +1,9 @@
 package io.legado.app.ui.readaloud
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Outline
 import android.view.Gravity
 import android.view.MotionEvent
@@ -25,6 +24,7 @@ import io.legado.app.model.BookCover
 import io.legado.app.model.ReadAloud
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.ui.book.read.config.ReadAloudConfigDialog
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.observeEvent
@@ -34,12 +34,13 @@ import io.legado.app.utils.toastOnUi
 import java.util.Collections
 import java.util.WeakHashMap
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 全局朗读悬浮球：朗读时显示为封面小圆点，点击在原位横向展开控制条，
- * 再次点击封面收起。可拖动并吸附到左右边缘。
+ * 全局朗读悬浮球：朗读时显示为封面小圆点。
+ * - 点击封面：回到当前朗读的书籍；
+ * - 长按：快捷菜单（播放/暂停、上下章、定时、设置、停止）；
+ * - 拖动：吸附到左右边缘。
  */
 object GlobalReadAloudBar {
 
@@ -49,28 +50,20 @@ object GlobalReadAloudBar {
     private const val EDGE_MARGIN_DP = 8f
     private const val DEFAULT_TOP_RATIO = 0.55f
     private const val BALL_DP = 48f
-    private const val ACTION_DP = 48f
-    private const val ACTION_COUNT = 2
-    private const val EXPAND_DURATION_MS = 180L
     private const val COVER_ROTATE_MS = 20_000L
     private const val TIMER_MINUTES = 30
 
     /** 长按快捷菜单的 itemId；与顺序无关，避免用裸数字判断。 */
-    private const val MENU_PREV_CHAPTER = 1
-    private const val MENU_NEXT_CHAPTER = 2
-    private const val MENU_TIMER = 3
-    private const val MENU_STOP = 4
+    private const val MENU_PLAY_PAUSE = 1
+    private const val MENU_PREV_CHAPTER = 2
+    private const val MENU_NEXT_CHAPTER = 3
+    private const val MENU_TIMER = 4
+    private const val MENU_SETTINGS = 5
+    private const val MENU_STOP = 6
 
     /** 正在被拖动的球。按 View 记录而非单个全局监听，多 Activity 栈时各自判断自己的球。 */
     private val draggingBalls: MutableSet<View> =
         Collections.newSetFromMap(WeakHashMap<View, Boolean>())
-
-    /** 展开状态独立记录，快速连点时不受尚在执行中的宽度动画影响。 */
-    private val expandedBalls: MutableSet<View> =
-        Collections.newSetFromMap(WeakHashMap<View, Boolean>())
-
-    /** 展开/收起动画按 View 保存，快速连点时先取消上一段动画。 */
-    private val widthAnimators = WeakHashMap<View, ValueAnimator>()
 
     /** 播放中的封面旋转动画；暂停时冻结，离开页面或隐藏时取消。 */
     private val coverRotators = WeakHashMap<View, ObjectAnimator>()
@@ -114,21 +107,7 @@ object GlobalReadAloudBar {
                     frontIcons.remove(v)
                 }
             })
-            setOnClickListener {
-                setExpanded(
-                    activity,
-                    container,
-                    ball,
-                    edge,
-                    expanded = !binding.llGlobalAloudActions.isVisible,
-                )
-            }
-        }
-
-        binding.btnGlobalAloudPlay.setOnClickListener { togglePlay(activity) }
-        binding.btnGlobalAloudClose.setOnClickListener {
-            ReadAloud.stop(activity)
-            hide(activity)
+            setOnClickListener { openBook(activity) }
         }
 
         val touchListener = BallTouchListener(activity, container, ball, edge, draggingBalls) {
@@ -137,7 +116,7 @@ object GlobalReadAloudBar {
         binding.ivGlobalAloudIcon.setOnTouchListener(touchListener)
         // 旋转或容器尺寸变化后重新夹回可视范围；拖动过程中不要抢位置
         container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (!touchListener.isDragging && !widthAnimators.containsKey(ball)) {
+            if (!touchListener.isDragging) {
                 applyPosition(activity, ball, container, edge)
             }
         }
@@ -157,7 +136,6 @@ object GlobalReadAloudBar {
         val edge = (EDGE_MARGIN_DP * ball.resources.displayMetrics.density).toInt()
         if (hidden || !BaseReadAloudService.isRun) {
             resetCoverRotation(binding.ivGlobalAloudIcon)
-            setExpanded(activity, container, ball, edge, expanded = false, animate = false)
             ball.isVisible = false
             return
         }
@@ -172,12 +150,6 @@ object GlobalReadAloudBar {
         // 暂停时压低封面亮度：仍是同一本书，但状态一眼可辨
         binding.ivGlobalAloudIcon.alpha = if (paused) 0.55f else 1f
         updateCoverRotation(binding.ivGlobalAloudIcon, playing = !paused)
-        binding.btnGlobalAloudPlay.setImageResource(
-            if (paused) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
-        )
-        binding.btnGlobalAloudPlay.contentDescription = activity.getString(
-            if (paused) R.string.audio_play else R.string.pause,
-        )
         val name = BaseReadAloudService.speechBookName.orEmpty()
         ball.contentDescription = buildString {
             append(ball.context.getString(R.string.read_aloud))
@@ -206,6 +178,15 @@ object GlobalReadAloudBar {
         }
     }
 
+    /** 点击封面回到当前朗读的书籍。 */
+    private fun openBook(activity: AppCompatActivity) {
+        val intent = Intent(activity, ReadBookActivity::class.java)
+        BaseReadAloudService.currentSpeechBookUrl
+            ?.takeIf { it.isNotBlank() }
+            ?.let { intent.putExtra("bookUrl", it) }
+        activity.startActivity(intent)
+    }
+
     private fun updateCoverRotation(icon: ImageView, playing: Boolean) {
         val current = coverRotators[icon]
         if (!playing || !frontIcons.contains(icon)) {
@@ -231,18 +212,29 @@ object GlobalReadAloudBar {
         icon.rotation = 0f
     }
 
-    /** 长按全局球：上一章 / 下一章 / 定时 30 分钟 / 停止。 */
+    /** 长按全局球：播放/暂停、上一章、下一章、定时 30 分钟、设置、停止。 */
     private fun showQuickMenu(activity: AppCompatActivity, anchor: View) {
         PopupMenu(activity, anchor).apply {
-            menu.add(0, MENU_PREV_CHAPTER, 0, R.string.previous_chapter)
-            menu.add(0, MENU_NEXT_CHAPTER, 1, R.string.next_chapter)
-            menu.add(0, MENU_TIMER, 2, R.string.read_aloud_timer_30_minutes)
-            menu.add(0, MENU_STOP, 3, R.string.stop)
+            menu.add(
+                0, MENU_PLAY_PAUSE, 0,
+                if (BaseReadAloudService.pause) R.string.resume else R.string.pause,
+            )
+            menu.add(0, MENU_PREV_CHAPTER, 1, R.string.previous_chapter)
+            menu.add(0, MENU_NEXT_CHAPTER, 2, R.string.next_chapter)
+            menu.add(0, MENU_TIMER, 3, R.string.read_aloud_timer_30_minutes)
+            menu.add(0, MENU_SETTINGS, 4, R.string.setting)
+            menu.add(0, MENU_STOP, 5, R.string.stop)
             setOnMenuItemClickListener {
                 when (it.itemId) {
+                    MENU_PLAY_PAUSE -> togglePlay(activity)
                     MENU_PREV_CHAPTER -> ReadAloud.prevChapter(activity)
                     MENU_NEXT_CHAPTER -> ReadAloud.nextChapter(activity)
                     MENU_TIMER -> ReadAloud.setTimer(activity, TIMER_MINUTES)
+                    MENU_SETTINGS -> ReadAloudConfigDialog().show(
+                        activity.supportFragmentManager,
+                        "readAloudConfigDialog",
+                    )
+
                     MENU_STOP -> {
                         ReadAloud.stop(activity)
                         hide(activity)
@@ -266,62 +258,6 @@ object GlobalReadAloudBar {
             ReadAloud.pause(activity)
         }
         refresh(activity)
-    }
-
-    /** 从圆点原位展开为横向控制条，贴右时向左生长，贴左时向右生长。 */
-    private fun setExpanded(
-        activity: AppCompatActivity,
-        container: FrameLayout,
-        ball: View,
-        edge: Int,
-        expanded: Boolean,
-        animate: Boolean = true,
-    ) {
-        val binding = ViewGlobalReadAloudBarBinding.bind(ball)
-        if (expandedBalls.contains(ball) == expanded) return
-        widthAnimators.remove(ball)?.cancel()
-        val params = ball.layoutParams as? FrameLayout.LayoutParams ?: return
-        val density = ball.resources.displayMetrics.density
-        val collapsedWidth = (BALL_DP * density).roundToInt()
-        val expandedWidth = ((BALL_DP + ACTION_DP * ACTION_COUNT) * density).roundToInt()
-        val targetWidth = if (expanded) {
-            min(expandedWidth, (container.width - edge * 2).coerceAtLeast(collapsedWidth))
-        } else {
-            collapsedWidth
-        }
-        if (expanded) {
-            expandedBalls.add(ball)
-            binding.llGlobalAloudActions.isVisible = true
-        } else {
-            expandedBalls.remove(ball)
-        }
-        val startWidth = params.width.takeIf { it > 0 } ?: collapsedWidth
-
-        fun applyWidth(width: Int) {
-            params.width = width
-            ball.layoutParams = params
-            applyPosition(activity, ball, container, edge)
-        }
-
-        if (!animate || startWidth == targetWidth) {
-            applyWidth(targetWidth)
-            if (!expanded) binding.llGlobalAloudActions.isVisible = false
-            return
-        }
-
-        val animator = ValueAnimator.ofInt(startWidth, targetWidth).apply {
-            duration = EXPAND_DURATION_MS
-            addUpdateListener { applyWidth(it.animatedValue as Int) }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    if (widthAnimators[ball] !== animation) return
-                    widthAnimators.remove(ball)
-                    binding.llGlobalAloudActions.isVisible = expanded
-                }
-            })
-        }
-        widthAnimators[ball] = animator
-        animator.start()
     }
 
     /** 按记忆的左右侧摆放并夹在可视范围内；球只贴左或贴右，不会停在中间挡正文。 */

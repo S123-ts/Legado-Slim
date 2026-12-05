@@ -3,6 +3,7 @@ package io.legado.app.ui.book.read
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -14,15 +15,18 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.view.menu.MenuItemImpl
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.get
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.size
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import com.jaredrummler.android.colorpicker.ColorPickerDialog
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener
@@ -40,7 +44,6 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.replaceBookAfterSourceChange
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookHighlight
-import io.legado.app.data.entities.BookProgress
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.data.entities.rule.ReviewRule
@@ -84,7 +87,6 @@ import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.isJsonObject
 import io.legado.app.model.localBook.EpubFile
 import io.legado.app.model.localBook.MobiFile
-import io.legado.app.receiver.NetworkChangedListener
 import io.legado.app.receiver.TimeBatteryReceiver
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.service.TtsProgress
@@ -101,6 +103,7 @@ import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.TEXT_COLOR
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.UNDERLINE_COLOR
 import io.legado.app.ui.book.read.config.MoreConfigDialog
 import io.legado.app.ui.book.read.config.ReadAloudDialog
+import io.legado.app.ui.book.read.config.ReadAloudSettingsDialog
 import io.legado.app.ui.book.read.config.ReaderMenuConfigDialog
 import io.legado.app.ui.book.read.config.ReadStyleDialog
 import io.legado.app.ui.book.read.config.TextSelectMenuConfigDialog
@@ -136,7 +139,6 @@ import io.legado.app.utils.ACache
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.Debounce
 import io.legado.app.utils.LogUtils
-import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.StartActivityContract
 import io.legado.app.utils.buildMainHandler
 import io.legado.app.utils.dismissDialogFragment
@@ -312,7 +314,13 @@ class ReadBookActivity : BaseReadBookActivity(),
         ReadAloudControls(
             binding.readAloudFloatBarContainer,
             { updateReadAloudFloatBar() },
-            { binding.readMenu.runMenuIn() },
+            { showReadAloudSettings() },
+            { showReadAloudDialog() },
+            { onClickReadAloud() },
+            {
+                binding.readMenu.findViewById<View>(R.id.bottom_menu)
+                    ?.takeIf { it.isShown }?.height ?: 0
+            },
         )
     }
     private val restoreAloudFollowRunnable = Runnable { restoreAloudFollowOnVisiblePage() }
@@ -342,11 +350,6 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     //恢复跳转前进度对话框的交互结果
     private var confirmRestoreProcess: Boolean? = null
-    private val networkChangedListener by lazy {
-        NetworkChangedListener(this)
-    }
-    private var justInitData: Boolean = false
-    private var syncDialog: AlertDialog? = null
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -356,7 +359,6 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBundle("pdfZoom", binding.readView.pdfZoom.save())
-        outState.putBundle("aloudControls", aloudControls.save())
         editingHighlight?.let { outState.putParcelable(STATE_EDITING_HIGHLIGHT, it) }
         super.onSaveInstanceState(outState)
     }
@@ -373,7 +375,6 @@ class ReadBookActivity : BaseReadBookActivity(),
             }
         }
         binding.readView.pdfZoom.restore(savedInstanceState?.getBundle("pdfZoom"))
-        aloudControls.restore(savedInstanceState?.getBundle("aloudControls"))
         binding.cursorLeft.setColorFilter(accentColor)
         binding.cursorRight.setColorFilter(accentColor)
         binding.cursorLeft.setOnTouchListener(this)
@@ -381,14 +382,22 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.readAloudFloatBarContainer.ivPauseAloud.setOnClickListener {
             if (BaseReadAloudService.pause) ReadAloud.resume(this) else ReadAloud.pause(this)
         }
-        binding.readAloudFloatBarContainer.llBackToSpeech.setOnClickListener {
+        // 关闭即停止听书；书内右侧留「听」按钮，可从当前页重新开始
+        binding.readAloudFloatBarContainer.ivAloudClose.setOnClickListener {
+            ReadAloud.stop(this)
+            aloudControls.showLauncher()
+        }
+        // 菜单收起时的页脚迷你暂停
+        binding.llAloudMini.setOnClickListener {
+            if (!BaseReadAloudService.isRun) return@setOnClickListener
+            if (BaseReadAloudService.pause) ReadAloud.resume(this) else ReadAloud.pause(this)
+        }
+        // 手动翻页脱离后常驻的「原进度 / 从本页听」胶囊
+        binding.llDetachedBack.setOnClickListener {
             backToSpeakingPosition()
         }
-        binding.readAloudFloatBarContainer.llReadFromHere.setOnClickListener {
+        binding.llDetachedHere.setOnClickListener {
             ReadBook.readAloud()
-        }
-        binding.readAloudFloatBarContainer.ivAloudSettings.setOnClickListener {
-            showReadAloudDialog()
         }
         window.setBackgroundDrawable(null)
         upScreenTimeOut()
@@ -425,7 +434,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                 false
             }
         }
-        justInitData = true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -468,7 +476,6 @@ class ReadBookActivity : BaseReadBookActivity(),
             bookChanged = false
             ReadBook.callBack = this
             viewModel.initData(intent)
-            justInitData = true
         } else {
             //web端阅读时，app处于阅读界面，本地记录会覆盖web保存的进度，在此处恢复
             ReadBook.webBookProgress?.let {
@@ -481,14 +488,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.readView.upTime()
         updateReadAloudFloatBar()
         screenOffTimerStart()
-        // 网络监听，当从无网切换到网络环境时同步进度（注意注册的同时就会收到监听，因此界面激活时无需重复执行同步操作）
-        networkChangedListener.register()
-        networkChangedListener.onNetworkChanged = {
-            // 当网络是可用状态且无需初始化时同步进度（初始化中已有同步进度逻辑）
-            if (AppConfig.syncBookProgressPlus && NetworkUtils.isAvailable() && !justInitData && ReadBook.inBookshelf) {
-                ReadBook.syncProgress({ progress -> sureNewProgress(progress) })
-            }
-        }
     }
 
     override fun onPostResume() {
@@ -518,17 +517,11 @@ class ReadBookActivity : BaseReadBookActivity(),
         unregisterReceiver(timeBatteryReceiver)
         upSystemUiVisibility()
         if (!BuildConfig.DEBUG && ReadBook.inBookshelf) {
-            if (AppConfig.syncBookProgressPlus) {
-                ReadBook.syncProgress()
-            } else {
-                ReadBook.uploadProgress()
-            }
+            ReadBook.uploadProgress()
         }
         if (!BuildConfig.DEBUG) {
             Backup.autoBack(this)
         }
-        justInitData = false
-        networkChangedListener.unRegister()
     }
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
@@ -1534,7 +1527,6 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun pageChanged() {
         pageChanged = true
-        if (!isScroll) aloudControls.onMovement(100f)
         binding.readView.onPageChange()
         highlightPopup?.dismiss()
         handler.post {
@@ -1550,14 +1542,20 @@ class ReadBookActivity : BaseReadBookActivity(),
     override fun onReadScroll(offset: Int) {
         if (BaseReadAloudService.isRun && !isAutoPage) {
             ReadAloud.detachReadAloudFollow()
-            aloudControls.onMovement(-offset * 100f / ChapterProvider.visibleHeight.coerceAtLeast(1))
             scheduleAloudFollowCheck()
         }
     }
 
     fun showReadAloudControls(resetPosition: Boolean = false) {
-        aloudControls.reveal(resetPosition)
+        if (resetPosition) aloudControls.resetPosition()
+        binding.readMenu.runMenuIn()
         scheduleAloudFollowCheck()
+    }
+
+    /** 只清除浮条拖动位置，不打开阅读菜单。 */
+    fun resetReadAloudControlsPosition() {
+        aloudControls.resetPosition()
+        updateReadAloudFloatBar()
     }
 
     private fun scheduleAloudFollowCheck() {
@@ -1712,20 +1710,14 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun showActionMenu() {
         when {
-            BaseReadAloudService.isRun -> {
-                showReadAloudControls()
-                // 浮条能否显示由「跟随朗读 / 显示暂停控件 / 显示定位控件」共同决定:
-                // 例如跟随朗读时关掉暂停控件, 浮条就不再显示。此时若仍只走浮条入口,
-                // 点屏幕将毫无反应, 故退回朗读对话框, 保证始终有可达的控制入口。
-                // 菜单已展开时浮条本就应隐藏, 不能据此弹对话框, 故排除该情况。
-                if (!aloudControls.isBarVisible && !menuLayoutIsVisible) {
-                    showReadAloudDialog()
-                }
-            }
             isAutoPage -> showDialogFragment<AutoReadDialog>()
             isShowingSearchResult -> binding.searchMenu.runMenuIn()
             else -> binding.readMenu.runMenuIn()
         }
+    }
+
+    private fun showReadAloudSettings() {
+        showDialogFragment<ReadAloudSettingsDialog>()
     }
 
     override fun showReadAloudDialog() {
@@ -1859,6 +1851,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             binding.searchMenu.invisible()
             ReadBook.clearSearchResult()
             binding.readView.cancelSelect(true)
+            updateReadAloudFloatBar()
         }
     }
 
@@ -2362,6 +2355,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
 
     override fun onClickReadAloud() {
+        aloudControls.hideLauncher()
         autoPageStop()
         when {
             !BaseReadAloudService.isRun -> {
@@ -2554,16 +2548,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    private fun sureSyncProgress(progress: BookProgress) {
-        alert(R.string.get_book_progress) {
-            setMessage(R.string.current_progress_exceeds_cloud)
-            okButton {
-                ReadBook.setProgress(progress)
-            }
-            noButton()
-        }
-    }
-
     override fun skipToChapter(index: Int) {
         ReadBook.saveCurrentBookProgress() //退出章节跳转恢复此时进度
         viewModel.openChapter(index)
@@ -2588,12 +2572,61 @@ class ReadBookActivity : BaseReadBookActivity(),
         menuShowing: Boolean = false,
         menuHiding: Boolean = false,
     ) {
-        val menuVisible = when {
-            menuShowing -> true
-            menuHiding -> bottomDialog > 0 || binding.searchMenu.bottomMenuVisible
-            else -> menuLayoutIsVisible
+        // 与参考产品一致：浮条随阅读菜单一起出现；底部对话框、搜索面板展开时让位
+        val chromeVisible = when {
+            menuShowing -> bottomDialog == 0 && !isShowingSearchResult
+            menuHiding -> false
+            else -> binding.readMenu.isVisible && bottomDialog == 0 &&
+                !binding.searchMenu.bottomMenuVisible
         }
-        aloudControls.update(menuVisible)
+        aloudControls.update(chromeVisible)
+        updateAloudMiniFooter(chromeVisible)
+    }
+
+    /** 菜单收起且朗读中：底部一条；跟随中只有暂停，脱离后原进度/从本页听/暂停同排。 */
+    private fun updateAloudMiniFooter(chromeVisible: Boolean) {
+        val running = BaseReadAloudService.isRun
+        val showRow = running && !chromeVisible && bottomDialog == 0 &&
+            !binding.searchMenu.bottomMenuVisible && !isShowingSearchResult
+        binding.llAloudBottomRow.isVisible = showRow
+        if (!showRow) return
+        val detached = !ReadAloud.followReadAloudPosition
+        binding.llDetachedBack.isVisible = detached
+        binding.llDetachedHere.isVisible = detached
+        binding.vDetachedDivider.isVisible = detached
+        binding.vMiniDivider.isVisible = detached
+        val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(
+            WindowInsetsCompat.Type.systemBars(),
+        )
+        val bottomInset = insets?.bottom ?: 0
+        binding.llAloudBottomRow.updateLayoutParams<FrameLayout.LayoutParams> {
+            bottomMargin = bottomInset
+        }
+        val paused = BaseReadAloudService.pause
+        binding.ivAloudMiniIcon.setImageResource(
+            if (paused) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
+        )
+        binding.tvAloudMiniLabel.setText(
+            if (paused) R.string.read_aloud_mini_resume else R.string.read_aloud_mini_pause,
+        )
+        // 底部条用阅读主题底色，避免与应用夜间主题色冲突而看不清
+        val bg = bottomBackground
+        val foreground = getPrimaryTextColor(ColorUtils.isColorLight(bg))
+        val density = resources.displayMetrics.density
+        binding.llAloudBottomRow.background = GradientDrawable().apply {
+            cornerRadius = 20 * density
+            setColor(bg)
+            setStroke(density.toInt().coerceAtLeast(1), ColorUtils.withAlpha(foreground, .2f))
+        }
+        binding.llAloudBottomRow.elevation = 4 * density
+        binding.ivAloudMiniIcon.setColorFilter(foreground)
+        binding.tvAloudMiniLabel.setTextColor(foreground)
+        binding.ivDetachedBack.setColorFilter(foreground)
+        binding.ivDetachedHere.setColorFilter(foreground)
+        binding.tvDetachedBack.setTextColor(foreground)
+        binding.tvDetachedHere.setTextColor(foreground)
+        binding.vDetachedDivider.setBackgroundColor(ColorUtils.withAlpha(foreground, .3f))
+        binding.vMiniDivider.setBackgroundColor(ColorUtils.withAlpha(foreground, .3f))
     }
 
     override fun onLayoutPageCompleted(index: Int, page: TextPage) {
@@ -2829,18 +2862,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    override fun sureNewProgress(progress: BookProgress) {
-        syncDialog?.dismiss()
-        syncDialog = alert(R.string.get_book_progress) {
-            setMessage(R.string.cloud_progress_exceeds_current)
-            okButton {
-                ReadAloud.detachReadAloudFollow()
-                ReadBook.setProgress(progress)
-            }
-            noButton()
-        }
-    }
-
     override fun finish() {
         val book = ReadBook.book ?: return super.finish()
         if (ReadBook.inBookshelf) {
@@ -2947,8 +2968,14 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
         observeEventSticky<TtsProgress>(EventBus.TTS_PROGRESS) { progress ->
             if (ReadBook.book?.bookUrl != progress.bookUrl) return@observeEventSticky
+            // 朗读已进入别的章节而阅读页还没跟上时，新章的字符偏移不能套到旧章正文上，
+            // 否则高亮会落到旧章里位置相近的段落（表现为"跳到别处"）。
+            if (progress.chapterIndex >= 0 && progress.chapterIndex != ReadBook.durChapterIndex) {
+                return@observeEventSticky
+            }
             lastReadAloudChapterStart = progress.chapterStart
-            lastReadAloudChapterIndex = ReadAloud.readAloudChapterIndex
+            lastReadAloudChapterIndex = progress.chapterIndex.takeIf { it >= 0 }
+                ?: ReadAloud.readAloudChapterIndex
             if (!ReadAloud.followReadAloudPosition) {
                 updateCrossPageAloudHighlight()
                 scheduleAloudFollowCheck()

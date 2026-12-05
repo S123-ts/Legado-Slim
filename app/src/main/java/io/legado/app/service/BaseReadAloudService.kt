@@ -94,8 +94,36 @@ internal fun findReadAloudSentenceStart(text: String, visibleOffset: Int): Int {
     return sentenceIterator.preceding(searchOffset).coerceAtLeast(0)
 }
 
-/** 朗读进度事件负载：书号 + 章内字符偏移 */
-data class TtsProgress(val bookUrl: String, val chapterStart: Int)
+/** 朗读进度落盘间隔(毫秒): 播放中按此间隔写一次, 避免进程被回收时丢失本节已听进度 */
+internal const val SPEECH_PROGRESS_SAVE_INTERVAL_MS = 5000L
+
+/**
+ * 朗读进度是否该落盘(纯函数, 不依赖 Android API, 便于单测)。
+ *
+ * @param now 当前时刻, 调用方传 [SystemClock.elapsedRealtime] (单调时钟, 不受系统校时影响)
+ * @param lastSaveAt 上次落盘时刻, 0 表示本次朗读还没落过盘
+ */
+internal fun shouldSaveSpeechProgress(
+    now: Long,
+    lastSaveAt: Long,
+    interval: Long = SPEECH_PROGRESS_SAVE_INTERVAL_MS
+): Boolean {
+    // 从未落盘时立即写一次, 不必等满一个间隔
+    if (lastSaveAt <= 0L) return true
+    // 用差值比较: 时钟倒退(now < lastSaveAt)时差值为负, 自然不落盘
+    return now - lastSaveAt >= interval
+}
+
+/**
+ * 朗读进度事件负载：书号 + 章内字符偏移 + 偏移所属的章节索引。
+ * 章节索引不可省：接收方（阅读页）用它判断该偏移能否套到当前显示的章节上，
+ * 缺了它跨章瞬间会把新章偏移标到旧章正文。
+ */
+data class TtsProgress(
+    val bookUrl: String,
+    val chapterStart: Int,
+    val chapterIndex: Int = -1,
+)
 
 /**
  * 朗读服务
@@ -178,6 +206,11 @@ abstract class BaseReadAloudService : BaseService(),
         @JvmStatic
         val speechBookCover: String?
             get() = speechBook?.getDisplayCover()
+
+        /** 当前朗读书籍地址；全局球点封面返回书籍时使用。 */
+        @JvmStatic
+        val currentSpeechBookUrl: String?
+            get() = speechBookUrl
 
         @JvmStatic
         @Volatile
@@ -273,6 +306,8 @@ abstract class BaseReadAloudService : BaseService(),
     private var needResumeOnAudioFocusGain = false
     private var needResumeOnCallStateIdle = false
     private var registeredPhoneStateListener = false
+    /** 上次落盘时刻; 在 TTS 回调线程写、主线程(pause/onDestroy)也写, 故用 @Volatile */
+    @Volatile
     private var lastProgressSaveAt = 0L
     private val chapterStopTimer = ChapterStopTimer()
     private var dsJob: Job? = null
@@ -561,15 +596,28 @@ abstract class BaseReadAloudService : BaseService(),
 
     abstract fun upSpeechRate(reset: Boolean = false)
 
-    fun upTtsProgress(progress: Int) {
+    /**
+     * @param estimated 无逐字回调的引擎按语速估算出的推进位置。只用于视觉（高亮/翻页），
+     *   不写阅读进度：估算有误差，落盘会让"听哪读到哪"的位置被带偏。
+     */
+    fun upTtsProgress(progress: Int, estimated: Boolean = false) {
         readAloudChapterStart = progress
         val bookUrl = speechBook?.bookUrl ?: return
         // 播放中按间隔落盘, 避免进程被系统回收时丢失本节已听进度。
         // 用 elapsedRealtime 而非 wall clock: 系统校时或手动改时间不会让节流失效。
-        if (SystemClock.elapsedRealtime() - lastProgressSaveAt >= 5000L) {
+        if (!estimated &&
+            shouldSaveSpeechProgress(SystemClock.elapsedRealtime(), lastProgressSaveAt)
+        ) {
             saveSpeechProgress()
         }
-        postEvent(EventBus.TTS_PROGRESS, TtsProgress(bookUrl, progress))
+        postEvent(
+            EventBus.TTS_PROGRESS,
+            TtsProgress(
+                bookUrl = bookUrl,
+                chapterStart = progress,
+                chapterIndex = textChapter?.chapter?.index ?: -1,
+            )
+        )
     }
 
     private fun prevP() {
@@ -626,7 +674,8 @@ abstract class BaseReadAloudService : BaseService(),
                     && readAloudNumber >= it.getReadLength(pageIndex + 1)
                 ) {
                     pageIndex++
-                    if (isSpeechBookVisible()) {
+                    // 手动翻页后停止自动翻页，只推进朗读页游标
+                    if (isSpeechBookVisible() && shouldSyncSpeechNavigation()) {
                         ReadBook.moveToNextPage(syncReadAloudFollow = true)
                     }
                 }

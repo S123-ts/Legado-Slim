@@ -1,110 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 书内朗读控制：点屏幕随阅读菜单出现/收起。
+     跟随与脱离朗读位置都显示同一条 封面/暂停/设置/关闭 胶囊，点封面打开控制面板；
+     关闭后在菜单里显示封面圆球作「听」入口（点球从当前页重新开始）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/read_aloud_float_bar"
-    android:layout_width="match_parent"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_gravity="center_horizontal|bottom"
     android:layout_marginStart="16dp"
     android:layout_marginEnd="16dp"
     android:layout_marginBottom="24dp"
-    android:background="@drawable/bg_read_aloud_float_bar"
-    android:elevation="6dp"
-    android:orientation="horizontal"
     android:visibility="gone">
 
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/iv_pause_aloud"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:minWidth="48dp"
-        android:minHeight="48dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/pause"
-        android:padding="12dp"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_pause_24dp"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:id="@+id/ll_back_to_speech"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/iv_back_to_speech"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@string/back_to_speaking_position"
-            android:src="@drawable/ic_read_aloud" />
-
-        <TextView
-            android:id="@+id/tv_back_to_speech"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="2"
-            android:text="@string/back_to_speaking_position"
-            android:textSize="14sp" />
-    </LinearLayout>
-
+    <!-- 拖动热区放在内容后面，避免抢走按钮的点击 -->
     <View
-        android:id="@+id/v_bar_divider"
-        android:layout_width="1dp"
-        android:layout_height="20dp"
-        android:layout_gravity="center_vertical"
-        android:background="@color/bg_divider_line" />
+        android:id="@+id/v_aloud_drag_handle"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <LinearLayout
-        android:id="@+id/ll_read_from_here"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:id="@+id/ll_aloud_bar"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_read_aloud_float_bar"
+        android:elevation="6dp"
+        android:orientation="horizontal">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/iv_read_from_here"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@string/read_aloud_from_here"
-            android:src="@drawable/ic_play_24dp" />
-
-        <TextView
-            android:id="@+id/tv_read_from_here"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:id="@+id/iv_aloud_cover"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center_vertical"
             android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="2"
-            android:text="@string/read_aloud_from_here"
-            android:textSize="14sp" />
+            android:contentDescription="@string/read_aloud"
+            android:scaleType="centerCrop"
+            android:src="@drawable/icon_read_book" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/iv_pause_aloud"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/pause"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_pause_24dp" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/iv_aloud_settings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/setting"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_settings" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/iv_aloud_close"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/stop"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_baseline_close" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/iv_aloud_settings"
+    <!-- 「听」入口：与全局朗读球同款（48dp 圆、bg_read_aloud_ball、水波纹、圆形封面） -->
+    <LinearLayout
+        android:id="@+id/ll_aloud_ball_group"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:minWidth="48dp"
-        android:minHeight="48dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/setting"
-        android:padding="12dp"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_settings" />
-</LinearLayout>
+        android:layout_gravity="center"
+        android:background="@drawable/bg_read_aloud_ball"
+        android:elevation="8dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/iv_aloud_ball"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/read_aloud"
+            android:focusable="true"
+            android:scaleType="centerCrop"
+            android:src="@drawable/icon_read_book" />
+    </LinearLayout>
+
+</FrameLayout>

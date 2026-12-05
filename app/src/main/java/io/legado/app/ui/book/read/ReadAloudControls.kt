@@ -2,122 +2,142 @@ package io.legado.app.ui.book.read
 
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
+import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
-import android.util.TypedValue
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.core.widget.TextViewCompat
 import io.legado.app.R
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.ViewReadAloudFloatBarBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
+import io.legado.app.model.BookCover
 import io.legado.app.model.ReadAloud
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.dpToPx
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
-/** Reader-only controls; positions are fractions of the safe viewport, so rotation stays reachable. */
 /** 书内是否显示悬浮朗读控件。关闭后正文保持干净，控制入口在菜单「朗读」。 */
 private const val READER_ALOUD_CONTROLS_VISIBLE = true
-/** 浮条最小宽度：两个文本段 + 设置键，保证每段不窄于约 56dp。 */
-private const val MIN_CONTROL_WIDTH_DP = 168
-/** 低于默认宽度时切换短文案并隐藏图标，避免全称被压到过小字号。 */
-private const val COMPACT_CONTROL_WIDTH_DP = 288
+/** 浮条高度，按钮按此高度取触摸区。 */
+private const val BAR_HEIGHT_DP = 44
+/** 左侧封面缩略图直径。 */
+private const val COVER_SIZE_DP = 36
+/** 浮条按钮尺寸，图标 24dp、内边距 8dp，视觉间距收紧。 */
+private const val BUTTON_SIZE_DP = 40
+private const val BUTTON_PADDING_DP = 8
+/** 悬浮球直径，与全局朗读球一致。 */
+private const val BALL_SIZE_DP = 48
+/** 浮条与屏幕边缘的最小间距。 */
+private const val EDGE_MARGIN_DP = 8
 
+/**
+ * 书内朗读控制：随阅读菜单一起出现/收起（不常驻、不定时隐藏）。
+ * 跟随与脱离朗读位置都显示同一条 封面/暂停/设置/关闭 胶囊，点封面打开控制面板；
+ * 关闭后在菜单里留一个封面圆球作「听」入口，可从当前页重新开始。
+ */
 class ReadAloudControls(
     private val binding: ViewReadAloudFloatBarBinding,
     private val refresh: () -> Unit,
-    private val onLongPress: () -> Unit,
+    private val onOpenSettings: () -> Unit,
+    private val onOpenPanel: () -> Unit,
+    private val onStartReadAloud: () -> Unit,
+    private val bottomInset: () -> Int,
 ) : SharedPreferences.OnSharedPreferenceChangeListener {
     private val bar = binding.root
+    private val barContent = binding.llAloudBar
     private val context = bar.context
     private val prefs = context.defaultSharedPreferences
     private val parent get() = bar.parent as ViewGroup
 
-    /** 浮条当前是否真的显示；受「跟随朗读 / 暂停控件 / 定位控件 / 自动隐藏」多个开关共同控制。 */
-    val isBarVisible: Boolean get() = bar.isVisible
-
-    private var menuVisible = false
-    private var hidden = false
-    private var movement = 0f
-    private var wasFollowing = true
-    private var running = false
+    /** 用户从浮条关闭听书后显示「听」重开按钮。 */
+    private var launcherVisible = false
+    /** 已加载封面，避免重复设置造成闪烁。 */
+    private var coverKey: String? = null
     private var dragging = false
     private var downX = 0f
     private var downY = 0f
     private var initialX = 0f
     private var initialY = 0f
-    private val layoutListener = View.OnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
-        if (view === parent && right - left != oldRight - oldLeft && bar.isVisible) {
-            updateSize(binding.ivPauseAloud.isVisible)
+
+    private val layoutListener =
+        View.OnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (view === parent && right - left != oldRight - oldLeft && bar.isVisible) {
+                refresh()
+            }
+            if (!dragging) position()
         }
-        if (!dragging) position()
-    }
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(this)
+        // 旧默认透明度 90% 会把正文透出来，存量值迁移到新的不透明默认
+        if (prefs.getInt(PreferKey.readAloudControlsOpacity, 100) == 90) {
+            prefs.edit().putInt(PreferKey.readAloudControlsOpacity, 100).apply()
+        }
         bar.addOnLayoutChangeListener(layoutListener)
         parent.addOnLayoutChangeListener(layoutListener)
+        listOf(binding.ivAloudCover, binding.ivAloudBall).forEach { view ->
+            view.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+            view.clipToOutline = true
+        }
         listOf(
-            bar,
+            binding.vAloudDragHandle,
+            binding.ivAloudCover,
             binding.ivPauseAloud,
             binding.ivAloudSettings,
-            binding.llBackToSpeech,
-            binding.llReadFromHere,
+            binding.ivAloudClose,
         ).forEach { it.setOnTouchListener(::onTouch) }
-        binding.ivPauseAloud.setOnLongClickListener {
-            ReadAloud.stop(context)
-            true
-        }
-        bar.setOnLongClickListener {
-            onLongPress()
-            true
-        }
+        binding.ivAloudCover.setOnClickListener { onOpenPanel() }
+        binding.ivAloudSettings.setOnClickListener { onOpenSettings() }
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         if (key?.startsWith("readAloudControls") == true) {
-            if (key != PreferKey.readAloudControlsX && key != PreferKey.readAloudControlsY) reveal()
-            else position()
+            if (key == PreferKey.readAloudControlsX || key == PreferKey.readAloudControlsY) {
+                position()
+            } else {
+                refresh()
+            }
         }
     }
 
-    fun update(menuVisible: Boolean) {
-        this.menuVisible = menuVisible
-        val following = ReadAloud.followReadAloudPosition
+    fun update(chromeVisible: Boolean) {
         val isRun = BaseReadAloudService.isRun
-        if (isRun != running || following && !wasFollowing) {
-            hidden = false
-            movement = 0f
+        if (!isRun) {
+            updateLauncher(chromeVisible)
+            return
         }
-        running = isRun
-        wasFollowing = following
-        val showPause = following && prefs.getBoolean(PreferKey.readAloudControlsPause, true)
-        val shouldShow = READER_ALOUD_CONTROLS_VISIBLE && ReadAloudBarVisibility.shouldShow(
-            isRun, following, menuVisible, showPause,
-            prefs.getBoolean(PreferKey.readAloudControlsPosition, true),
-        ) && !hidden
-        bar.isVisible = shouldShow
-        if (!shouldShow) return
+        val visible = READER_ALOUD_CONTROLS_VISIBLE &&
+            ReadAloudBarVisibility.shouldShow(isRun, chromeVisible)
+        bar.isVisible = visible
+        if (!visible) return
+
+        binding.llAloudBar.isVisible = true
+        binding.llAloudBallGroup.isVisible = false
+        val showPause = prefs.getBoolean(PreferKey.readAloudControlsPause, true)
+        binding.ivAloudCover.isVisible = true
         binding.ivPauseAloud.isVisible = showPause
-        binding.llBackToSpeech.isVisible = !showPause
-        binding.llReadFromHere.isVisible = !showPause
-        binding.vBarDivider.isVisible = !showPause
         binding.ivAloudSettings.isVisible = true
+        // 关闭键与暂停开关解耦：任何状态下都能一步停止听书
+        binding.ivAloudClose.isVisible = true
         binding.ivPauseAloud.setImageResource(
             if (BaseReadAloudService.pause) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
         )
@@ -126,127 +146,154 @@ class ReadAloudControls(
         )
         val background = context.bottomBackground
         val foreground = context.getPrimaryTextColor(ColorUtils.isColorLight(background))
-        val opacity = prefs.getInt(PreferKey.readAloudControlsOpacity, 90).coerceIn(0, 100) / 100f
-        (bar.background.mutate() as GradientDrawable).apply {
+        val opacity = prefs.getInt(PreferKey.readAloudControlsOpacity, 100).coerceIn(0, 100) / 100f
+        (barContent.background.mutate() as GradientDrawable).apply {
             setColor(ColorUtils.withAlpha(background, opacity))
             setStroke(1.dpToPx(), ColorUtils.withAlpha(foreground, if (AppConfig.isEInkMode) 1f else .25f))
         }
         binding.ivPauseAloud.setColorFilter(foreground)
         binding.ivAloudSettings.setColorFilter(foreground)
-        binding.ivBackToSpeech.setColorFilter(foreground)
-        binding.ivReadFromHere.setColorFilter(foreground)
-        binding.tvBackToSpeech.setTextColor(foreground)
-        binding.tvReadFromHere.setTextColor(foreground)
-        binding.vBarDivider.setBackgroundColor(ColorUtils.withAlpha(foreground, .3f))
+        binding.ivAloudClose.setColorFilter(foreground)
+        loadCover()
         updateSize(showPause)
         position()
+        // 阅读菜单底栏与浮条同批布局；等布局完成后再按菜单高度校正一次
+        bar.doOnLayout { if (bar.isVisible) position() }
+    }
+
+    /** 关闭听书后在书内右侧显示「听」重开按钮。 */
+    fun showLauncher() {
+        launcherVisible = true
+        refresh()
+    }
+
+    /** 从「听」按钮重新开始朗读时收起重开按钮。 */
+    fun hideLauncher() {
+        launcherVisible = false
+    }
+
+    /** 「听」入口复用同一个封面圆球，随阅读菜单出现，不做常驻。 */
+    private fun updateLauncher(chromeVisible: Boolean) {
+        if (!launcherVisible || !chromeVisible) {
+            bar.isVisible = false
+            return
+        }
+        binding.llAloudBar.isVisible = false
+        binding.llAloudBallGroup.isVisible = true
+        binding.ivAloudBall.setOnClickListener { onStartReadAloud() }
+        val size = BALL_SIZE_DP.dpToPx()
+        bar.updateLayoutParams<FrameLayout.LayoutParams> {
+            this.width = size
+            this.height = size
+        }
+        loadCover()
+        val insets = ViewCompat.getRootWindowInsets(parent)?.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+        )
+        val edge = EDGE_MARGIN_DP.dpToPx()
+        val right = (parent.width - (insets?.right ?: 0) - size - edge).coerceAtLeast(edge)
+        val top = (parent.height * 0.72f).toInt().coerceIn(
+            edge,
+            (parent.height - (insets?.bottom ?: 0) - size - edge).coerceAtLeast(edge),
+        )
+        bar.x = right.toFloat()
+        bar.y = top.toFloat()
+        bar.isVisible = true
+        // 尺寸从长条切到 48dp 会重排布局，等布局完成后再按新的左边界重新定位
+        bar.doOnLayout {
+            if (launcherVisible && !BaseReadAloudService.isRun && bar.isVisible) {
+                bar.x = right.toFloat()
+                bar.y = top.toFloat()
+            }
+        }
     }
 
     private fun updateSize(showPause: Boolean) {
-        // 高度固定 48dp，保证触摸目标达标；宽度独立缩放，最小容纳两个文本段 + 设置键。
-        val height = 48.dpToPx()
-        val width = minOf(
-            readAloudControlWidth(prefs).dpToPx(),
-            (parent.width - 32.dpToPx()).coerceAtLeast(MIN_CONTROL_WIDTH_DP.dpToPx()),
-        ).coerceAtLeast(MIN_CONTROL_WIDTH_DP.dpToPx())
-        val compact = width < COMPACT_CONTROL_WIDTH_DP.dpToPx()
-        fun scaled(dp: Float) = dp.dpToPx().roundToInt()
+        val height = BAR_HEIGHT_DP.dpToPx()
+        val button = BUTTON_SIZE_DP.dpToPx()
+        val padding = BUTTON_PADDING_DP.dpToPx()
+        val edge = 4.dpToPx()
+        val width = edge + COVER_SIZE_DP.dpToPx() +
+            button * (if (showPause) 3 else 2) + edge
         bar.updateLayoutParams<FrameLayout.LayoutParams> {
-            this.width = if (showPause) height * 2 else width
+            this.width = width
             this.height = height
         }
-        (bar.background as GradientDrawable).cornerRadius = height / 2f
-        binding.ivPauseAloud.apply {
-            minimumWidth = 0
-            minimumHeight = 0
-            updateLayoutParams { this.width = height; this.height = height }
-            val padding = scaled(12f)
-            setPadding(padding, padding, padding, padding)
-        }
-        binding.ivAloudSettings.apply {
-            minimumWidth = 0
-            minimumHeight = 0
-            updateLayoutParams { this.width = height; this.height = height }
-            val padding = scaled(12f)
-            setPadding(padding, padding, padding, padding)
-        }
-        listOf(binding.llBackToSpeech, binding.llReadFromHere).forEach {
+        (barContent.background as GradientDrawable).cornerRadius = height / 2f
+        listOf(binding.ivPauseAloud, binding.ivAloudSettings, binding.ivAloudClose).forEach {
+            it.minimumWidth = 0
             it.minimumHeight = 0
-            it.updateLayoutParams { this.height = height }
-            val padding = scaled(if (compact) 2f else 8f)
-            it.setPaddingRelative(padding, 0, padding, 0)
-        }
-        listOf(binding.ivBackToSpeech, binding.ivReadFromHere).forEach {
-            it.isVisible = !compact
-            it.updateLayoutParams { this.width = scaled(20f); this.height = scaled(20f) }
-        }
-        binding.vBarDivider.updateLayoutParams {
-            this.width = scaled(1f).coerceAtLeast(1)
-            this.height = scaled(20f)
-        }
-        binding.tvBackToSpeech.setText(if (compact) R.string.read_aloud_back_short else R.string.back_to_speaking_position)
-        binding.tvReadFromHere.setText(if (compact) R.string.read_aloud_here_short else R.string.read_aloud_from_here)
-        listOf(binding.tvBackToSpeech, binding.tvReadFromHere).forEach { text ->
-            text.includeFontPadding = false
-            text.maxLines = if (compact) 1 else 2
-            text.updateLayoutParams<LinearLayout.LayoutParams> {
-                marginStart = if (compact) 0 else scaled(4f)
-                this.height = height
+            it.updateLayoutParams<LinearLayout.LayoutParams> {
+                this.width = button
+                this.height = button
+                gravity = Gravity.CENTER_VERTICAL
             }
-            // 字号随紧凑态切换，但不再乘缩放系数，避免被压到不可读的 1px。
-            val textPixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                if (compact) 13f else 14f, context.resources.displayMetrics).roundToInt().coerceAtLeast(2)
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(text, 1, textPixels, 1, TypedValue.COMPLEX_UNIT_PX)
+            it.setPadding(padding, padding, padding, padding)
         }
     }
 
-    fun onMovement(percentOfPage: Float) {
-        if (!BaseReadAloudService.isRun || ReadAloud.followReadAloudPosition || menuVisible || hidden ||
-            !prefs.getBoolean(PreferKey.readAloudControlsAutoHide, false) || percentOfPage <= 0f
-        ) return
-        movement += percentOfPage
-        if (movement >= prefs.getInt(PreferKey.readAloudControlsThreshold, 100).coerceIn(10, 500)) {
-            hidden = true
-            refresh()
+    /** 同一本书只加载一次封面，避免重复设置造成闪烁。 */
+    private fun loadCover() {
+        val cover = ReadAloud.readAloudCover
+        val key = cover ?: ""
+        if (coverKey == key) return
+        coverKey = key
+        val targets = listOf(binding.ivAloudCover, binding.ivAloudBall)
+        if (cover.isNullOrBlank()) {
+            targets.forEach { it.setImageDrawable(BookCover.defaultDrawable) }
+            return
+        }
+        targets.forEach {
+            BookCover.load(context, cover)
+                .circleCrop()
+                .into(it)
         }
     }
 
-    fun reveal(resetPosition: Boolean = false) {
-        hidden = false
-        movement = 0f
-        if (resetPosition) prefs.edit().remove(PreferKey.readAloudControlsX)
-            .remove(PreferKey.readAloudControlsY).apply()
-        refresh()
+    /** 恢复默认位置：清除拖动记忆，下次显示时回到左下角。 */
+    fun resetPosition() {
+        prefs.edit()
+            .remove(PreferKey.readAloudControlsX)
+            .remove(PreferKey.readAloudControlsY)
+            .apply()
     }
 
     private fun safeBounds(): FloatArray {
         val insets = ViewCompat.getRootWindowInsets(parent)?.getInsets(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
         )
-        val left = (insets?.left ?: 0).toFloat()
-        val top = (insets?.top ?: 0).toFloat()
+        val edge = EDGE_MARGIN_DP.dpToPx()
+        // 浮条随阅读菜单出现，必须让在底部工具栏上方
+        val inset = bottomInset().coerceAtLeast(0)
+        val left = (insets?.left ?: 0).toFloat() + edge
+        val top = (insets?.top ?: 0).toFloat() + edge
         return floatArrayOf(left, top,
-            (parent.width - (insets?.right ?: 0) - bar.width).toFloat().coerceAtLeast(left),
-            (parent.height - (insets?.bottom ?: 0) - bar.height).toFloat().coerceAtLeast(top))
+            (parent.width - (insets?.right ?: 0) - bar.width - edge).toFloat().coerceAtLeast(left),
+            (parent.height - (insets?.bottom ?: 0) - bar.height - edge - inset - 8.dpToPx())
+                .toFloat().coerceAtLeast(top))
     }
 
     private fun position() {
+        // 停止态的「听」球位置由 updateLauncher 设定，这里不参与
+        if (!BaseReadAloudService.isRun) return
         if (bar.width == 0 || parent.height == 0 || dragging) return
         val (left, top, right, bottom) = safeBounds()
         val dock = prefs.getBoolean(PreferKey.readAloudControlsDock, false)
-        // Keep the last manually chosen position when dragging is disabled.
-        var x = prefs.getFloat(PreferKey.readAloudControlsX, .5f)
-        x = if (x.isFinite()) x.coerceIn(0f, 1f) else .5f
+        var x = prefs.getFloat(PreferKey.readAloudControlsX, 0f)
+        x = if (x.isFinite()) x.coerceIn(0f, 1f) else 0f
         if (dock) x = if (x < .5f) 0f else 1f
         val y = prefs.getFloat(PreferKey.readAloudControlsY, -1f)
         bar.x = left + (right - left) * x
         bar.y = if (y.isFinite() && y >= 0f) top + (bottom - top) * y.coerceIn(0f, 1f)
-            else (bottom - 24.dpToPx()).coerceAtLeast(top)
+            else bottom
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun onTouch(view: View, event: MotionEvent): Boolean {
-        if (!prefs.getBoolean(PreferKey.readAloudControlsDrag, false)) return false
+        if (!prefs.getBoolean(PreferKey.readAloudControlsDrag, false)) {
+            // 拖动关闭时热区仍吃掉触摸，防止点空隙穿透到正文误翻页或收起菜单；按钮各自走原生点击
+            return view === binding.vAloudDragHandle
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.rawX
@@ -297,20 +344,9 @@ class ReadAloudControls(
         return true
     }
 
-    fun save() = Bundle().apply { putBoolean("hidden", hidden); putFloat("movement", movement) }
-    fun restore(state: Bundle?) {
-        hidden = state?.getBoolean("hidden") ?: false
-        movement = state?.getFloat("movement") ?: 0f
-        running = BaseReadAloudService.isRun
-        wasFollowing = ReadAloud.followReadAloudPosition
-    }
     fun dispose() {
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         bar.removeOnLayoutChangeListener(layoutListener)
         parent.removeOnLayoutChangeListener(layoutListener)
     }
 }
-
-internal fun readAloudControlWidth(prefs: SharedPreferences): Int =
-    prefs.getInt(PreferKey.readAloudControlsWidth,
-        prefs.getInt(PreferKey.readAloudControlsSize, 48).coerceIn(48, 72) * 6).coerceIn(MIN_CONTROL_WIDTH_DP, 432)

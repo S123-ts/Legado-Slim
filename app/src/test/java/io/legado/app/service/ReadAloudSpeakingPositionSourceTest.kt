@@ -13,7 +13,7 @@ class ReadAloudSpeakingPositionSourceTest {
         // The service is the durable source of truth for the current spoken char position,
         // so a recreated Activity can jump back even before observing a TTS_PROGRESS event.
         assertTrue(serviceKt.contains("var readAloudChapterStart"))
-        assertTrue(serviceKt.contains("fun upTtsProgress(progress: Int)"))
+        assertTrue(serviceKt.contains("fun upTtsProgress(progress: Int, estimated: Boolean = false)"))
         assertTrue(serviceKt.contains("readAloudChapterStart = progress"))
     }
 
@@ -32,7 +32,8 @@ class ReadAloudSpeakingPositionSourceTest {
 
         assertTrue(activityKt.contains("lastReadAloudChapterIndex == speakingChapterIndex"))
         assertTrue(activityKt.contains("?: ReadAloud.readAloudChapterStart"))
-        assertTrue(activityKt.contains("lastReadAloudChapterIndex = ReadAloud.readAloudChapterIndex"))
+        assertTrue(activityKt.contains("lastReadAloudChapterIndex = progress.chapterIndex.takeIf"))
+        assertTrue(activityKt.contains("?: ReadAloud.readAloudChapterIndex"))
     }
 
     @Test

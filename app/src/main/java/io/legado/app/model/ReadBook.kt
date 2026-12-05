@@ -837,27 +837,20 @@ object ReadBook : CoroutineScope by MainScope() {
                 book.durChapterTime = System.currentTimeMillis()
                 chapterTitle?.let { book.durChapterTitle = it }
                 book.update()
-                // 朗读书恰为当前阅读书时同步内存态，避免退出阅读页时用旧值覆盖刚写入的进度
+                // 朗读书恰为当前阅读书时同步内存态，避免退出阅读页时用旧值覆盖刚写入的进度；
+                // 但用户手动翻页脱离跟随后，阅读位置由用户掌控，朗读进度只落库不改写当前页。
                 withContext(Main) {
                     val currentBook = this@ReadBook.book
                     if (currentBook?.bookUrl == bookUrl) {
-                        this@ReadBook.durChapterIndex = chapterIndex
-                        this@ReadBook.durChapterPos = chapterPos
+                        if (ReadAloud.followReadAloudPosition) {
+                            this@ReadBook.durChapterIndex = chapterIndex
+                            this@ReadBook.durChapterPos = chapterPos
+                        }
                         chapterTitle?.let { currentBook.durChapterTitle = it }
                     }
                 }
             }
         }
-    }
-
-    /** 云端进度同步已下线，保留本地处理 */
-    fun syncProgress(
-        newProgressAction: ((progress: BookProgress) -> Unit)? = null,
-        uploadSuccessAction: (() -> Unit)? = null,
-        syncSuccessAction: (() -> Unit)? = null
-    ) {
-        uploadSuccessAction?.invoke()
-        syncSuccessAction?.invoke()
     }
 
     private fun resetReadRecord(book: Book) {
@@ -2180,8 +2173,6 @@ object ReadBook : CoroutineScope by MainScope() {
         fun upPageAnim(upRecorder: Boolean = false)
 
         fun notifyBookChanged()
-
-        fun sureNewProgress(progress: BookProgress)
 
         fun cancelSelect()
     }

@@ -71,6 +71,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -92,9 +93,9 @@ class ReadAloudMenuUiTest {
     private val prefs = context.defaultSharedPreferences
     private val savedMenuHelp = LocalConfig.all["readMenuHelpVersion"]
     private val savedPreferences = listOf(PreferKey.readAloudControlsPause,
-        PreferKey.readAloudControlsRealtime, PreferKey.readAloudControlsPosition,
-        PreferKey.readAloudControlsAutoHide, PreferKey.readAloudFollowManualPage,
-        PreferKey.readAloudControlsDrag, PreferKey.readAloudControlsDock, PreferKey.readAloudControlsWidth,
+        PreferKey.readAloudControlsRealtime, "readAloudControlsPosition",
+        PreferKey.readAloudFollowManualPage,
+        PreferKey.readAloudControlsDrag, PreferKey.readAloudControlsDock, "readAloudControlsWidth",
         PreferKey.readAloudControlsX, PreferKey.readAloudControlsY,
         PreferKey.readAloudWakeLock, PreferKey.ttsTimer, PreferKey.readAloudStart,
         PreferKey.preDownloadNum,
@@ -116,8 +117,7 @@ class ReadAloudMenuUiTest {
     @Before fun setUp() {
         prefs.edit().putBoolean(PreferKey.readAloudControlsPause, true)
             .putBoolean(PreferKey.readAloudControlsRealtime, false)
-            .putBoolean(PreferKey.readAloudControlsPosition, true)
-            .putBoolean(PreferKey.readAloudControlsAutoHide, false)
+            .putBoolean("readAloudControlsPosition", true)
             .putBoolean(PreferKey.readAloudFollowManualPage, false).commit()
         LocalConfig.edit().putInt("readMenuHelpVersion", 1).commit()
         val file = File.createTempFile("aloud-menu-", ".txt", context.cacheDir).also { textFile = it }
@@ -179,12 +179,16 @@ class ReadAloudMenuUiTest {
         }.commit()
     }
 
+    @Ignore("书内朗读条长按操作已移除（2026-12-05）")
     @Test fun fixedPlayingControlLongPressStopsTheService() = verifyLongPressStops(paused = false, movable = false, width = 288)
 
+    @Ignore("书内朗读条长按操作已移除（2026-12-05）")
     @Test fun fixedPausedControlLongPressStopsTheService() = verifyLongPressStops(paused = true, movable = false, width = 288)
 
+    @Ignore("书内朗读条长按操作已移除（2026-12-05）")
     @Test fun movablePlayingControlLongPressStopsTheService() = verifyLongPressStops(paused = false, movable = true, width = 85)
 
+    @Ignore("书内朗读条长按操作已移除（2026-12-05）")
     @Test fun movablePausedControlLongPressStopsTheService() = verifyLongPressStops(paused = true, movable = true, width = 85)
 
     private fun startReadAloudService(paused: Boolean, movable: Boolean = false, width: Int = 288): TTSReadAloudService {
@@ -195,7 +199,7 @@ class ReadAloudMenuUiTest {
         scenario!!.onActivity { activity ->
             prefs.edit().putBoolean(PreferKey.readAloudControlsDrag, movable)
                 .putBoolean(PreferKey.readAloudControlsDock, false)
-                .putInt(PreferKey.readAloudControlsWidth, width)
+                .putInt("readAloudControlsWidth", width)
                 .putFloat(PreferKey.readAloudControlsX, .5f)
                 .putFloat(PreferKey.readAloudControlsY, .7f)
                 .putBoolean(PreferKey.readAloudWakeLock, false)
@@ -271,7 +275,7 @@ class ReadAloudMenuUiTest {
         FileInputStream(it.fileDescriptor).bufferedReader().use { reader -> reader.readText() }
     }
 
-    @Test fun returningFromAloudDialogKeepsControlsHiddenUntilMainMenuCloses() {
+    @Test fun returningFromAloudDialogRestoresControlsOverMainMenuAndHidesWithIt() {
         for (paused in listOf(false, true)) {
             scenario!!.onActivity { activity ->
                 playbackFlag("isRun", true)
@@ -279,7 +283,7 @@ class ReadAloudMenuUiTest {
                 BaseReadAloudService.restoreReadAloudFollow()
                 activity.showReadAloudControls()
             }
-            await("pause control visible") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
+            await("pause control visible with the menu") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
             scenario!!.onActivity { it.showReadAloudDialog() }
             await("aloud dialog visible") { it.bottomDialog == 1 }
             scenario!!.onActivity { assertFalse(it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible) }
@@ -287,32 +291,30 @@ class ReadAloudMenuUiTest {
             await("returned to main menu") { it.bottomDialog == 0 && it.findViewById<ReadMenu>(R.id.read_menu).isVisible }
             screenshot("aloud-main-menu-paused-$paused")
             scenario!!.onActivity {
-                assertFalse("Playback controls must remain hidden over the main menu",
+                assertTrue("Playback controls ride with the main menu",
                     it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible)
                 it.findViewById<ReadMenu>(R.id.read_menu).runMenuOut(anim = false)
             }
-            await("controls return after menu closes") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
+            await("controls hide with the menu") {
+                !it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible
+            }
         }
     }
 
     @Test fun independentSwitchesDefaultOnAndPreserveExplicitPauseOff() {
-        prefs.edit().remove(PreferKey.readAloudControlsRealtime).remove(PreferKey.readAloudControlsPause)
-            .remove(PreferKey.readAloudControlsPosition).commit()
+        prefs.edit().remove(PreferKey.readAloudControlsRealtime).remove(PreferKey.readAloudControlsPause).commit()
         scenario!!.onActivity { ReadAloudControlsDialog().showNow(it.supportFragmentManager, "controls-defaults") }
         onView(withText(R.string.read_aloud_controls_realtime)).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText(R.string.read_aloud_controls_pause)).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText(R.string.read_aloud_controls_position)).inRoot(isDialog()).check(matches(isDisplayed()))
         assertTrue(prefs.getBoolean(PreferKey.readAloudControlsRealtime, false))
         assertTrue(prefs.getBoolean(PreferKey.readAloudControlsPause, false))
-        assertTrue(prefs.getBoolean(PreferKey.readAloudControlsPosition, false))
         val positions = ArrayList<Int>()
-        for (title in listOf(R.string.read_aloud_controls_realtime, R.string.read_aloud_controls_pause,
-            R.string.read_aloud_controls_position)) {
+        for (title in listOf(R.string.read_aloud_controls_realtime, R.string.read_aloud_controls_pause)) {
             onView(withText(title)).inRoot(isDialog()).check { view, _ ->
                 positions += IntArray(2).also(view::getLocationOnScreen)[1]
             }
         }
-        assertTrue(positions[0] < positions[1] && positions[1] < positions[2])
+        assertTrue(positions[0] < positions[1])
         screenshot("aloud-independent-switches")
         onView(withText(R.string.read_aloud_controls_pause)).inRoot(isDialog()).perform(click())
         onView(withText(R.string.read_aloud_controls_pause)).inRoot(isDialog())
@@ -326,18 +328,12 @@ class ReadAloudMenuUiTest {
             BaseReadAloudService.restoreReadAloudFollow()
             it.showReadAloudControls()
         }
-        await("pause switch hides the attached control") {
-            !it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible
+        // 暂停控件关闭时浮条仍在：关闭键与暂停开关解耦
+        await("pause switch only hides the pause action") {
+            it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible &&
+                !it.findViewById<View>(R.id.iv_pause_aloud).isShown &&
+                it.findViewById<View>(R.id.iv_aloud_close).isShown
         }
-        scenario!!.onActivity { BaseReadAloudService.detachReadAloudFollow() }
-        await("position control is independent of pause switch") { it.findViewById<View>(R.id.ll_back_to_speech).isShown }
-        prefs.edit().putBoolean(PreferKey.readAloudControlsPosition, false)
-            .putBoolean(PreferKey.readAloudControlsPause, true).commit()
-        await("position switch hides the detached control") {
-            !it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible
-        }
-        scenario!!.onActivity { BaseReadAloudService.restoreReadAloudFollow() }
-        await("pause control is independent of position switch") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
     }
 
     @Test fun returningToLiveSpeechRestoresFollowButDisabledRealtimeKeepsManualReturn() {
@@ -352,25 +348,36 @@ class ReadAloudMenuUiTest {
         await("service progress highlights the actual first page") {
             ReadBook.durPageIndex == 0 && ReadBook.curTextChapter!!.getPage(0)!!.hasReadAloudSpan
         }
+        closeMenu()
         for (paused in listOf(false, true)) {
             scenario!!.onActivity { if (paused) ReadAloud.pause(it) else ReadAloud.resume(it) }
             await("requested playback state") { BaseReadAloudService.pause == paused }
             prefs.edit().putBoolean(PreferKey.readAloudControlsRealtime, true).commit()
             swipePage(next = true)
             await("manual departure stays detached after navigation (paused=$paused)") {
-                ReadBook.durPageIndex == 1 && !ReadAloud.followReadAloudPosition &&
-                    it.findViewById<View>(R.id.ll_back_to_speech).isShown
+                ReadBook.durPageIndex == 1 && !ReadAloud.followReadAloudPosition
+            }
+            await("detached controls stay in the bottom row") {
+                it.findViewById<View>(R.id.ll_detached_back).isShown
             }
             prefs.edit().putBoolean(PreferKey.readAloudControlsPause, false).commit()
             swipePage(next = false)
             await("return restores follow and highlight without overriding pause switch") {
                 ReadBook.durPageIndex == 0 && ReadAloud.followReadAloudPosition &&
-                    ReadBook.curTextChapter!!.getPage(0)!!.hasReadAloudSpan &&
-                    !it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible
+                    ReadBook.curTextChapter!!.getPage(0)!!.hasReadAloudSpan
             }
             assertEquals("Restoring follow must not change playback state", paused, BaseReadAloudService.pause)
+            openMenu()
+            await("pause switch only hides the pause action") {
+                it.findViewById<View>(R.id.read_aloud_float_bar_container).isVisible &&
+                    !it.findViewById<View>(R.id.iv_pause_aloud).isShown &&
+                    it.findViewById<View>(R.id.iv_aloud_close).isShown
+            }
+            closeMenu()
             prefs.edit().putBoolean(PreferKey.readAloudControlsPause, true).commit()
+            openMenu()
             await("pause control reappears on its own switch") { it.findViewById<View>(R.id.iv_pause_aloud).isShown }
+            closeMenu()
             screenshot("aloud-realtime-return-paused-$paused")
         }
         prefs.edit().putBoolean(PreferKey.readAloudControlsRealtime, false).commit()
@@ -378,14 +385,17 @@ class ReadAloudMenuUiTest {
         await("leave with realtime off") { ReadBook.durPageIndex == 1 && !ReadAloud.followReadAloudPosition }
         swipePage(next = false)
         await("realtime off keeps manual return at the speech page") {
-            ReadBook.durPageIndex == 0 && !ReadAloud.followReadAloudPosition &&
-                it.findViewById<View>(R.id.ll_back_to_speech).isShown
+            ReadBook.durPageIndex == 0 && !ReadAloud.followReadAloudPosition
         }
         screenshot("aloud-realtime-off-manual-return")
-        onView(withId(R.id.ll_back_to_speech)).perform(click())
+        await("detached controls visible after manual return") {
+            it.findViewById<View>(R.id.ll_detached_back).isShown
+        }
+        onView(withId(R.id.ll_detached_back)).perform(click())
         await("original position action still restores follow") {
             ReadAloud.followReadAloudPosition && ReadBook.curTextChapter!!.getPage(0)!!.hasReadAloudSpan
         }
+        closeMenu()
         prefs.edit().putBoolean(PreferKey.readAloudControlsRealtime, true).commit()
         swipePage(next = true)
         await("reader is ahead of the speech cursor") { ReadBook.durPageIndex == 1 && !ReadAloud.followReadAloudPosition }
@@ -725,7 +735,7 @@ class ReadAloudMenuUiTest {
             await("manual chapter departure keeps the service cursor") {
                 ReadBook.durChapterIndex == (if (paused) 0 else 2) &&
                     ReadBook.curTextChapter?.isCompleted == true && !ReadAloud.followReadAloudPosition &&
-                    it.findViewById<View>(R.id.ll_back_to_speech).isShown
+                    it.findViewById<View>(R.id.ll_detached_back).isShown
             }
             assertEquals(session, speechSession(service))
             if (download) BookHelp.delContent(fixture, chapters[1])
@@ -766,7 +776,7 @@ class ReadAloudMenuUiTest {
                         Unit
                     }
                 } else {
-                    onView(withId(R.id.ll_back_to_speech)).perform(click())
+                    onView(withId(R.id.ll_detached_back)).perform(click())
                 }
                 assertTrue("Returned chapter reaches the real layout callback", entered.await(10, TimeUnit.SECONDS))
                 await("target page is visible before chapter completion") {
@@ -837,7 +847,7 @@ class ReadAloudMenuUiTest {
         }
         await("scrolled page remains detached") {
             ReadBook.durPageIndex == 1 && !ReadAloud.followReadAloudPosition &&
-                it.findViewById<View>(R.id.ll_back_to_speech).isShown
+                it.findViewById<View>(R.id.ll_detached_back).isShown
         }
         var returnedLineTop = 0f
         scenario!!.onActivity {
@@ -855,6 +865,18 @@ class ReadAloudMenuUiTest {
                 it.findViewById<ReadView>(R.id.read_view).getReadAloudPos()!!.second.lineTop, .01f)
         }
         screenshot("aloud-realtime-scroll-return")
+    }
+
+    private fun openMenu() {
+        scenario!!.onActivity { it.showReadAloudControls() }
+        await("reader menu opened") { it.findViewById<ReadMenu>(R.id.read_menu).isVisible }
+    }
+
+    private fun closeMenu() {
+        scenario!!.onActivity {
+            it.findViewById<ReadMenu>(R.id.read_menu).runMenuOut(anim = false)
+        }
+        await("reader menu closed") { !it.findViewById<ReadMenu>(R.id.read_menu).isVisible }
     }
 
     private fun swipePage(next: Boolean) {
