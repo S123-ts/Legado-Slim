@@ -1,6 +1,7 @@
 package io.legado.app.help
 
 import io.legado.app.constant.AppConst
+import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.HttpTTS
@@ -16,6 +17,7 @@ import io.legado.app.help.source.BuiltinSourceSync
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.source.clearSharedGlobalState
 import io.legado.app.utils.GSON
+import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.fromJsonArray
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.printOnDebug
@@ -49,10 +51,28 @@ object DefaultData {
                 if (LocalConfig.needUpBookSources) {
                     importDefaultBookSources()
                 }
+                if (LocalConfig.needFanqieClickArea) {
+                    applyFanqieClickArea()
+                }
             }.onError {
                 it.printOnDebug()
             }
         }
+    }
+
+    /** 番茄式点击分区：左列上一页、中列菜单、右列下一页。 */
+    private fun applyFanqieClickArea() {
+        appCtx.defaultSharedPreferences.edit()
+            .putInt(PreferKey.clickActionTL, 2)
+            .putInt(PreferKey.clickActionTC, 0)
+            .putInt(PreferKey.clickActionTR, 1)
+            .putInt(PreferKey.clickActionML, 2)
+            .putInt(PreferKey.clickActionMC, 0)
+            .putInt(PreferKey.clickActionMR, 1)
+            .putInt(PreferKey.clickActionBL, 2)
+            .putInt(PreferKey.clickActionBC, 0)
+            .putInt(PreferKey.clickActionBR, 1)
+            .apply()
     }
 
     val bookSources: List<BookSource> by lazy {

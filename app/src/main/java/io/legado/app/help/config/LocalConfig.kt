@@ -59,6 +59,14 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
     val needUpHttpTTS: Boolean
         get() = !isLastVersion(8, "httpTtsVersion")
 
+    val needAddMyReadConfig: Boolean
+        // 2026-12-05 新增内置「我的」阅读预设，老用户升级时补写一次
+        get() = !isLastVersion(1, "myReadConfigVersion")
+
+    val needFanqieClickArea: Boolean
+        // 2026-12-05 点击分区改为番茄式（左上一页/中菜单/右下一页），老用户升级时覆盖一次
+        get() = !isLastVersion(1, "fanqieClickAreaVersion")
+
     val needUpTxtTocRule: Boolean
         get() = !isLastVersion(3, "txtTocRuleVersion")
 

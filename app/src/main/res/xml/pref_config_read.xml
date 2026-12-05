@@ -28,7 +28,7 @@
         app:isBottomBackground="true" />
 
     <io.legado.app.lib.prefs.SwitchPreference
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:key="hideNavigationBar"
         android:title="@string/pt_hide_navigation_bar"
         app:iconSpaceReserved="false"
@@ -284,7 +284,7 @@
         app:isBottomBackground="true" />
 
     <io.legado.app.lib.prefs.SwitchPreference
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:key="showReadTitleAddition"
         android:title="@string/show_read_title_addition" />
 

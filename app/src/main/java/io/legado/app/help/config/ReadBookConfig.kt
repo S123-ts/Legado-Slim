@@ -143,6 +143,8 @@ internal fun normalizeUnderlineConfigs(
 object ReadBookConfig {
     const val configFileName = "readConfig.json"
     const val shareConfigFileName = "shareReadConfig.json"
+    private const val myReadConfigName = "我的"
+    private const val defaultReadStyleIndex = 6
     val configFilePath = FileUtils.getPath(appCtx.filesDir, configFileName)
     val shareConfigFilePath = FileUtils.getPath(appCtx.filesDir, shareConfigFileName)
     val configList: ArrayList<Config> = arrayListOf()
@@ -227,6 +229,16 @@ object ReadBookConfig {
     init {
         initConfigs()
         initShareConfig()
+        ensureMyReadConfig()
+    }
+
+    private fun ensureMyReadConfig() {
+        if (!LocalConfig.needAddMyReadConfig || configList.any { it.name == myReadConfigName }) {
+            return
+        }
+        val myConfig = DefaultData.readConfigs.find { it.name == myReadConfigName } ?: return
+        configList.add(myConfig.copy())
+        saveNow()
     }
 
     @Synchronized
@@ -391,7 +403,7 @@ object ReadBookConfig {
                 readStyleSelect = value
             }
         }
-    var readStyleSelect = appCtx.getPrefInt(PreferKey.readStyleSelect)
+    var readStyleSelect = appCtx.getPrefInt(PreferKey.readStyleSelect, defaultReadStyleIndex)
         set(value) {
             val changed = field != value
             field = value
@@ -441,7 +453,7 @@ object ReadBookConfig {
         )
 
     var hideStatusBar = appCtx.getPrefBoolean(PreferKey.hideStatusBar)
-    var hideNavigationBar = appCtx.getPrefBoolean(PreferKey.hideNavigationBar)
+    var hideNavigationBar = appCtx.getPrefBoolean(PreferKey.hideNavigationBar, true)
     var useZhLayout = appCtx.getPrefBoolean(PreferKey.useZhLayout)
 
     val config get() = if (shareLayout) shareConfig else durConfig
