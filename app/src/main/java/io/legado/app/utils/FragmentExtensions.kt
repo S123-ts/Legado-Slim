@@ -103,8 +103,17 @@ fun Fragment.startActivityForBook(
     startActivity(intent)
 }
 
+/**
+ * 显示帮助文档
+ * 先读 web/help/md/，找不到回退 assets 根目录（如 storageHelp.md）；都没有则提示，不崩溃
+ */
 fun Fragment.showHelp(fileName: String) {
-    val mdText = String(requireContext().assets.open("web/help/md/${fileName}.md").readBytes())
+    val context = requireContext()
+    val mdText = context.readHelpTextOrNull(fileName)
+    if (mdText == null) {
+        context.toastOnUi("帮助文档不存在：${fileName}.md")
+        return
+    }
     showDialogFragment(
         TextDialog(getString(R.string.help), mdText, TextDialog.Mode.MD, showToc = true)
     )

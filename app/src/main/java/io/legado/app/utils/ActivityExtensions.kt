@@ -240,10 +240,15 @@ val Activity.navigationBarGravity: Int
     }
 
 /**
- * 显示目录help下的帮助文档
+ * 显示帮助文档
+ * 先读 web/help/md/，找不到回退 assets 根目录（如 storageHelp.md）；都没有则提示，不崩溃
  */
 fun AppCompatActivity.showHelp(fileName: String) {
-    val mdText = String(assets.open("web/help/md/${fileName}.md").readBytes())
+    val mdText = readHelpTextOrNull(fileName)
+    if (mdText == null) {
+        toastOnUi("帮助文档不存在：${fileName}.md")
+        return
+    }
     showDialogFragment(
         TextDialog(getString(R.string.help), mdText, TextDialog.Mode.MD, showToc = true)
     )

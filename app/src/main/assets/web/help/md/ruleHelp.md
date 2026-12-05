@@ -315,7 +315,6 @@ let options = {
 * 副文规则
 > 书籍为文本时，获取的内容会拼接到正文后面。  
 > 书籍为音频时，获取的内容作为歌词显示。  
-> 书籍为视频时，获取的内容作为弹幕文本来加载。  
 
 * 购买操作
 > 可直接填写链接或者JavaScript，如果执行结果是网络链接将会自动打开浏览器,js返回true自动刷新目录和当前章节
@@ -343,7 +342,7 @@ let options = {
 "clickClearCache" //点击详情页清理缓存按钮
 "clickCopyBookUrl" //点击详情页拷贝书籍URl按钮
 "clickCopyTocUrl" //点击详情页拷贝目录URl按钮
-"clickCopyPlayUrl" //音频、视频界面点击拷贝播放URL按钮
+"clickCopyPlayUrl" //音频界面点击拷贝播放URL按钮
 "clickBookLabel" //点击详情页标签
 "longClickBookLabel" //长按详情页标签；无默认操作
 // 上面的交互事件中，提供默认操作的事件可由回调结果控制

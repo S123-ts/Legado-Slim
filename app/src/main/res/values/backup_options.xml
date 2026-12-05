@@ -5,5 +5,4 @@
     <string name="auto_backup_interval_invalid">Enter a whole number of at least 1</string>
     <string name="auto_backup_destination_summary">%1$s · Every %2$d days</string>
     <string name="auto_backup_disabled">Disabled</string>
-    <string name="backup_destination_summary">Local backup</string>
 </resources>

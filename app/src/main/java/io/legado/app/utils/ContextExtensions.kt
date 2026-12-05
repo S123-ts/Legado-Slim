@@ -52,6 +52,7 @@ import splitties.systemservices.connectivityManager
 import splitties.systemservices.uiModeManager
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import kotlin.system.exitProcess
 
 inline fun <reified A : Activity> Context.startActivity(configIntent: Intent.() -> Unit = {}) {
@@ -431,3 +432,24 @@ val Context.channel: String
 
 val Context.isDebuggable: Boolean
     get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+/**
+ * 读取 assets 下的文本文件，文件不存在时返回 null（不抛异常）
+ */
+fun Context.readAssetsTextOrNull(path: String): String? {
+    return try {
+        assets.open(path).use { String(it.readBytes()) }
+    } catch (e: IOException) {
+        null
+    }
+}
+
+/**
+ * 读取帮助文档内容
+ * 帮助文档多数在 web/help/md/ 下，少数只在 assets 根目录（如 storageHelp.md），
+ * 因此先按 web/help/md/ 找，找不到再回退根目录；两处都没有返回 null，由调用方提示。
+ */
+fun Context.readHelpTextOrNull(fileName: String): String? {
+    return readAssetsTextOrNull("web/help/md/${fileName}.md")
+        ?: readAssetsTextOrNull("${fileName}.md")
+}

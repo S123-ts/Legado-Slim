@@ -507,7 +507,7 @@ persistedCoverUrl // 保存到本地的网络封面
 intro // 简介内容(书源获取)
 customIntro // 简介内容(用户修改)
 charset // 自定义字符集名称(仅适用于本地书籍)
-type // 0:text 1:audio
+type // 书籍类型,取BookType位值: 视频4 文本8 音频32 图片64 下载服务128(可组合)
 group // 自定义分组索引号
 latestChapterTitle // 最新章节标题
 latestChapterTime // 最新章节标题更新时间

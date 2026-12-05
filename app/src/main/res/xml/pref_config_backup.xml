@@ -3,34 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/sync_book_progress_t"
-        app:allowDividerAbove="false"
-        app:allowDividerBelow="false"
-        app:iconSpaceReserved="false"
-        app:layout="@layout/view_preference_category">
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="true"
-            android:key="syncBookProgress"
-            android:summary="@string/sync_book_progress_s"
-            android:title="@string/sync_book_progress_t"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:dependency="syncBookProgress"
-            android:key="syncBookProgressPlus"
-            android:summary="@string/sync_book_progress_plus_s"
-            android:title="@string/sync_book_progress_plus_t"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
-            app:iconSpaceReserved="false" />
-
-    </io.legado.app.lib.prefs.PreferenceCategory>
-
-    <io.legado.app.lib.prefs.PreferenceCategory
         android:title="@string/backup_restore"
         app:allowDividerBelow="false"
         app:iconSpaceReserved="false"
@@ -52,18 +24,6 @@
             android:key="backupContent"
             android:summary="@string/backup_content_summary"
             android:title="@string/backup_content"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:key="web_dav_backup"
-            android:summary="@string/backup_destination_summary"
-            android:title="@string/backup"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:key="web_dav_restore"
-            android:summary="@string/restore_summary"
-            android:title="@string/restore"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference

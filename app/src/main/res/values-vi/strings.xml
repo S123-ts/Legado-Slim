@@ -724,7 +724,6 @@
     <string name="text_bottom_justify">Văn bản căn dưới</string>
     <string name="auto_page_speed">Tốc độ tự động cuộn</string>
     <string name="sort_by_url">Sắp xếp theo URL</string>
-    <string name="restore_summary">Restore from the local backup</string>
     <string name="import_old_summary">Chọn một thư mục sao lưu cũ</string>
     <string name="enabled">Đã bật</string>
     <string name="disabled">Đã tắt</string>
@@ -806,15 +805,6 @@
     <string name="header_footer">Đầu trang &amp; Chân trang</string>
     <string name="rule_subscription">Đăng ký quy tắc</string>
     <string name="rule_sub_empty_msg">Thêm địa chỉ nhập quy tắc do các quản trị viên cung cấp\nNhấn để nhập quy tắc sau khi thêm</string>
-    <string name="get_book_progress">Kéo tiến độ từ đám mây</string>
-    <string name="cover_book_progress">Ghi đè tiến độ trên đám mây</string>
-    <string name="current_progress_exceeds_cloud">Tiến độ hiện tại vượt quá tiến độ trên đám mây. Bạn có muốn đồng bộ không?</string>
-    <string name="cloud_progress_exceeds_current">Tiến độ trên đám mây vượt quá tiến độ hiện tại. Bạn có muốn đồng bộ không?</string>
-    <string name="sync_book_progress_t">Đồng bộ tiến độ đọc</string>
-    <string name="sync_book_progress_s">Đồng bộ tiến độ đọc khi vào/ra giao diện đọc</string>
-    <string name="sync_book_progress_plus_t">Tăng cường đồng bộ</string>
-    <string name="sync_book_progress_plus_s">Đồng bộ lại tiến trình trên đám mây khi quay lại trang (tắt màn hình, trở lại từ nền, v.v.) hoặc khi mạng khả dụng. Sẽ yêu cầu xác nhận trước khi đồng bộ tiến trình mới.</string>
-    <string name="sync_book_progress_success">Đồng bộ tiến độ thành công</string>
     <string name="create_bookmark_error">Không thể tạo dấu trang</string>
     <string name="single_url">URL đơn</string>
     <string name="export_bookshelf">Xuất danh sách sách</string>
@@ -990,7 +980,6 @@
     <string name="auto_save_cookie">CookieJar</string>
     <string name="cookie">Xóa cookie</string>
     <string name="download_and_import_file">Nhập tệp sách trực tuyến</string>
-    <string name="upload_book_success">Tải lên thành công</string>
     <string name="upload_book_fail">Tải lên thất bại</string>
     <string name="download_book_success">Tải xuống thành công</string>
     <string name="download_book_fail">Tải xuống thất bại</string>
@@ -1149,8 +1138,6 @@
     <string name="start_from">Bắt đầu từ</string>
     <string name="daily_chapters">Chương hàng ngày</string>
     <string name="start_chapter">Chương bắt đầu</string>
-    <string name="update_to_variant_title">Kiểm tra cập nhật tìm phiên bản</string>
-    <string name="update_to_variant_summary">Kiểm tra cập nhật khi tìm các phiên bản có chữ ký khác</string>
     <string name="default_version">Hiện tại</string>
     <string name="official_version">Phiên bản chính thức</string>
     <string name="beta_release_version">Phiên bản beta</string>
