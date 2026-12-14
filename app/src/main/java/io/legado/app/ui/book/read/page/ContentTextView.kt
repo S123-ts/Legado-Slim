@@ -43,9 +43,6 @@ import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * 阅读内容视图
- */
 class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     var selectAble = AppConfig.textSelectAble
     val selectedPaint by lazy {
@@ -111,9 +108,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         callBack = activity as CallBack
     }
 
-    /**
-     * 设置内容
-     */
     fun setContent(textPage: TextPage) {
         cancelHighlightTap()
         this.textPage = textPage
@@ -140,8 +134,7 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
             canvas.translate(0f, scrollY.toFloat())
         }
         check(!visibleRect.isEmpty) { "visibleRect 为空" }
-        // Capsule backgrounds may extend into either page margin. Keep the shared
-        // visibleRect unchanged: PDF zoom and reading positions still use its bounds.
+        // 胶囊底色可能伸进左右页边距；visibleRect 保持原样，PDF 缩放与阅读位置仍按它取界。
         canvas.clipRect(0f, visibleRect.top, visibleRect.right, visibleRect.bottom)
         val zoom = pdfZoom?.takeIf { it.isEnabled() && !longScreenshot }
         if (zoom != null) {
@@ -169,9 +162,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         }
     }
 
-    /**
-     * 绘制页面
-     */
     private fun drawPage(canvas: Canvas) {
         var relativeOffset = relativeOffset(0)
         textPage.draw(this, canvas, relativeOffset)
@@ -270,9 +260,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         }
     }
 
-    /**
-     * 重置滚动位置
-     */
     fun resetPageOffset() {
         pageOffset = 0
     }
@@ -291,9 +278,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         scroll((ChapterProvider.paddingTop - line.lineTop).toInt())
     }
 
-    /**
-     * 长按
-     */
     fun longPress(
         x: Float,
         y: Float,
@@ -370,7 +354,7 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
                     highlightTapTime = now
                     highlightTapX = x
                     highlightTapY = y
-                    // Consume the first tap so it cannot turn the page before the second.
+                    // 吃掉第一次点击，避免它在第二次点击前就翻页。
                     return true
                 }
             }
@@ -472,9 +456,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         return handled
     }
 
-    /**
-     * 选择文字
-     */
     fun selectText(
         x: Float,
         y: Float,
@@ -488,9 +469,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         }
     }
 
-    /**
-     * 开始选择符移动
-     */
     fun selectStartMove(x: Float, y: Float) {
         touchRough(x, y) { _, textPos, _, _, _ ->
             if (selectStart.compare(textPos) == 0) {
@@ -512,9 +490,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         }
     }
 
-    /**
-     * 结束选择符移动
-     */
     fun selectEndMove(x: Float, y: Float) {
         touchRough(x, y) { _, textPos, _, _, _ ->
             if (textPos.compare(selectEnd) == 0) {
@@ -715,9 +690,6 @@ class ContentTextView(context: Context, attrs: AttributeSet?) : View(context, at
         return null
     }
 
-    /**
-     * 选择开始文字
-     */
     fun selectStartMoveIndex(
         relativePagePos: Int,
         lineIndex: Int,

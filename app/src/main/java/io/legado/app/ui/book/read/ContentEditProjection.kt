@@ -2,7 +2,7 @@ package io.legado.app.ui.book.read
 
 import io.legado.app.constant.AppPattern
 
-/** Keep image/review markup in the draft while editing the text around it. */
+/** 编辑周边文字时，草稿里保留图片/书评标记。 */
 internal class ContentEditProjection(val raw: String) {
     private val images = buildList {
         val matcher = AppPattern.imgPattern.matcher(raw)
@@ -41,7 +41,7 @@ internal class ContentEditProjection(val raw: String) {
         return buildString {
             append(raw, 0, from)
             append(replacement)
-            // Removing visible text must not silently delete the hidden images within it.
+            // 删除可见文字时，不能连带悄悄删掉其中的隐藏图片。
             images.filter { it.first >= from && it.last < to }.forEach {
                 append(raw, it.first, it.last + 1)
             }

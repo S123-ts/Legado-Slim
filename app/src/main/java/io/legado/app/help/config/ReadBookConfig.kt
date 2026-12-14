@@ -92,8 +92,8 @@ internal fun parseReadConfigObject(json: String): Result<ReadBookConfig.Config> 
 }
 
 /**
- * Converts the old per-style underline field into one shared, backup-friendly value.
- * New fields live on every Config so existing readConfig.json archives remain readable.
+ * 把旧版「每种样式各存一份下划线」收敛为一份共享值，便于备份迁移。
+ * 新字段挂在每个 Config 上，老 readConfig.json 仍可解析。
  */
 internal fun normalizeUnderlineConfigs(
     configs: List<ReadBookConfig.Config>,
@@ -144,7 +144,9 @@ object ReadBookConfig {
     const val configFileName = "readConfig.json"
     const val shareConfigFileName = "shareReadConfig.json"
     private const val myReadConfigName = "我的"
-    private const val defaultReadStyleIndex = 6
+    /** 新装默认版式：内置「我的」预设。按名字定位，避免 readConfig.json 顺序变动后下标错位。 */
+    private val defaultReadStyleIndex: Int
+        get() = configList.indexOfFirst { it.name == myReadConfigName }.takeIf { it >= 0 } ?: 0
     val configFilePath = FileUtils.getPath(appCtx.filesDir, configFileName)
     val shareConfigFilePath = FileUtils.getPath(appCtx.filesDir, shareConfigFileName)
     val configList: ArrayList<Config> = arrayListOf()
@@ -233,10 +235,14 @@ object ReadBookConfig {
     }
 
     private fun ensureMyReadConfig() {
-        if (!LocalConfig.needAddMyReadConfig || configList.any { it.name == myReadConfigName }) {
+        if (configList.any { it.name == myReadConfigName }) {
             return
         }
+        // 先确认内置预设存在，再消费版本戳：否则 assets 缺失时会白白写掉版本、之后不再补
         val myConfig = DefaultData.readConfigs.find { it.name == myReadConfigName } ?: return
+        if (!LocalConfig.needAddMyReadConfig) {
+            return
+        }
         configList.add(myConfig.copy())
         saveNow()
     }
@@ -251,7 +257,7 @@ object ReadBookConfig {
 
     fun initConfigs() {
         val previous = configList.toList()
-        // A restored/imported config can contain the legacy per-style underline value.
+        // 恢复/导入的配置可能仍带旧版按样式存的下划线值
         underlineConfigInitialized = false
         normalizedUnderlineConfigRefs = emptyList()
         normalizedShareConfig = null
@@ -541,9 +547,6 @@ object ReadBookConfig {
             config.titleSize = value
         }
 
-    /**
-     * 是否标题居中
-     */
     val isMiddleTitle get() = titleMode == 1
 
     val isRightTitle get() = titleMode == 3

@@ -161,8 +161,7 @@ object HighlightDraw {
                 canvas.drawPath(state.fillPath, fillPaint)
                 val border = 1f.dpToPx()
                 if (x1 - x0 > border * 2f && bottom - top > border * 2f) {
-                    // Two nested ellipses keep the entire border inside the accepted bounds.
-                    // A stroked, horizontally compressed ellipse can extend farther into the ink.
+                    // 双层椭圆让描边整体落在边界内；描边且横向压扁的椭圆会向字迹多探。
                     state.pillBorderPath.set(state.fillPath)
                     state.pillBorderPath.fillType = Path.FillType.EVEN_ODD
                     setRadii(border)

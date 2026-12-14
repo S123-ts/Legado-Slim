@@ -191,8 +191,7 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
 
     private fun upView() = binding.run {
         textFontWeightConverter.upUi(ReadBookConfig.textBold)
-        // Reflect the selected preset without replaying radio-button change callbacks.
-        // Those callbacks can apply new padding while the old scroll page is still bound.
+        // 只回显选中预设，不重放单选回调；回调会在旧滚动页仍绑定时套用新内边距。
         updatingPageAnim = true
         try {
             ReadBook.pageAnim().let {

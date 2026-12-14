@@ -90,7 +90,6 @@ internal object LineColumnLayout {
         visibleWidth: Float,
         /**自然排版长度**/
         desiredWidth: Float,
-        /**起始x坐标**/
         startX: Float,
         onJustify: (startX: Float, gap: Float, isWordSpacing: Boolean) -> Unit,
         emit: (index: Int, xStart: Float, xEnd: Float, kind: Int) -> Unit

@@ -123,9 +123,6 @@ internal fun firstParagraphSelectionColumnIndex(
     .firstOrNull { textAt(it)?.isBlank() != true }
     ?: 0
 
-/**
- * 阅读视图
- */
 class ReadView(context: Context, attrs: AttributeSet) :
     FrameLayout(context, attrs),
     DataSource, LayoutProgressListener {
@@ -277,9 +274,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         return true
     }
 
-    /**
-     * 触摸事件
-     */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (pdfZoom.onTouch(event) { x, y ->
@@ -622,18 +616,12 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 更新状态栏
-     */
     fun upStatusBar() {
         curPage.upStatusBar()
         prevPage.upStatusBar()
         nextPage.upStatusBar()
     }
 
-    /**
-     * 保存开始位置
-     */
     fun setStartPoint(x: Float, y: Float, invalidate: Boolean = true) {
         startX = x
         startY = y
@@ -647,9 +635,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 保存当前位置
-     */
     fun setTouchPoint(x: Float, y: Float, invalidate: Boolean = true) {
         lastX = touchX
         lastY = touchY
@@ -669,9 +654,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         readPositionVersion.markChanged()
     }
 
-    /**
-     * 长按选择
-     */
     private fun onLongPress() {
         kotlin.runCatching {
             curPage.longPress(startX, startY) { textPos: TextPos ->
@@ -759,9 +741,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 单击
-     */
     private fun onSingleTapUp() {
         when {
             isTextSelected -> Unit
@@ -803,9 +782,7 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 点击
-     */
+    /** 执行九宫格动作；编号与「点击区域设置」一致。 */
     private fun click(action: Int) {
         when (action) {
             0 -> {
@@ -837,9 +814,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 选择文本
-     */
     private fun selectText(x: Float, y: Float) {
         curPage.selectText(x, y) { textPos ->
             val compare = initialTextPos.compare(textPos)
@@ -894,9 +868,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 销毁事件
-     */
     fun onDestroy() {
         curPage.closePdfRenderer()
         cancelTouchGestures()
@@ -934,14 +905,11 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 更新翻页动画
-     */
     fun upPageAnim(upRecorder: Boolean = false) {
         val scroll = ReadBook.pageAnim() == PageAnim.scrollPageAnim
         if (pageDelegate != null) updateScrollReadPosition(preserveText = isScroll != scroll)
         isScroll = scroll
-        // Runtime changes rebind content; initial inflation must not access Activity callbacks yet.
+        // 运行期切换才重新绑定内容；首次 inflate 时 Activity 回调还不可用。
         if (pageDelegate != null) curPage.setIsScroll(isScroll)
         ChapterProvider.upLayout()
         when (ReadBook.pageAnim()) {
@@ -982,7 +950,7 @@ class ReadView(context: Context, attrs: AttributeSet) :
     /**
      * 更新阅读内容
      * @param relativePosition 相对位置 -1 上一页 0 当前页 1 下一页
-     * @param resetPageOffset 滚动阅读是是否重置位置
+     * @param resetPageOffset 滚动阅读是否重置位置
      */
     override fun upContent(relativePosition: Int, resetPageOffset: Boolean) {
         if (BuildConfig.DEBUG && relativePosition == 0) Log.d("ReadPosition",
@@ -1022,26 +990,17 @@ class ReadView(context: Context, attrs: AttributeSet) :
         curPage.setProgress(pageFactory.curPage)
     }
 
-    /**
-     * 更新滑动距离
-     */
     fun upPageSlopSquare() {
         val pageTouchSlop = AppConfig.pageTouchSlop
         this.pageSlopSquare = if (pageTouchSlop == 0) slopSquare else pageTouchSlop
         pageSlopSquare2 = this.pageSlopSquare * this.pageSlopSquare
     }
 
-    /**
-     * 更新边缘点击阈值
-     */
     fun upPageTouchClick() {
         this.pageTouchClick = AppConfig.pageTouchClick
         setRect9x()
     }
 
-    /**
-     * 更新样式
-     */
     fun upStyle() {
         ChapterProvider.upStyle()
         curPage.upStyle()
@@ -1052,9 +1011,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         }
     }
 
-    /**
-     * 更新背景
-     */
     fun upBg() {
         ReadBookConfig.upBg(width, height)
         setBackgroundColor(ReadBookConfig.bgMeanColor)
@@ -1063,43 +1019,31 @@ class ReadView(context: Context, attrs: AttributeSet) :
         nextPage.upBg()
     }
 
-    /**
-     * 更新背景透明度
-     */
     fun upBgAlpha() {
         curPage.upBgAlpha()
         prevPage.upBgAlpha()
         nextPage.upBgAlpha()
     }
 
-    /**
-     * 更新时间信息
-     */
     fun upTime() {
         curPage.upTime()
         prevPage.upTime()
         nextPage.upTime()
     }
 
-    /**
-     * 更新电量信息
-     */
     fun upBattery(battery: Int) {
         curPage.upBattery(battery)
         prevPage.upBattery(battery)
         nextPage.upBattery(battery)
     }
 
-    /**
-     * 从选择位置开始朗读
-     */
     suspend fun aloudStartSelect() {
         val selectStartPos = curPage.selectStartPos
         if (!selectStartPos.isSelected()) return
         var pagePos = selectStartPos.relativePagePos
         val line = selectStartPos.lineIndex
         val column = selectStartPos.columnIndex
-        // Capture the selected page before navigation/rebinding clears or moves the selection.
+        // 先记下选中页，翻页或重新绑定会清掉/移动选区。
         val selectedPage = curPage.relativePage(pagePos)
         val selectedPosition = selectedPage.chapterPosition + selectedPage.getPosByLineColumn(line, column)
         while (pagePos > 0) {
@@ -1113,9 +1057,6 @@ class ReadView(context: Context, attrs: AttributeSet) :
         ReadBook.readAloud(startPos = startPos, rewindToSentenceStart = false)
     }
 
-    /**
-     * @return 选择的文本
-     */
     fun getSelectText(): String {
         return curPage.selectedText
     }
@@ -1130,9 +1071,9 @@ class ReadView(context: Context, attrs: AttributeSet) :
     }
 
     fun updateScrollReadPosition(preserveText: Boolean = false) {
-        // The configured mode may already have changed; capture the page still on screen.
+        // 配置的模式可能已变，按屏幕上仍在显示的那页取位置。
         if (ReadBook.msg != null || !ReadBook.isLayoutAvailable) return
-        // A replacement chapter can finish before its final UI bind runs.
+        // 替换章节可能先于最终 UI 绑定完成。
         if (curPage.textPage.textChapter !== ReadBook.curTextChapter) return
         if (BuildConfig.DEBUG) Log.d("ReadPosition",
             "capture scroll=$isScroll preserve=$preserveText position=${ReadBook.durChapterPos} " +
@@ -1141,14 +1082,12 @@ class ReadView(context: Context, attrs: AttributeSet) :
         if (isScroll || (preserveText && ReadBook.isScroll)) {
             val (chapterIndex, line) = getReadPosition() ?: return
             if (chapterIndex != ReadBook.durChapterIndex) return
-            // A second size/config callback must retain the restored character if
-            // wrapping only moved it within the first visible line.
+            // 第二次尺寸/配置回调要保住已恢复的字符，只要换行仍把它留在首行内。
             if (!preserveText || ReadBook.durChapterPos !in line.chapterIndices) {
                 ReadBook.durChapterPos = line.chapterPosition
             }
         }
-        // Horizontal pages contain the saved character anywhere on the page. A
-        // repeated config/size callback must not replace it with that page's start.
+        // 横向分页的字符可能落在页内任意位置，重复回调不能把它换成页首。
         if (preserveText) ReadBook.preserveCurrentPositionForRefresh()
     }
 

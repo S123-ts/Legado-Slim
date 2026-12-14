@@ -50,9 +50,6 @@ internal object BookmarkIndicatorGeometry {
         (baseline - height + paddingBottom).coerceAtLeast(minTop)
 }
 
-/**
- * 页面视图
- */
 class PageView(context: Context) : FrameLayout(context) {
 
     private val binding = ViewBookPageBinding.inflate(LayoutInflater.from(context), this, true)
@@ -162,7 +159,6 @@ class PageView(context: Context) : FrameLayout(context) {
      * 显示状态栏时隐藏header
      */
     fun upStatusBar() = with(binding.vwStatusBar) {
-//        setPadding(paddingLeft, context.statusBarHeight, paddingRight, paddingBottom)
         isGone = ReadBookConfig.hideStatusBar || readBookActivity?.isInMultiWindow == true
     }
 
@@ -195,9 +191,6 @@ class PageView(context: Context) : FrameLayout(context) {
         }
     }
 
-    /**
-     * 更新阅读信息
-     */
     private fun upTipStyle() = binding.run {
         llHeader.isGone = when (ReadTipConfig.headerMode) {
             1 -> false
@@ -328,9 +321,6 @@ class PageView(context: Context) : FrameLayout(context) {
         val template: String,
     )
 
-    /**
-     * 更新背景
-     */
     fun upBg() {
         binding.vwRoot.background = LayerDrawable(
             arrayOf(
@@ -341,17 +331,11 @@ class PageView(context: Context) : FrameLayout(context) {
         upBgAlpha()
     }
 
-    /**
-     * 更新背景透明度
-     */
     fun upBgAlpha() {
         ReadBookConfig.bg?.alpha = (ReadBookConfig.bgAlpha / 100f * 255).toInt()
         binding.vwRoot.invalidate()
     }
 
-    /**
-     * 更新时间信息
-     */
     fun upTime() {
         readerInfoValues = readerInfoValues.copy(
             time = timeFormat.format(Date(System.currentTimeMillis())),
@@ -359,18 +343,12 @@ class PageView(context: Context) : FrameLayout(context) {
         renderReaderInfo()
     }
 
-    /**
-     * 更新电池信息
-     */
     fun upBattery(battery: Int) {
         this.battery = battery.coerceIn(0, 100)
         readerInfoValues = readerInfoValues.copy(battery = this.battery)
         renderReaderInfo()
     }
 
-    /**
-     * 设置内容
-     */
     fun setContent(
         textPage: TextPage,
         resetPageOffset: Boolean = true,
@@ -396,23 +374,14 @@ class PageView(context: Context) : FrameLayout(context) {
         binding.contentTextView.invalidate()
     }
 
-    /**
-     * 设置无障碍文本
-     */
     fun setContentDescription(content: String) {
         binding.contentTextView.contentDescription = content
     }
 
-    /**
-     * 重置滚动位置
-     */
     fun resetPageOffset() {
         binding.contentTextView.resetPageOffset()
     }
 
-    /**
-     * 设置进度
-     */
     fun setProgress(textPage: TextPage) = textPage.apply {
         val readProgress = readProgress
         val totalPages = if (textChapter.isCompleted) {
@@ -446,9 +415,6 @@ class PageView(context: Context) : FrameLayout(context) {
         binding.contentTextView.setIsScroll(value)
     }
 
-    /**
-     * 滚动事件
-     */
     fun scroll(offset: Int) {
         binding.contentTextView.scroll(offset)
     }
@@ -472,9 +438,6 @@ class PageView(context: Context) : FrameLayout(context) {
         return binding.contentTextView.click(x - imgBgPaddingStart, y - headerHeight)
     }
 
-    /**
-     * 长按事件
-     */
     fun longPress(
         x: Float, y: Float,
         select: (textPos: TextPos) -> Unit,
@@ -482,9 +445,6 @@ class PageView(context: Context) : FrameLayout(context) {
         return binding.contentTextView.longPress(x - imgBgPaddingStart, y - headerHeight, select)
     }
 
-    /**
-     * 选择文本
-     */
     fun selectText(
         x: Float, y: Float,
         select: (textPos: TextPos) -> Unit,

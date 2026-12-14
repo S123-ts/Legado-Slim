@@ -305,7 +305,7 @@ class ContentEditDialog : BaseDialogFragment(R.layout.dialog_content_edit) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_HAS_DRAFT, !viewOriginal && viewModel.hasDraft)
         outState.putBoolean(STATE_HAS_CHANGES, !viewOriginal && viewModel.hasChanges)
-        // Save the canonical draft once; the EditText contains only its current presentation.
+        // 只保存规范草稿；EditText 里只是当前呈现。
         outState.putString(STATE_DRAFT, if (viewOriginal) null else viewModel.draftText)
         if (view == null) return
         val (start, end) = rawSelectionRange()
@@ -379,7 +379,7 @@ class ContentEditDialog : BaseDialogFragment(R.layout.dialog_content_edit) {
     private fun rawSelectionRange(): Pair<Int, Int> {
         val contentView = binding.contentView
         val end = rawSelection(contentView.selectionEnd, true)
-        // A caret at a hidden image must stay collapsed when showing or restoring raw text.
+        // 光标落在隐藏图片上时，显示或还原原文都要保持折叠。
         val start = if (contentView.selectionStart == contentView.selectionEnd) end
             else rawSelection(contentView.selectionStart, false)
         return start to end

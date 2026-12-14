@@ -64,7 +64,6 @@ abstract class HorizontalPageDelegate(readView: ReadView) : PageDelegate(readVie
         val pointerUp =
             action and MotionEvent.ACTION_MASK == MotionEvent.ACTION_POINTER_UP
         val skipIndex = if (pointerUp) event.actionIndex else -1
-        // Determine focal point
         var sumX = 0f
         var sumY = 0f
         val count: Int = event.pointerCount
@@ -103,8 +102,7 @@ abstract class HorizontalPageDelegate(readView: ReadView) : PageDelegate(readVie
             }
         }
         if (isMoved) {
-            // Allow switching direction while keeping finger down: if user reverses
-            // across the start point we switch mDirection so the UI follows the finger.
+            // 不抬手也能换向：手指反向越过起点就翻转 mDirection，让界面跟手。
             val delta = focusX - startX
             if (mDirection == PageDirection.NEXT && delta > 0) {
                 if (!hasPrev()) {

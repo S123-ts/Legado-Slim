@@ -104,7 +104,7 @@ class TextPageFactory(dataSource: DataSource) : PageFactory<TextPage>(dataSource
         }
 
     private fun TextPage.prepareAloudSpan(): TextPage {
-        // Adjacent pages can contain the same spoken natural paragraph.
+        // 相邻两页可能包含同一个朗读自然段。
         if (!BaseReadAloudService.isPlay() || appCtx.getPrefBoolean(PreferKey.readAloudByPage) ||
             textChapter.position != ReadAloud.readAloudChapterIndex
         ) removePageAloudSpan()

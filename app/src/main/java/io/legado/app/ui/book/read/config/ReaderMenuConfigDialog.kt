@@ -26,7 +26,7 @@ import io.legado.app.utils.applyTint
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
-/** Configure which reader overflow actions stay in the first-level menu. */
+/** 配置哪些阅读器溢出项留在第一级菜单。 */
 class ReaderMenuConfigDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
     Toolbar.OnMenuItemClickListener {
 
@@ -49,13 +49,13 @@ class ReaderMenuConfigDialog : BaseDialogFragment(R.layout.dialog_recycler_view)
         binding.toolBar.menu.applyTint(requireContext())
         initData()
 
-        // Reuse the app-wide edge-scrolling slide selection behavior.
+        // 复用全局的边缘滚动滑选行为。
         val dragSelectTouchHelper = DragSelectTouchHelper(adapter.dragSelectCallback)
             .setSlideArea(0, 24)
         dragSelectTouchHelper.attachToRecyclerView(binding.recyclerView)
         dragSelectTouchHelper.activeSlideSelect()
 
-        // Let drag selection inspect touches before ItemTouchHelper starts a reorder.
+        // 让拖选先看触摸，再交给 ItemTouchHelper 排序。
         itemTouchHelper = ItemTouchHelper(MenuItemTouchCallback(adapter))
         itemTouchHelper.attachToRecyclerView(binding.recyclerView)
     }

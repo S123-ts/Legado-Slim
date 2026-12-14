@@ -10,7 +10,7 @@ import io.legado.app.help.book.isPdf
 import io.legado.app.model.ReadBook
 import kotlin.math.abs
 
-/** One camera for the reader's current/previous/next page, including a two-page spread. */
+/** 当前/上/下一页共用一个相机，双页展开也算一屏。 */
 internal class PdfZoom(private val view: ReadView) {
     var scale = 1f
         private set
@@ -113,7 +113,7 @@ internal class PdfZoom(private val view: ReadView) {
         redraw()
     }
 
-    /** At 1x, keep ordinary swipe navigation. Once zoomed, a drag pans but a tap still acts. */
+    /** 1 倍时保留普通滑动翻页；放大后拖动为平移，单击仍生效。 */
     fun onTouch(event: MotionEvent, tap: (Float, Float) -> Unit): Boolean {
         if (!isEnabled()) return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) ignoreRemainder = false

@@ -9,7 +9,7 @@ import io.legado.app.help.ReaderMenuConfig
 import io.legado.app.utils.getPrefString
 import io.legado.app.utils.putPrefString
 
-/** Stable logical actions exposed by the reader overflow menu. */
+/** 阅读器溢出菜单暴露的稳定逻辑动作。 */
 enum class ReaderMenuItem(
     val key: String,
     private val menuIds: IntArray,

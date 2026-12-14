@@ -151,7 +151,7 @@ class BatteryLevelSpan(private val level: Int, private val showLevel: Boolean = 
         val bodyHeight = if (showLevel) max(iconSize * 0.58f, digitBounds.height() + stroke * 4)
             else iconSize * 0.58f
         return Dimensions(
-            // Keep the slot stable when the battery changes between one, two and three digits.
+            // 电量在一/二/三位数之间变化时，槽位宽度保持稳定。
             bodyWidth = if (showLevel) max(iconSize, paint.measureText("100") + stroke * 4) else iconSize,
             bodyHeight = bodyHeight,
             terminalWidth = iconSize * 0.12f,

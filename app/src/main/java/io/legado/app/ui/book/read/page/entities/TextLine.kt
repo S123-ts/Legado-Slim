@@ -511,7 +511,7 @@ data class TextLine(
             var leftRadius = padding
             var rightRadius = padding
             if (padding > 0f) {
-                // Construct the complete caps inside the available space, including across spaces.
+                // 在可用宽度内构造完整胶囊，跨空格也要连起来。
                 for (i in index - 1 downTo 0) {
                     val column = columns[i]
                     if (column.end <= left) break

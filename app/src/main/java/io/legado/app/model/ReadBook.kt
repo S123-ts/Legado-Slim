@@ -90,15 +90,14 @@ internal fun resolveHighlightChapterPosition(
     return (rawPosition - sourceLength).coerceAtLeast(0) + currentLength
 }
 
-// ponytail: fixed 64-character anchor; use contextual matching if sources rewrite larger spans.
+// 固定 64 字锚点；书源若大段改写，需改用上下文匹配。
 private const val REFRESH_POSITION_ANCHOR_LENGTH = 64
 
 internal fun resolveLayoutBodyPosition(source: String, position: Int, target: String): Int? {
     if (source == target) return position.coerceIn(0, target.length)
     val sourceParagraphs = source.split('\n')
     val targetParagraphs = target.split('\n')
-    // Indentation contributes to chapterPosition. Match the entire body before using
-    // paragraph order, so repeated sentences stay in their original paragraph.
+    // 缩进也计入 chapterPosition：先整段比对正文，再按段落顺序定位，避免重复句子落到别的段落。
     if (sourceParagraphs.size != targetParagraphs.size || sourceParagraphs.indices.any {
             sourceParagraphs[it].trimStart() != targetParagraphs[it].trimStart()
         }) return null
@@ -442,7 +441,7 @@ object ReadBook : CoroutineScope by MainScope() {
         ChapterProvider.titleBottomSpacing, ChapterProvider.indentCharWidth,
     )
 
-    /** Whether styles can be applied to the currently visible, coherent layout. */
+    /** 只有当前可见且完整的排版才能套用样式。 */
     fun upHighlightSpacing(chapter: TextChapter, ranges: List<HighlightMatcher.Range>): Boolean {
         val currentBook = book ?: return true
         if (!chapter.isCompleted || chapter.isTransient || !chapter.isForBook(currentBook) ||
@@ -456,9 +455,9 @@ object ReadBook : CoroutineScope by MainScope() {
                 it.style.changesTextMetrics ||
                     it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
             }) return true
-        // Always measure from the original advances; measuring the replacement compounds padding.
+        // 始终以原始排版测量；拿替换后的结果再测会叠加内边距。
         val base = chapter.highlightSpacingBase ?: chapter
-        // Completed lines receive review columns on Main. Snapshot their advances here.
+        // 已完成的行会在主线程加书评列，这里先快照其 advance。
         val spacing = HighlightSpacing.resolve(base, ranges)
         if (spacing == chapter.highlightSpacing) return true
         val manualVersion = highlightsVersion
@@ -498,7 +497,7 @@ object ReadBook : CoroutineScope by MainScope() {
                     "Highlight spacing changed canonical chapter text"
                 }
                 if (!replacement.isCompleted) return@launch
-                // Review counts can arrive while layout runs without changing highlight versions.
+                // 排版期间书评数可能变化但不改高亮版本号，需重算一次。
                 if (HighlightSpacing.resolve(base, ranges) != spacing) {
                     retry = true
                     return@launch
@@ -509,8 +508,7 @@ object ReadBook : CoroutineScope by MainScope() {
                 replacement.manualHighlightAnchors = chapter.manualHighlightAnchors
                 replacement.manualHighlightAnchorsVersion = chapter.manualHighlightAnchorsVersion
                 replacement.manualHighlightAnchorsTitleLength = chapter.manualHighlightAnchorsTitleLength
-                // Publish a complete chapter on Main. Keep the latest durChapterPos, including
-                // any user navigation that happened while the replacement was being laid out.
+                // 在主线程发布完整章节；保留最新 durChapterPos，含排版期间用户翻到的位置。
                 if (prevTextChapter === chapter) prevTextChapter = replacement
                 if (curTextChapter === chapter) curTextChapter = replacement
                 if (nextTextChapter === chapter) nextTextChapter = replacement
@@ -838,14 +836,13 @@ object ReadBook : CoroutineScope by MainScope() {
                 chapterTitle?.let { book.durChapterTitle = it }
                 book.update()
                 // 朗读书恰为当前阅读书时同步内存态，避免退出阅读页时用旧值覆盖刚写入的进度；
-                // 但用户手动翻页脱离跟随后，阅读位置由用户掌控，朗读进度只落库不改写当前页。
+                // 但用户手动翻页脱离跟随后，阅读位置由用户掌控，朗读进度只落库不改写当前页
+                // （含标题，否则会出现「标题已是新章、页码还停在旧章」的短暂错位）。
                 withContext(Main) {
                     val currentBook = this@ReadBook.book
-                    if (currentBook?.bookUrl == bookUrl) {
-                        if (ReadAloud.followReadAloudPosition) {
-                            this@ReadBook.durChapterIndex = chapterIndex
-                            this@ReadBook.durChapterPos = chapterPos
-                        }
+                    if (currentBook?.bookUrl == bookUrl && ReadAloud.followReadAloudPosition) {
+                        this@ReadBook.durChapterIndex = chapterIndex
+                        this@ReadBook.durChapterPos = chapterPos
                         chapterTitle?.let { currentBook.durChapterTitle = it }
                     }
                 }
@@ -864,7 +861,7 @@ object ReadBook : CoroutineScope by MainScope() {
         }
         val (record, currentBook, elapsed) = synchronized(readRecordLock) {
             val currentBook = book?.copy() ?: return
-            // Book details may fill in an author on the existing Book instance.
+            // 书详情可能给已有 Book 补上作者，需一并比较。
             if (readRecord.bookName != currentBook.name || readRecord.author != currentBook.author) {
                 resetReadRecord(currentBook)
             }
@@ -1427,9 +1424,6 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 下载正文
-     */
     private suspend fun downloadIndex(index: Int) {
         if (index < 0) return
         if (index > chapterSize - 1) {
@@ -1448,9 +1442,6 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    /**
-     * 下载正文
-     */
     private fun download(
         scope: CoroutineScope,
         chapter: BookChapter,
@@ -1506,9 +1497,6 @@ object ReadBook : CoroutineScope by MainScope() {
         loadingChapters.remove(index)
     }
 
-    /**
-     * 内容加载完成
-     */
     @Synchronized
     fun contentLoadFinish(
         book: Book,
@@ -1526,7 +1514,7 @@ object ReadBook : CoroutineScope by MainScope() {
         if (canceled || chapter.index !in durChapterIndex - 1..durChapterIndex + 1) {
             return
         }
-        // Restoring visual follow during layout must not create a new speech session.
+        // 排版中恢复视觉跟随不能新开朗读会话。
         val updateReadAloud = BaseReadAloudService.shouldSyncSpeechNavigation()
         val shouldResetPageOffset = resetPageOffset &&
             shouldApplyReadPositionReset(readPositionVersion)
@@ -1660,7 +1648,7 @@ object ReadBook : CoroutineScope by MainScope() {
             removeLoading(chapter.index)
             if (chapter.index !in durChapterIndex - 1..durChapterIndex + 1) return
         }
-        // Restoring visual follow during layout must not create a new speech session.
+        // 排版中恢复视觉跟随不能新开朗读会话。
         val updateReadAloud = BaseReadAloudService.shouldSyncSpeechNavigation()
         val shouldResetPageOffset = resetPageOffset &&
             shouldApplyReadPositionReset(readPositionVersion)
@@ -1819,7 +1807,7 @@ object ReadBook : CoroutineScope by MainScope() {
         if (pendingPdfJump?.let { it.bookUrl == book?.bookUrl && it.chapterIndex == durChapterIndex } == true) return
         if (hasPendingHighlightJump()) return
         val book = book ?: return
-        // The shared writer may still be queued when the reader switches books or pages.
+        // 切书/翻页时共享写入器可能仍排队中。
         val durChapterIndex = durChapterIndex
         val durChapterPos = durChapterPos
         val bookSource = bookSource

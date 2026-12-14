@@ -225,8 +225,7 @@ class TextChapterLayout(
 
     private fun highlightLineInsets(start: Int, end: Int): Pair<Int, Int> {
         val padding = ceil(highlightSpacing.edgePadding(start, end)).toInt()
-        // Existing page margins already provide space for the cap. Reserve only the deficit,
-        // on every soft-wrapped line, so a different break cannot consume it again.
+        // 页边距已为胶囊留出空间，只补差额，且每一条软换行都补，避免换个断行位置又被吃掉。
         return (padding - paddingLeft).coerceAtLeast(0) to
             (padding - paddingRight).coerceAtLeast(0)
     }
@@ -790,7 +789,7 @@ class TextChapterLayout(
             while (charIndex < lineEnd) {
                 var nextChar = charIndex + 1
                 if (spanned.getSpans(charIndex, nextChar, ReplacementSpan::class.java).isEmpty()) {
-                    // Keep the same shaped clusters as plain text, including on Android 6–9.
+                    // 与纯文本保持相同的字形簇切分，Android 6–9 也不例外。
                     while (nextChar < lineEnd && clusterWidths[nextChar] == 0f &&
                         !isZeroWidthChar(spanned[nextChar]) && spanned[nextChar] != '\n' &&
                         spanned.getSpans(nextChar, nextChar + 1, ReplacementSpan::class.java).isEmpty()) nextChar++
@@ -965,7 +964,7 @@ class TextChapterLayout(
         }
 
         if (textLine.hasHighlightSpacing) {
-            // Preserve the measured image/review slots while distributing only spare line width.
+            // 保住已测量的图片/书评槽位，只分配剩余行宽。
             val spaces = columns.dropLast(1).count { (it as? TextBaseColumn)?.charData == " " }
             val gapCount = if (spaceCount > 1) spaces else columns.lastIndex
             val increment = if (gapCount > 0) residualWidth / gapCount else 0f
@@ -1088,7 +1087,7 @@ class TextChapterLayout(
         val widthsArray = allocateFloatArray(text.length)
         textPaint.getTextWidthsCompat(text, widthsArray, reviewCharWidth)
         val chapterStart = chapterPosition()
-        // Compress the glyph advance before adding the separate capsule/icon space.
+        // 先压缩字形步进，再叠加胶囊/图标的独立占位。
         val compressor = if (isTitle) null else punctuationCompressor
         val metricOverrides = if (highlightSpacing.hasTextMetrics) BooleanArray(text.length) {
             highlightSpacing[chapterStart + it]?.metricStyle != null
@@ -1635,7 +1634,7 @@ class TextChapterLayout(
 
     private fun isZeroWidthChar(char: Char): Boolean {
         val code = char.code
-        // ZWJ stays in its glyph cluster; drawing the following emoji separately creates overlap.
+        // ZWJ 留在原字形簇内；把后随 emoji 单独绘制会重叠。
         return code == 8203 || code == 8204 || code == 8288
     }
 

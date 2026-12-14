@@ -136,6 +136,7 @@ class ReadMenu @JvmOverloads constructor(
             if (!LocalConfig.readMenuHelpVersionIsLast) {
                 callBack.showHelp()
             }
+            callBack.onMenuShowEnd()
         }
 
         override fun onAnimationRepeat(animation: Animation) = Unit
@@ -735,6 +736,8 @@ class ReadMenu @JvmOverloads constructor(
         fun skipToChapter(index: Int)
         fun onMenuShow()
         fun onMenuHide()
+        /** 入场动画结束、底栏已完成布局。用于依赖底栏高度的浮层重新定位。 */
+        fun onMenuShowEnd()
     }
 
 }

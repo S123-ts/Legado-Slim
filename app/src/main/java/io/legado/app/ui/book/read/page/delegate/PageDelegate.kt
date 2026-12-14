@@ -186,7 +186,6 @@ abstract class PageDelegate(protected val readView: ReadView) {
     }
 
     fun dismissSnackBar() {
-        // 判断snackBar是否显示，并关闭
         if (snackBar.isShown) {
             snackBar.dismiss()
         }

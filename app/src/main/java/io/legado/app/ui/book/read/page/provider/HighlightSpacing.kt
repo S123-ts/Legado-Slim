@@ -22,7 +22,7 @@ import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getTextWidthsCompat
 import kotlin.math.ceil
 
-/** Extra advances only; no characters are inserted into the chapter's anchor text. */
+/** 只加额外步进，不往章节锚点文本里插字符。 */
 data class HighlightSpacing(
     val columns: Map<Int, Insets> = emptyMap(),
     val paragraphEdges: List<ParagraphEdge> = emptyList(),
@@ -113,8 +113,7 @@ data class HighlightSpacing(
             val textSize get() = HighlightDraw.textSize(baseTextSize, style)
             var metrics: Insets? = null
             val padding get(): Float {
-                // The full PILL band is 0.9em above and 0.16em below the baseline, plus
-                // 2dp on each side. HTML fallback metrics can unclip it after reflow.
+                // PILL 整条为基线上 0.9em、下 0.16em，左右各 2dp；HTML 回退度量在重排后可能裁掉它。
                 val fullBandHeight = textSize * 1.06f + 4f.dpToPx()
                 return fullBandHeight / 2f * checkNotNull(style).resolvedPillPaddingScale
             }
@@ -122,7 +121,7 @@ data class HighlightSpacing(
                 metrics?.contentWidth?.let { return it }
                 val text = (column as? TextBaseColumn)?.charData ?: return column.end - column.start
                 val paint = Paint(line.textPaint).apply { textSize = this@Cell.textSize }
-                // Justification can disappear when a paragraph wraps differently.
+                // 段落换行方式变了，两端对齐的余量可能消失。
                 return minOf(column.end - column.start, paint.measureText(text))
             }
         }
@@ -154,8 +153,7 @@ data class HighlightSpacing(
                 }
             }
             if (cells.isNotEmpty()) paragraphs.add(cells)
-            // Resolve neighbours across soft line/page breaks: another padded token can move
-            // an originally separated image and capsule onto the same line on the second layout.
+            // 跨软换行/分页找邻居：二次排版时，带内边距的 token 可能把原本分开的图片与胶囊挤到同一行。
             for (paragraph in paragraphs) {
                 var metricStart = 0
                 while (metricStart < paragraph.size) {
@@ -206,8 +204,7 @@ data class HighlightSpacing(
                             it.resolvedFillShape == style.resolvedFillShape &&
                             it.resolvedPillPaddingScale == style.resolvedPillPaddingScale } == true &&
                         paragraph[end].textSize == first.textSize) end++
-                    // A physical pixel between the cap and image keeps their antialiased
-                    // coverage disjoint even when measured advances end on fractional pixels.
+                    // 胶囊与图片之间留 1 物理像素，即使步进落在小数像素，抗锯齿覆盖也不粘连。
                     val padding = paragraph.subList(i, end).maxOf { it.padding } + 1f
                     edgePadding = maxOf(edgePadding, padding)
                     var distance = 0f

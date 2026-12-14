@@ -20,7 +20,7 @@ import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
-/** Selects replacement rules for the current book or a source import preview. */
+/** 为当前书或书源导入预览选择替换规则。 */
 class ManualReplaceRulesDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
     constructor(ids: List<Long>, requestId: String?) : this() {
         arguments = Bundle().apply {

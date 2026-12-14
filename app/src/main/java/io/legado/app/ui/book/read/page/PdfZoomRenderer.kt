@@ -25,7 +25,7 @@ import java.io.IOException
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-/** One displayed viewport and one render in flight; pending gestures replace each other. */
+/** 同时只有一个显示视口和一个在途渲染；后续手势互相替换。 */
 internal class PdfZoomRenderer(private val view: ContentTextView) {
     internal companion object {
         const val MAX_PIXELS = 4_000_000

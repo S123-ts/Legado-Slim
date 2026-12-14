@@ -145,7 +145,7 @@ abstract class BaseReadBookActivity :
 
     private fun onBottomDialogChange() {
         when (bottomDialog) {
-            // A dialog can return to the reading menu before it is dismissed.
+            // 对话框可能在关闭前先回到阅读菜单。
             0 -> if (menuLayoutIsVisible) onMenuShow() else onMenuHide()
             1 -> onMenuShow()
         }

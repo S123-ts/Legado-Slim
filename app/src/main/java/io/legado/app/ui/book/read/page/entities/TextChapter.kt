@@ -19,9 +19,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlin.math.min
 
-/**
- * 章节信息
- */
 @Keep
 @Suppress("unused")
 data class TextChapter(
@@ -37,7 +34,7 @@ data class TextChapter(
     val isTransient: Boolean = false,
 ) : LayoutProgressListener {
 
-    // Layout appends from IO while reading, navigation and progress query from the main thread.
+    // 排版在 IO 线程追加，阅读、导航与进度查询在主线程。
     private val textPages = CopyOnWriteArrayList<TextPage>()
     val pages: List<TextPage> get() = textPages
 
@@ -219,9 +216,6 @@ data class TextChapter(
         return stringBuilder.toString()
     }
 
-    /**
-     * @return 获取未读文字
-     */
     fun getUnRead(pageIndex: Int): String {
         val stringBuilder = StringBuilder()
         if (pages.isNotEmpty()) {
@@ -281,9 +275,6 @@ data class TextChapter(
         return pageParagraphs.last().chapterPosition
     }
 
-    /**
-     * @return 根据索引位置获取所在页
-     */
     fun getPageIndexByCharIndex(charIndex: Int): Int {
         val pageSize = pages.size
         if (pageSize == 0) {

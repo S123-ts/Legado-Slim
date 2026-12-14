@@ -182,9 +182,6 @@ import io.legado.app.model.analyzeRule.AnalyzeUrl.Companion.paramPattern
 import io.legado.app.ui.login.SourceLoginJsExtensions
 import io.legado.app.ui.association.ImportBookSourceDialog
 
-/**
- * 阅读界面
- */
 class ReadBookActivity : BaseReadBookActivity(),
     View.OnTouchListener,
     ReadView.CallBack,
@@ -327,6 +324,8 @@ class ReadBookActivity : BaseReadBookActivity(),
     /** 最近一次朗读进度的章内字符位置; 供"回到朗读位置"在同章内即时跳转 */
     private var lastReadAloudChapterStart = -1
     private var lastReadAloudChapterIndex = -1
+    /** 底部听书条上次使用的底色与前景色，用于避免重复重建背景。null 保证首次必定设置。 */
+    private var aloudFooterColors: Pair<Int, Int>? = null
     private val handler by lazy { buildMainHandler() }
     private val screenOffRunnable by lazy { Runnable { keepScreenOn(false) } }
     private val executor = ReadBook.executor
@@ -348,7 +347,7 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
     private val reviewSummaryPrefetchingKeys = HashSet<String>()
 
-    //恢复跳转前进度对话框的交互结果
+    // 恢复跳转前进度对话框的交互结果
     private var confirmRestoreProcess: Boolean? = null
 
     @Suppress("DEPRECATION")
@@ -555,7 +554,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     private fun upMenu() {
         val menu = menu ?: return
-        // Keep configuration reachable if the shared popup must fall back to the native menu.
+        // 共享弹窗回退到原生菜单时，仍要能进入配置。
         menu.findItem(R.id.menu_reader_all_features)?.isVisible = true
         val book = ReadBook.book ?: return
         val onLine = !book.isLocal
@@ -598,7 +597,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         val moreItems = config.more.mapNotNull { visibleByKey[it] }
         val placedIds = (primaryItems + moreItems).mapTo(HashSet()) { it.itemId }
 
-        // Keep newly added overflow actions available until they get a config entry.
+        // 新增的溢出菜单项在写入配置前仍要可见。
         overflowItems
             .filter { item ->
                 item.itemId !in placedIds &&
@@ -1559,7 +1558,7 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
 
     private fun scheduleAloudFollowCheck() {
-        // Manual navigation emits detach before changing the displayed page.
+        // 手动导航先发脱离事件再改显示页，故延后一拍再判断是否恢复跟随。
         handler.removeCallbacks(restoreAloudFollowRunnable)
         handler.post(restoreAloudFollowRunnable)
     }
@@ -1926,7 +1925,7 @@ class ReadBookActivity : BaseReadBookActivity(),
                             putExtra("sourceType", bookSource?.getSourceType())
                         }
                     } else if (it.isTrue()) {
-                        //购买成功后刷新目录
+                        // 购买成功后刷新目录
                         ReadBook.book?.let {
                             ReadBook.curTextChapter = null
                             BookHelp.delContent(book, chapter)
@@ -2461,9 +2460,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         )
     }
 
-    /**
-     * colorSelectDialog
-     */
     override fun onColorSelected(dialogId: Int, color: Int) = ReadBookConfig.durConfig.run {
         when (dialogId) {
             TEXT_COLOR -> {
@@ -2536,9 +2532,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
-    /**
-     * colorSelectDialog
-     */
     override fun onDialogDismissed(dialogId: Int) = Unit
 
     override fun onTocRegexDialogResult(tocRegex: String) {
@@ -2566,6 +2559,11 @@ class ReadBookActivity : BaseReadBookActivity(),
     override fun onMenuHide() {
         binding.readView.autoPager.resume()
         updateReadAloudFloatBar(menuHiding = true)
+    }
+
+    override fun onMenuShowEnd() {
+        // 入场动画结束后底栏才有高度；提前算会把浮条压在底栏上
+        updateReadAloudFloatBar()
     }
 
     private fun updateReadAloudFloatBar(
@@ -2600,7 +2598,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         )
         val bottomInset = insets?.bottom ?: 0
         binding.llAloudBottomRow.updateLayoutParams<FrameLayout.LayoutParams> {
-            bottomMargin = bottomInset
+            if (bottomMargin != bottomInset) bottomMargin = bottomInset
         }
         val paused = BaseReadAloudService.pause
         binding.ivAloudMiniIcon.setImageResource(
@@ -2609,14 +2607,19 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.tvAloudMiniLabel.setText(
             if (paused) R.string.read_aloud_mini_resume else R.string.read_aloud_mini_pause,
         )
-        // 底部条用阅读主题底色，避免与应用夜间主题色冲突而看不清
+        // 底部条用阅读主题底色，避免与应用夜间主题色冲突而看不清。
+        // 仅在颜色变化时重建背景，避免状态事件反复分配 drawable 并触发重绘。
         val bg = bottomBackground
         val foreground = getPrimaryTextColor(ColorUtils.isColorLight(bg))
         val density = resources.displayMetrics.density
-        binding.llAloudBottomRow.background = GradientDrawable().apply {
-            cornerRadius = 20 * density
-            setColor(bg)
-            setStroke(density.toInt().coerceAtLeast(1), ColorUtils.withAlpha(foreground, .2f))
+        val footerColors = bg to foreground
+        if (aloudFooterColors != footerColors) {
+            aloudFooterColors = footerColors
+            binding.llAloudBottomRow.background = GradientDrawable().apply {
+                cornerRadius = 20 * density
+                setColor(bg)
+                setStroke(density.toInt().coerceAtLeast(1), ColorUtils.withAlpha(foreground, .2f))
+            }
         }
         binding.llAloudBottomRow.elevation = 4 * density
         binding.ivAloudMiniIcon.setColorFilter(foreground)
@@ -2988,8 +2991,15 @@ class ReadBookActivity : BaseReadBookActivity(),
                     )
                 ) {
                     ReadBook.curTextChapter?.let { textChapter ->
-                        ReadBook.durChapterPos = progress.chapterStart
-                        val pageIndex = ReadBook.durPageIndex
+                        // 估算位置只驱动视觉、不写进度；durPageIndex 由 durChapterPos 反算，
+                        // 故改用 chapterStart 定位所在页，否则高亮偏移会按旧页起点算错。
+                        val pageIndex = if (progress.estimated) {
+                            textChapter.getPageIndexByCharIndex(progress.chapterStart)
+                                .takeIf { it >= 0 } ?: ReadBook.durPageIndex
+                        } else {
+                            ReadBook.durChapterPos = progress.chapterStart
+                            ReadBook.durPageIndex
+                        }
                         val aloudSpanStart = progress.chapterStart - textChapter.getReadLength(pageIndex)
                         val page = textChapter.getPage(pageIndex)
                         if (getPrefBoolean(PreferKey.readAloudByPage)) {
@@ -2997,10 +3007,12 @@ class ReadBookActivity : BaseReadBookActivity(),
                         } else {
                             textChapter.upParagraphAloudSpan(progress.chapterStart)
                         }
-                        if (readView.isTouching && readView.curPage.textPage === page) {
-                            // Same-page speech ranges must not cancel the user's pending swipe.
+                        if (!isScroll && readView.curPage.textPage === page) {
+                            // 翻页模式同页推进：高亮数据已更新，只重绘当前页；
+                            // 逐字回调下避免三页全量 setContent。滚动模式仍需 upContent 做滚动跟随。
                             readView.curPage.invalidateContentView()
                             readView.submitRenderTask()
+                            upSeekBarThrottle.invoke()
                         } else {
                             upContent()
                         }
