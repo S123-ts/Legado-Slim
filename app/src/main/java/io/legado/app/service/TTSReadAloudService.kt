@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal fun pendingSpeechPageMoves(currentPageIndex: Int, targetPageIndex: Int): Int =
     (targetPageIndex - currentPageIndex).coerceAtLeast(0)
 
-/** Keep a paragraph intact unless the engine's UTF-16 input limit requires a split. */
+/** 保持段落完整，除非引擎的 UTF-16 输入上限必须拆分。 */
 internal fun speechChunkEnd(text: String, start: Int, limit: Int): Int {
     var end = minOf(text.length, start + limit)
     if (end == text.length) return end
@@ -98,6 +98,10 @@ class TTSReadAloudService : BaseReadAloudService() {
     private var estimatedProgressPosition = 0
     private var msPerChar = 250f
 
+    /** 媒体控件进度优先用实测单字耗时，避免与真实语音速度偏差过大。 */
+    override val mediaMsPerChar: Float
+        get() = msPerChar
+
     override fun onCreate() {
         super.onCreate()
         kotlin.runCatching {
@@ -117,7 +121,7 @@ class TTSReadAloudService : BaseReadAloudService() {
         ttsInitFinish = false
         val generation = ++ttsInitGeneration
         val listener = TextToSpeech.OnInitListener { status ->
-            // Construction and shutdown can finish before their asynchronous init callback.
+            // 构造与关闭可能先于异步初始化回调完成。
             callbackHandler.post { onTtsInitialized(generation, status) }
         }
         val engine = GSON.fromJsonObject<SelectItem<String>>(ReadAloud.ttsEngine).getOrNull()?.value
@@ -195,9 +199,8 @@ class TTSReadAloudService : BaseReadAloudService() {
                 if (text.matches(AppPattern.notReadAloudRegex)) continue
                 var chunkStart = paragraph.chapterPosition + firstOffset
                 val textEnd = chunkStart + text.length
-                // A visual page break is not a speech boundary: splitting here changes word
-                // pronunciation. Follow actual range callbacks; range-less engines only report
-                // paragraph/chunk starts. Explicit readAloudByPage is already in contentList.
+                // 视觉分页不是朗读边界，在这里切会改变字音；按真实 range 回调走，
+                // 无 range 的引擎只报段/块起点。显式按页朗读已在 contentList 中处理。
                 while (chunkStart < textEnd) {
                     val chunkEnd = paragraph.chapterPosition + speechChunkEnd(
                         paragraphText, chunkStart - paragraph.chapterPosition,

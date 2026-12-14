@@ -114,6 +114,31 @@ internal fun shouldSaveSpeechProgress(
     return now - lastSaveAt >= interval
 }
 
+/** 无逐字回调时按语速估算每个字符的朗读耗时(毫秒)。 */
+internal const val DEFAULT_SPEECH_MS_PER_CHAR = 250f
+
+/** 媒体控件进度刷新间隔：逐字回调频率高，不能每个回调都重建 PlaybackState。 */
+internal const val MEDIA_PROGRESS_UPDATE_INTERVAL_MS = 1000L
+
+/** 可见页切章后，等待排版回调重建朗读会话的宽限时间；超时则服务自行取章。 */
+internal const val CHAPTER_SWITCH_FALLBACK_DELAY_MS = 1200L
+
+internal fun estimatedSpeechDurationMs(chapterLength: Int, msPerChar: Float): Long =
+    (chapterLength.coerceAtLeast(0) * msPerChar.coerceAtLeast(1f)).toLong()
+        .coerceAtLeast(1000L)
+
+internal fun estimatedSpeechPositionMs(position: Int, msPerChar: Float): Long =
+    (position.coerceAtLeast(0) * msPerChar.coerceAtLeast(1f)).toLong().coerceAtLeast(0L)
+
+internal fun shouldUpdateMediaProgress(
+    now: Long,
+    last: Long,
+    interval: Long = MEDIA_PROGRESS_UPDATE_INTERVAL_MS,
+): Boolean {
+    if (last <= 0L) return true
+    return now - last >= interval
+}
+
 /**
  * 朗读进度事件负载：书号 + 章内字符偏移 + 偏移所属的章节索引。
  * 章节索引不可省：接收方（阅读页）用它判断该偏移能否套到当前显示的章节上，
@@ -123,11 +148,10 @@ data class TtsProgress(
     val bookUrl: String,
     val chapterStart: Int,
     val chapterIndex: Int = -1,
+    /** 该位置由无逐字回调引擎按语速估算而来，仅用于视觉，不应写入阅读进度。 */
+    val estimated: Boolean = false,
 )
 
-/**
- * 朗读服务
- */
 abstract class BaseReadAloudService : BaseService(),
     AudioManager.OnAudioFocusChangeListener {
 
@@ -309,6 +333,9 @@ abstract class BaseReadAloudService : BaseService(),
     /** 上次落盘时刻; 在 TTS 回调线程写、主线程(pause/onDestroy)也写, 故用 @Volatile */
     @Volatile
     private var lastProgressSaveAt = 0L
+    /** 媒体控件进度上次刷新时刻；同样会被朗读回调线程与主线程访问。 */
+    @Volatile
+    private var lastMediaProgressAt = 0L
     private val chapterStopTimer = ChapterStopTimer()
     private var dsJob: Job? = null
     private var readAloudJob: Coroutine<*>? = null
@@ -596,15 +623,26 @@ abstract class BaseReadAloudService : BaseService(),
 
     abstract fun upSpeechRate(reset: Boolean = false)
 
+    /** 媒体控件估算进度用的单字耗时；有实测速度的引擎可覆盖。 */
+    protected open val mediaMsPerChar: Float
+        get() = DEFAULT_SPEECH_MS_PER_CHAR /
+            (((AppConfig.speechRatePlay + 5) / 10f).coerceAtLeast(0.1f))
+
+    /** 媒体控件显示的本节时长；朗读没有音频时长，按正文长度估算。 */
+    protected open fun mediaDurationMs(): Long =
+        textChapter?.lastReadLength?.let { estimatedSpeechDurationMs(it, mediaMsPerChar) } ?: 0L
+
+    /** 章内字符位置换算成媒体控件可显示的毫秒位置。 */
+    protected open fun mediaPositionMs(position: Int): Long =
+        estimatedSpeechPositionMs(position, mediaMsPerChar)
+
     /**
-     * @param estimated 无逐字回调的引擎按语速估算出的推进位置。只用于视觉（高亮/翻页），
-     *   不写阅读进度：估算有误差，落盘会让"听哪读到哪"的位置被带偏。
+     * @param estimated 无逐字回调引擎按语速估算的位置，只驱动视觉，不落盘。
      */
     fun upTtsProgress(progress: Int, estimated: Boolean = false) {
         readAloudChapterStart = progress
         val bookUrl = speechBook?.bookUrl ?: return
-        // 播放中按间隔落盘, 避免进程被系统回收时丢失本节已听进度。
-        // 用 elapsedRealtime 而非 wall clock: 系统校时或手动改时间不会让节流失效。
+        // 播放中按间隔落盘；用 elapsedRealtime 而非墙钟，系统校时不会让节流失效。
         if (!estimated &&
             shouldSaveSpeechProgress(SystemClock.elapsedRealtime(), lastProgressSaveAt)
         ) {
@@ -616,8 +654,16 @@ abstract class BaseReadAloudService : BaseService(),
                 bookUrl = bookUrl,
                 chapterStart = progress,
                 chapterIndex = textChapter?.chapter?.index ?: -1,
+                estimated = estimated,
             )
         )
+        val now = SystemClock.elapsedRealtime()
+        if (shouldUpdateMediaProgress(now, lastMediaProgressAt)) {
+            lastMediaProgressAt = now
+            upMediaSessionPlaybackState(
+                if (pause) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_PLAYING,
+            )
+        }
     }
 
     private fun prevP() {
@@ -736,10 +782,7 @@ abstract class BaseReadAloudService : BaseService(),
         }
     }
 
-    /**
-     * 请求音频焦点
-     * @return 音频焦点
-     */
+    /** 申请音频焦点；失败时暂停朗读并提示。 */
     fun requestFocus(): Boolean {
         if (AppConfig.ignoreAudioFocus) {
             return true
@@ -756,14 +799,11 @@ abstract class BaseReadAloudService : BaseService(),
         AudioManagerCompat.abandonAudioFocusRequest(audioManager, mFocusRequest)
     }
 
-    /**
-     * 更新媒体状态
-     */
     private fun upMediaSessionPlaybackState(state: Int) {
         mediaSessionCompat.setPlaybackState(
             PlaybackStateCompat.Builder()
                 .setActions(MediaHelp.MEDIA_SESSION_ACTIONS)
-                .setState(state, nowSpeak.toLong(), 1f)
+                .setState(state, mediaPositionMs(readAloudChapterStart.coerceAtLeast(0)), 1f)
                 // 为系统媒体控件添加定时按钮
                 .addCustomAction(
                     "ACTION_ADD_TIMER",
@@ -787,6 +827,22 @@ abstract class BaseReadAloudService : BaseService(),
 
             override fun onPause() {
                 pauseReadAloud()
+            }
+
+            override fun onSeekTo(pos: Long) {
+                val chapter = textChapter ?: return
+                val chapterLength = chapter.lastReadLength
+                val duration = mediaDurationMs()
+                if (chapterLength <= 0 || duration <= 0L) return
+                val target = (pos * chapterLength / duration).toInt().coerceIn(0, chapterLength)
+                val pageIndex = chapter.getPageIndexByCharIndex(target).coerceAtLeast(0)
+                val startPos = (target - chapter.getReadLength(pageIndex)).coerceAtLeast(0)
+                ReadAloud.play(
+                    this@BaseReadAloudService,
+                    play = !pause,
+                    pageIndex = pageIndex,
+                    startPos = startPos,
+                )
             }
 
             override fun onSkipToNext() {
@@ -842,6 +898,7 @@ abstract class BaseReadAloudService : BaseService(),
             .putText(MediaMetadataCompat.METADATA_KEY_TITLE, textChapter?.chapter?.title ?: "null")
             .putText(MediaMetadataCompat.METADATA_KEY_ARTIST, nTitle)
             .putText(MediaMetadataCompat.METADATA_KEY_ALBUM, speechBook?.author ?: ReadBook.book?.author ?: "null")
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mediaDurationMs())
             .build()
         mediaSessionCompat.setMetadata(metadata)
     }
@@ -880,7 +937,7 @@ abstract class BaseReadAloudService : BaseService(),
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                // 短暂丢失焦点，这种情况是被其他应用申请了短暂的焦点希望其他声音能压低音量（或者关闭声音）凸显这个声音（比如短信提示音），
+                // 短暂丢焦：其他应用只想压低本应用音量（如提示音），不处理
                 AppLog.put("音频焦点短暂丢失,不做处理")
             }
         }
@@ -965,6 +1022,13 @@ abstract class BaseReadAloudService : BaseService(),
             getString(R.string.set_timer),
             aloudServicePendingIntent(IntentAction.addTimer)
         )
+        val duration = mediaDurationMs()
+        if (duration > 0L) {
+            val max = duration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val position = mediaPositionMs(readAloudChapterStart.coerceAtLeast(0))
+                .coerceIn(0L, duration).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            builder.setProgress(max, position, false)
+        }
         builder.setStyle(androidx.media.app.NotificationCompat.MediaStyle()
             .setShowActionsInCompactView(0, 1, 2)
             .setMediaSession(mediaSessionCompat.sessionToken)
@@ -991,11 +1055,13 @@ abstract class BaseReadAloudService : BaseService(),
     open fun prevChapter() {
         toLast = false
         resumeReadAloudInternal()
+        val targetIndex = speechChapterIndex() - 1
         if (shouldSyncSpeechNavigation() && isSpeechBookVisible()) {
-            ReadBook.moveToPrevChapter(true, toLast = false, syncReadAloudFollow = true)
+            val moved = ReadBook.moveToPrevChapter(true, toLast = false, syncReadAloudFollow = true)
+            if (moved) ensureSpeechChapterSwitch(targetIndex)
         } else {
             detachReadAloudFollowIfNeeded()
-            loadSpeechChapterOnly(speechChapterIndex() - 1)
+            loadSpeechChapterOnly(targetIndex)
         }
     }
 
@@ -1015,19 +1081,40 @@ abstract class BaseReadAloudService : BaseService(),
         }
         AppLog.putDebug("${textChapter?.chapter?.title} 朗读结束跳转下一章并朗读")
         detachReadAloudFollowIfNeeded()
-        val hasNextChapter = speechChapterIndex() < effectiveChapterSize() - 1
+        val targetIndex = speechChapterIndex() + 1
+        val hasNextChapter = targetIndex < effectiveChapterSize()
         // 只有阅读页正显示朗读书籍时，才做可见页同步；切到别的书后走独立取章
         val visibleSyncMoved = isSameBook && ReadBook.moveToNextChapter(true, syncReadAloudFollow = true)
         when (nextChapterDecision(
             hasNextSpeechChapter = hasNextChapter,
             visibleSyncMoved = visibleSyncMoved
         )) {
-            SpeechFollowState.NextChapterDecision.ContinueWithVisibleSync -> resumeReadAloudInternal()
+            SpeechFollowState.NextChapterDecision.ContinueWithVisibleSync -> {
+                resumeReadAloudInternal()
+                ensureSpeechChapterSwitch(targetIndex)
+            }
+
             SpeechFollowState.NextChapterDecision.ContinueSpeechOnly -> {
                 // 正文校验通过后才恢复播放态，避免空章/失败时通知栏和朗读条闪一下 PLAY
-                loadSpeechChapterOnly(speechChapterIndex() + 1, onReady = { markResumedInternal() })
+                loadSpeechChapterOnly(targetIndex, onReady = { markResumedInternal() })
             }
+
             SpeechFollowState.NextChapterDecision.Stop -> stopSelf()
+        }
+    }
+
+    /**
+     * 可见页同步只移动阅读窗口；章节未排版完成时不会发朗读启动请求。
+     * 若宽限期内朗读游标仍未到目标章，服务自己取章，避免后台切章只改通知状态不出声。
+     */
+    private fun ensureSpeechChapterSwitch(targetIndex: Int) {
+        val generation = readAloudGeneration.get()
+        lifecycleScope.launch {
+            delay(CHAPTER_SWITCH_FALLBACK_DELAY_MS)
+            if (!isRun || generation != readAloudGeneration.get()) return@launch
+            if (readAloudChapterIndex == targetIndex) return@launch
+            AppLog.putDebug("可见页切章未启动朗读会话，独立取章兜底 index=$targetIndex")
+            loadSpeechChapterOnly(targetIndex, onReady = { markResumedInternal() })
         }
     }
 

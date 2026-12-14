@@ -1,5 +1,6 @@
 package io.legado.app.service
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,37 @@ class SpeechProgressSaveThrottleTest {
     fun `interval stays overridable`() {
         assertTrue(shouldSaveSpeechProgress(now = 1_200L, lastSaveAt = 1_000L, interval = 200L))
         assertFalse(shouldSaveSpeechProgress(now = 1_199L, lastSaveAt = 1_000L, interval = 200L))
+    }
+
+    @Test
+    fun `media progress maps chapter position to milliseconds`() {
+        assertEquals(2_500L, estimatedSpeechDurationMs(10, 250f))
+        assertEquals(1_250L, estimatedSpeechPositionMs(5, 250f))
+        assertEquals(0L, estimatedSpeechPositionMs(-1, 250f))
+    }
+
+    @Test
+    fun `media progress refresh skips bursts and fires on the first event`() {
+        assertTrue(shouldUpdateMediaProgress(now = 0L, last = 0L))
+        assertFalse(shouldUpdateMediaProgress(now = 999L, last = 100L))
+        assertTrue(shouldUpdateMediaProgress(now = 1_100L, last = 100L))
+        assertFalse(shouldUpdateMediaProgress(now = 2_000L, last = 3_000L))
+    }
+
+    @Test
+    fun `playback state uses chapter position and media seek is implemented`() {
+        val service = projectFile("src/main/java/io/legado/app/service/BaseReadAloudService.kt")
+        assertTrue(
+            service.contains(
+                ".setState(state, mediaPositionMs(readAloudChapterStart.coerceAtLeast(0)), 1f)"
+            )
+        )
+        assertTrue(service.contains("override fun onSeekTo(pos: Long)"))
+        assertTrue(
+            service.contains(
+                ".putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mediaDurationMs())"
+            )
+        )
     }
 
     @Test
