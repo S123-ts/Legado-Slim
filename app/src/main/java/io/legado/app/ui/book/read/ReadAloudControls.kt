@@ -21,6 +21,7 @@ import io.legado.app.R
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.ViewReadAloudFloatBarBinding
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.LocalConfig
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.model.BookCover
@@ -73,6 +74,8 @@ class ReadAloudControls(
     private var downY = 0f
     private var initialX = 0f
     private var initialY = 0f
+    /** 拖动开始时缓存底栏高度，避免拖动中每帧遍历视图树。 */
+    private var dragBottomInset = 0
 
     private val layoutListener =
         View.OnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -84,8 +87,10 @@ class ReadAloudControls(
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(this)
-        // 旧默认透明度 90% 会把正文透出来，存量值迁移到新的不透明默认
-        if (prefs.getInt(PreferKey.readAloudControlsOpacity, 100) == 90) {
+        // 旧默认 90% 会透出正文；按版本戳只迁移一次，理由见 LocalConfig.needResetAloudOpacity
+        if (LocalConfig.needResetAloudOpacity &&
+            prefs.getInt(PreferKey.readAloudControlsOpacity, 100) == 90
+        ) {
             prefs.edit().putInt(PreferKey.readAloudControlsOpacity, 100).apply()
         }
         bar.addOnLayoutChangeListener(layoutListener)
@@ -147,7 +152,7 @@ class ReadAloudControls(
         val background = context.bottomBackground
         val foreground = context.getPrimaryTextColor(ColorUtils.isColorLight(background))
         val opacity = prefs.getInt(PreferKey.readAloudControlsOpacity, 100).coerceIn(0, 100) / 100f
-        (barContent.background.mutate() as GradientDrawable).apply {
+        (barContent.background?.mutate() as? GradientDrawable)?.apply {
             setColor(ColorUtils.withAlpha(background, opacity))
             setStroke(1.dpToPx(), ColorUtils.withAlpha(foreground, if (AppConfig.isEInkMode) 1f else .25f))
         }
@@ -219,7 +224,7 @@ class ReadAloudControls(
             this.width = width
             this.height = height
         }
-        (barContent.background as GradientDrawable).cornerRadius = height / 2f
+        (barContent.background as? GradientDrawable)?.cornerRadius = height / 2f
         listOf(binding.ivPauseAloud, binding.ivAloudSettings, binding.ivAloudClose).forEach {
             it.minimumWidth = 0
             it.minimumHeight = 0
@@ -264,7 +269,7 @@ class ReadAloudControls(
         )
         val edge = EDGE_MARGIN_DP.dpToPx()
         // 浮条随阅读菜单出现，必须让在底部工具栏上方
-        val inset = bottomInset().coerceAtLeast(0)
+        val inset = (if (dragging) dragBottomInset else bottomInset()).coerceAtLeast(0)
         val left = (insets?.left ?: 0).toFloat() + edge
         val top = (insets?.top ?: 0).toFloat() + edge
         return floatArrayOf(left, top,
@@ -301,6 +306,7 @@ class ReadAloudControls(
                 initialX = bar.x
                 initialY = bar.y
                 dragging = false
+                dragBottomInset = bottomInset()
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - downX
@@ -339,7 +345,7 @@ class ReadAloudControls(
                 position()
             }
         }
-        // Keep native click/long-click handling; the cancellation above suppresses both when dragged.
+        // 交回原生点击/长按处理；拖动时上面的 CANCEL 已抑制两者
         view.onTouchEvent(event)
         return true
     }
@@ -347,6 +353,7 @@ class ReadAloudControls(
     fun dispose() {
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         bar.removeOnLayoutChangeListener(layoutListener)
-        parent.removeOnLayoutChangeListener(layoutListener)
+        // onDestroy 时视图可能已从父容器移除，bar.parent 为 null 时强转 ViewGroup 会崩
+        (bar.parent as? ViewGroup)?.removeOnLayoutChangeListener(layoutListener)
     }
 }

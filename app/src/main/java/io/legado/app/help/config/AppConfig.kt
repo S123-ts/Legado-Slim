@@ -86,8 +86,7 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             PreferKey.bgImage, PreferKey.bgImageN -> ResourceThemeGeneration.changed()
 
             PreferKey.themeMode -> {
-                // Each preference mutation invalidates resources, including A -> B -> A
-                // before queued preference callbacks observe the final value.
+                // 每次改偏好都会让主题资源失效，含 A→B→A 最终值未变的情况。
                 themeMode = appCtx.getPrefString(PreferKey.themeMode, "0")
                 isEInkMode = themeMode == "3"
                 ResourceThemeGeneration.changed()
@@ -155,7 +154,6 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
         }
     }
 
-    //dns配置
     private var _hostMap: Map<String, Any?>? = null
     val hostMap: Map<String, Any?>
         get() = _hostMap ?: run {
@@ -434,7 +432,7 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             appCtx.putPrefLong(PreferKey.remoteServerId, value)
         }
 
-    // 添加本地选择的目录
+    // 本地导入书籍的目录
     var importBookPath: String?
         get() = appCtx.getPrefString("importBookPath")
         set(value) {
@@ -527,7 +525,6 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             appCtx.putPrefBoolean(PreferKey.exportNoChapterName, value)
         }
 
-    // 是否启用自定义导出 default->false
     var enableCustomExport: Boolean
         get() = appCtx.getPrefBoolean(PreferKey.enableCustomExport, false)
         set(value) {
@@ -932,16 +929,36 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
         }
 
     fun detectClickArea() {
+        // 动作 12（同步进度）已下线：老配置归一化为菜单，
+        // 否则该区域在设置页显示空白、点击也不会有任何反应。
+        // 内存快照靠偏好监听异步回填，这里必须一并改写，
+        // 否则下面的判断读到旧值 12，会误判「没有菜单区域」并强改中列动作。
+        listOf(
+            PreferKey.clickActionTL to ::clickActionTL,
+            PreferKey.clickActionTC to ::clickActionTC,
+            PreferKey.clickActionTR to ::clickActionTR,
+            PreferKey.clickActionML to ::clickActionML,
+            PreferKey.clickActionMC to ::clickActionMC,
+            PreferKey.clickActionMR to ::clickActionMR,
+            PreferKey.clickActionBL to ::clickActionBL,
+            PreferKey.clickActionBC to ::clickActionBC,
+            PreferKey.clickActionBR to ::clickActionBR,
+        ).forEach { (key, property) ->
+            if (appCtx.getPrefInt(key, 0) == 12) {
+                appCtx.putPrefInt(key, 0)
+                property.set(0)
+            }
+        }
         if (clickActionTL * clickActionTC * clickActionTR
             * clickActionML * clickActionMC * clickActionMR
             * clickActionBL * clickActionBC * clickActionBR != 0
         ) {
             appCtx.putPrefInt(PreferKey.clickActionMC, 0)
+            clickActionMC = 0
             appCtx.toastOnUi("当前没有配置菜单区域,自动恢复中间区域为菜单.")
         }
     }
 
-    //点击翻页
     var disableClickScroll
         get() = appCtx.getPrefBoolean(PreferKey.disableClickScroll, false)
         set(value) {

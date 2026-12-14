@@ -295,7 +295,7 @@ object CacheBook {
             return true
         }
 
-        /** Start one explicit cache operation. All four download entry points share downloads. */
+        /** 显式缓存入口；四个下载入口共用同一份下载任务。 */
         @Synchronized
         fun download(scope: CoroutineScope, context: CoroutineContext) {
             val requestBook = book
@@ -377,7 +377,7 @@ object CacheBook {
                 block()
             }.apply {
                 tasks.add(this)
-                // Runs even when cancellation precedes the lazy block or the dispatcher closes.
+                // 即使取消早于懒加载块、或调度器已关闭，也要执行。
                 invokeOnCompletion {
                     tickets.forEach { downloads.finish(it) }
                     tasks.delete(this)
@@ -401,7 +401,7 @@ object CacheBook {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // A script may have saved some chapters before failing. Keep that progress.
+                    // 脚本可能已存下部分章节才失败，保留这部分进度。
                     AppLog.put("《${requestBook.name}》批量下载失败,未完成章节退回单章下载\n${e.localizedMessage}", e)
                 }
                 for (ticket in tickets) {
@@ -426,16 +426,16 @@ object CacheBook {
                     }
                 }
             } finally {
-                // Identity checks make this safe after partial success and after cancellation.
+                // 身份校验保证部分成功或取消后仍安全。
                 tickets.forEach { downloads.finish(it) }
                 onFinally()
             }
         }
 
-        /** Reading prefetch may borrow queued manual work, but must restore it on cancellation. */
+        /** 阅读预取可借用排队中的手动任务，取消时必须还回去。 */
         suspend fun downloadBatchAwait(chapters: List<BookChapter>): List<BookChapter> {
-            // A previous chunk may have released this model. Register and claim atomically,
-            // so a foreground reader cannot acquire a different model for the same book.
+            // 上一批可能已释放该模型：注册与认领要原子完成，
+            // 否则前台阅读器可能为同一本书拿到另一个模型。
             val (model, tickets) = synchronized(CacheBook) {
                 val current = cacheBookMap.getOrPut(book.bookUrl) { this }
                 current to current.downloads.claimBatch(chapters
@@ -467,7 +467,7 @@ object CacheBook {
                 val (ticket, owner) = claim
                 val requestBook = model.book
                 if (!owner) {
-                    // Cancelling a waiter does not cancel the independent producer/result.
+                    // 取消等待者不会取消独立的生产者/结果。
                     val result = ticket.result.await() ?: continue
                     if (!BookHelp.isContentSaveCurrent(contentToken)) continue
                     if (model.needsResourceRefresh(requestBook, chapter)) continue
@@ -479,7 +479,7 @@ object CacheBook {
                 val refreshingResources = model.needsResourceRefresh(requestBook, chapter)
                 var published = false
                 try {
-                    // The previous owner may have saved content between our first read and claim.
+                    // 首次读取到认领之间，前一持有者可能已保存正文。
                     val content = if (refreshingResources) {
                         model.resourceRefreshMutex.withLock {
                             refreshBookResources(model.bookSource, requestBook, listOf(chapter), onPublished = { accepted ->

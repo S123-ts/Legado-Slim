@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import androidx.fragment.app.DialogFragment
 import androidx.preference.Preference
 import io.legado.app.R
 import io.legado.app.base.BasePrefDialogFragment
@@ -57,6 +58,8 @@ class ReadAloudControlsDialog : BasePrefDialogFragment() {
                 }
                 "readAloudControlsReset" -> {
                     (activity as? ReadBookActivity)?.resetReadAloudControlsPosition()
+                    // 对话框开着时浮条被让位，关掉它回到菜单才能看到位置已复位
+                    (parentFragment as? DialogFragment)?.dismiss()
                     return true
                 }
             }

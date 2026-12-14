@@ -324,7 +324,6 @@ object ContentHelp {
                 if (start > 0) {
                     val word = str.substring(start + 1, i)
                     if (dict.contains(word)) {
-                        //System.out.println("使用字典验证 跳过\tins_n=" + i + "  word=" + word);
                         //引号内如果是字典词条，后方不插入换行符（前方不需要优化）
                         continue
                     } else {
@@ -339,7 +338,7 @@ object ContentHelp {
         }
         insN = insN1
 
-//        随机在句末插入换行符
+// 句末插入换行符（去重排序后）
         insN = ArrayList(HashSet(insN))
         insN.sort()
         run {

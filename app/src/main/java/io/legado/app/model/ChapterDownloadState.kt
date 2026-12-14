@@ -2,7 +2,7 @@ package io.legado.app.model
 
 import kotlinx.coroutines.CompletableDeferred
 
-/** One owner per chapter; a manual cache request survives a reader borrowing its work. */
+/** 每章一个持有者；手动缓存请求不会因阅读器借用其任务而丢失。 */
 internal class ChapterDownloadState {
     class Ticket internal constructor(val index: Int, internal var manualRequested: Boolean) {
         // null means that the owner stopped or a batch missed this chapter: callers may retry.
@@ -41,7 +41,7 @@ internal class ChapterDownloadState {
     @Synchronized
     fun waitingIndexes(): List<Int> = waiting.toList()
 
-    /** Refresh only these chapters; preserve explicit caching and release readers to retry. */
+    /** 只刷新这些章节；保留显式缓存，并放开阅读器重试。 */
     fun invalidate(indexes: Iterable<Int>) {
         val obsolete = synchronized(this) {
             indexes.mapNotNull { index ->
@@ -73,7 +73,7 @@ internal class ChapterDownloadState {
         return begin(index)
     }
 
-    /** Atomic join-or-create, shared by ordinary reading and read-aloud. */
+    /** 原子地加入或创建，普通阅读与朗读共用。 */
     @Synchronized
     fun claimRead(index: Int): Pair<Ticket, Boolean> {
         running[index]?.let { return it to false }
@@ -90,7 +90,7 @@ internal class ChapterDownloadState {
         running[index] = it
     }
 
-    /** A late callback cannot release a newer owner or restore a stopped manual request. */
+    /** 迟到的回调不能释放更新的持有者，也不能恢复已停止的手动请求。 */
     fun finish(
         ticket: Ticket,
         result: Result<String>? = null,
@@ -105,8 +105,7 @@ internal class ChapterDownloadState {
             running.remove(ticket.index)
             if (result?.isSuccess == true) {
                 batchFallback.remove(ticket.index)
-                // Evaluate under the enqueue lock: a new shelf refresh cannot be lost between
-                // checking its intent and finishing an ordinary text/image request.
+                // 在入队锁内判断：从检查意图到结束普通取文/取图之间，新的书架刷新不会丢。
                 if (ticket.manualRequested && !manualComplete()) waiting.add(ticket.index)
                 else resourceRefresh.remove(ticket.index)
             } else {

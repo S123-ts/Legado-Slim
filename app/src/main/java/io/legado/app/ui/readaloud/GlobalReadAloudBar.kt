@@ -145,7 +145,6 @@ object GlobalReadAloudBar {
             applyPosition(activity, ball, container, edge)
         }
         val paused = BaseReadAloudService.pause
-        // 图标用书的封面（圆形），没有封面时退回内置默认封面
         loadCover(binding.ivGlobalAloudIcon)
         // 暂停时压低封面亮度：仍是同一本书，但状态一眼可辨
         binding.ivGlobalAloudIcon.alpha = if (paused) 0.55f else 1f
@@ -212,7 +211,6 @@ object GlobalReadAloudBar {
         icon.rotation = 0f
     }
 
-    /** 长按全局球：播放/暂停、上一章、下一章、定时 30 分钟、设置、停止。 */
     private fun showQuickMenu(activity: AppCompatActivity, anchor: View) {
         PopupMenu(activity, anchor).apply {
             menu.add(

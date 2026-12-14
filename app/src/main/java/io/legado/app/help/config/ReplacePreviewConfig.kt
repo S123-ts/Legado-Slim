@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import io.legado.app.data.entities.ReplaceRule
 import splitties.init.appCtx
 
-/** Local-only examples used while editing a replacement rule. */
+/** 编辑替换规则时用的本地示例，不随规则导出。 */
 object ReplacePreviewConfig {
 
     const val MAX_SAMPLE_LENGTH = 300

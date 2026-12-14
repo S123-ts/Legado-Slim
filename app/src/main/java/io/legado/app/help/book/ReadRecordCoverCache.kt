@@ -22,7 +22,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** History owns these copies independently of the bookshelf and Glide's evictable cache. */
+/** 阅读历史独立持有这些副本，不依赖书架与 Glide 可回收缓存。 */
 object ReadRecordCoverCache {
     const val DIRECTORY = "readRecordCovers"
     private val root get() = File(appCtx.externalFiles, DIRECTORY)
@@ -72,7 +72,7 @@ object ReadRecordCoverCache {
         }
     }
 
-    // Called inside the snapshot transaction, so pruning cannot remove an uncommitted copy.
+    // 在快照事务内调用，清理不会删掉尚未提交的副本。
     fun retainLocal(path: String?): String? {
         if (path.isNullOrBlank()) return path
         if (ownedFile(path)?.isFile == true) return path

@@ -3,7 +3,7 @@ package io.legado.app.help.book
 import java.io.File
 import java.io.IOException
 
-/** Prepared files are on the cache filesystem; keep old files until metadata also succeeds. */
+/** 预置文件在缓存盘上；元数据也成功前不要删旧文件。 */
 internal fun replaceResourceFiles(files: Map<File, File?>, saveMetadata: () -> Unit) {
     val backups = linkedMapOf<File, File?>()
     try {

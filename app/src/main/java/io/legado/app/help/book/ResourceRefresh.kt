@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The reader and shelf use the same staged body/image/metadata transaction. */
+/** 阅读器与书架共用同一套「正文/图片/元数据」分阶段事务。 */
 internal suspend fun refreshBookResources(
     source: BookSource,
     book: Book,
@@ -57,8 +57,7 @@ internal suspend fun refreshBookResources(
                     published = BookHelp.commitResources(book, prepared, preparedImages, imageTokens, generation)
                 }
             }
-            // Cancellation must not split accepted files from reader/ticket publication.
-            // Release the generation lock first: download ownership can acquire it in the opposite order.
+            // 取消不能让已接收文件与阅读器/票据发布脱节；先放代次锁，下载持有者会反向加锁。
             onPublished(published)
             published
         }

@@ -2,8 +2,8 @@ package io.legado.app.help.book
 
 import io.legado.app.constant.AppPattern
 
-// Keep reader markup in place: moving a paragraph's trailing review image would
-// attach its click action to other text. In particular, never rewrite src JSON.
+// 保留阅读器标记原位：挪动段落末尾的书评图会把它挂到别的文字上。
+// 尤其不要改写 src JSON。
 private val readerMarkup = Regex(
     "${AppPattern.useHtmlRegex.pattern}|${AppPattern.imgPattern.pattern()}|" +
         "\\[newpage\\]|<!--[\\s\\S]*?-->|</?[a-zA-Z](?:[^<>\"']|\"[^\"]*\"|'[^']*')*>|" +
@@ -25,7 +25,7 @@ internal fun reverseContentText(content: String): String = buildString(content.l
         var textStart = start
         var textEnd = end
         if (richContent && (start == 0 || content[start - 1] == '\n' || content[start - 1] == '\r')) {
-            // Keep paragraph indentation at the edge, not between text and its review bubble.
+            // 段落缩进留在边缘，不要插到正文与书评气泡之间。
             while (textStart < textEnd && content[textStart].isWhitespace()) textStart++
             while (textEnd > textStart && content[textEnd - 1].isWhitespace()) textEnd--
         }
@@ -39,8 +39,7 @@ internal fun reverseContentText(content: String): String = buildString(content.l
         append(content, textEnd, end)
     }
     var start = 0
-    // Rich content keeps paragraph boundaries too, so its review/image remains
-    // attached to the same paragraph. Unmarked text retains full reversal.
+    // 富内容也保留段落边界，书评/图片仍挂在原段落；无标记文本整体反转。
     val boundaries = if (richContent) richContentBoundary.findAll(content)
         else emptySequence()
     for (markup in boundaries) {

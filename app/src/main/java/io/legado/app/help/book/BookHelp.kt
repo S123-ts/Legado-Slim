@@ -84,7 +84,7 @@ internal class ContentSaveFence {
     @Synchronized
     fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
 
-    // ponytail: serialize cache publication; use per-book locks if disk contention becomes measurable.
+    // 缓存发布串行化；若磁盘竞争可测，再改按书分锁。
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
 
     @Synchronized
@@ -131,7 +131,7 @@ object BookHelp {
     private const val cacheImageFolderName = "images"
     private const val cacheEpubFolderName = "epub"
     private val downloadImages = ConcurrentHashMap<String, Mutex>()
-    // Guarded by this, together with image invalidation and writes.
+    // 与图片失效、写入共用同一把锁。
     private val imageVersions = hashMapOf<String, Long>()
     private val contentSaveFence = ContentSaveFence()
 
@@ -321,12 +321,10 @@ object BookHelp {
             val content = file.readText().takeIf { it.isNotEmpty() } ?: return@replace
             val wasReversed = isContentReversed(book, chapter)
             val marker = File(file.path + ".reversed")
-            // Restore the original verbatim, even when reversing plain text
-            // happened to create a sequence that looks like reader markup.
+            // 原样还原（含纯文本反转），避免拼出看似阅读器标记的序列。
             val reversed = if (wasReversed) marker.readText().substringAfter('\n')
                 else reverseContentText(content)
-            // Prepare the undo data before changing the cache. The fingerprint
-            // only becomes valid after the atomic content write succeeds.
+            // 改缓存前先备好撤销数据；指纹要等原子写入成功后才有效。
             if (!wasReversed) {
                 try {
                     marker.writeText(MD5Utils.md5Encode(reversed) + "\n" + content)
@@ -453,14 +451,13 @@ object BookHelp {
         fileName: String,
         content: String,
     ) {
-        //保存文本
         FileUtils.createFileIfNotExist(
             downloadDir,
             cacheFolderName,
             folderName,
             fileName,
         ).writeText(content)
-        // A fresh download or a manual edit replaces the reversed cache.
+        // 重新下载或手动编辑会替换反转缓存。
         File(downloadDir.getFile(cacheFolderName, folderName, fileName).path + ".reversed").delete()
         if (book.isOnLineTxt && AppConfig.tocCountWords) {
             val wordCount = StringUtils.wordCountFormat(content.length)
@@ -515,7 +512,6 @@ object BookHelp {
                 if (!checkImage(it)) {
                     // 如果部分图片失效，每次进入正文都会花很长时间再次获取图片数据
                     // 所以无论如何都要将数据写入到文件里
-                    // throw NoStackTraceException("数据异常")
                     AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载错误 数据异常")
                 }
                 synchronized(this) {
@@ -734,7 +730,7 @@ object BookHelp {
         if (book.isLocal) {
             val string = LocalBook.getContent(book, bookChapter)
             if (string != null && book.isEpub) {
-                // Materializing an EPUB cache is part of this read, not a replacement edit.
+                // 生成 EPUB 缓存属于本次读取，不算替换编辑。
                 contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
                     writeText(book, bookChapter, folderName, fileName, string)
                 }
@@ -751,7 +747,7 @@ object BookHelp {
         val folderName = book.getFolderName()
         val fileName = contentSaveFileName(book, bookChapter)
             ?: bookChapter.getFileName()
-        // A response started before a refresh must not repopulate the invalidated chapter.
+        // 刷新前发起的响应不得回填已失效的章节。
         contentSaveFence.replace(contentSaveKey(book, bookChapter), fileName) {
             FileUtils.createFileIfNotExist(
                 downloadDir,

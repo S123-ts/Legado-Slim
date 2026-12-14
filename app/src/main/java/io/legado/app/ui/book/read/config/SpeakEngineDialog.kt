@@ -66,9 +66,6 @@ internal fun HttpTTS.shouldOpenLoginOnSelection(): Boolean {
     return hasLoginCapability()
 }
 
-/**
- * tts引擎管理
- */
 class SpeakEngineDialog() : BaseDialogFragment(R.layout.dialog_recycler_view),
     Toolbar.OnMenuItemClickListener {
 

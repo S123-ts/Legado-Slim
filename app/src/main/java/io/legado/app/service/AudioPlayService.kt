@@ -703,13 +703,13 @@ class AudioPlayService : BaseService(),
                 val handled = AudioPlay.runIfPlaybackCurrent(generation) {
                     if (pause) return@runIfPlaybackCurrent
                     val durP = exoPlayer.currentPosition
-                    //更新buffer位置
+                    // 更新缓冲位置
                     AudioPlay.playPositionChanged(durP.toInt())
                     postEvent(EventBus.AUDIO_BUFFER_PROGRESS, exoPlayer.bufferedPosition.toInt())
                     postEvent(EventBus.AUDIO_PROGRESS, AudioPlay.durChapterPos)
                     postEvent(EventBus.AUDIO_SIZE, exoPlayer.duration.toInt())
                     upMediaSessionPlaybackState(PlaybackStateCompat.STATE_PLAYING)
-                    //更新歌词
+                    // 更新歌词
                     AudioPlay.callback?.upLyricP(durP.toInt())
                     chapterCompleted = tryAutoSkipOutro(durP, generation)
                 }
@@ -833,7 +833,7 @@ class AudioPlayService : BaseService(),
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                // 短暂丢失焦点，这种情况是被其他应用申请了短暂的焦点希望其他声音能压低音量（或者关闭声音）凸显这个声音（比如短信提示音），
+                // 短暂丢焦：其他应用只想压低本应用音量（如提示音），不处理
                 AppLog.put("音频焦点短暂丢失,不做处理")
             }
         }

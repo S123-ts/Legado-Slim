@@ -67,6 +67,11 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         // 2026-12-05 点击分区改为番茄式（左上一页/中菜单/右下一页），老用户升级时覆盖一次
         get() = !isLastVersion(1, "fanqieClickAreaVersion")
 
+    val needResetAloudOpacity: Boolean
+        // 2026-12-06 浮条透明度旧默认 90% 改为 100%，只迁移一次
+        // （不能只判断值是否为 90，否则用户手动设回 90% 后每次进阅读页都会被改掉）
+        get() = !isLastVersion(1, "aloudOpacityResetVersion")
+
     val needUpTxtTocRule: Boolean
         get() = !isLastVersion(3, "txtTocRuleVersion")
 
