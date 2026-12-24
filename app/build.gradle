@@ -192,7 +192,9 @@ android {
         androidTest.assets.srcDirs += files("$projectDir/schemas".toString())
     }
     lint {
-        checkDependencies = true
+        // lintVital 只查本模块源码/资源即可；checkDependencies=true 会把所有依赖库一并纳入分析，
+        // 是 release 收尾阶段的主要耗时来源之一（内测包可再加 -PfastRelease 整段跳过）。
+        checkDependencies = false
         // 内测包用 -PfastRelease 跳过 lintVital：上次出包实测这段分析 4m51，
         // 收尾比 R8 还晚 1m47，一直压在关键路径上。正式发版不要加这个参数。
         checkReleaseBuilds = !project.hasProperty("fastRelease")

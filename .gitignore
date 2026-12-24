@@ -31,6 +31,9 @@ package-lock.json
 # AI 协作入口与跨工具记忆索引（与 .qoder/rules 不同，只留本机）
 /AGENTS.md
 /.agent-memory/
+# 本地临时目录与工具产物
+/.tmp-*/
+*.miora
 
 # 构建日志与崩溃转储
 *.log

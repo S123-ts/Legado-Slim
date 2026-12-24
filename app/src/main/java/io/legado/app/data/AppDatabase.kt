@@ -24,6 +24,9 @@ import io.legado.app.data.dao.HttpTTSDao
 import io.legado.app.data.dao.HighlightRuleDao
 import io.legado.app.data.dao.KeyboardAssistsDao
 import io.legado.app.data.dao.ReadRecordDao
+import io.legado.app.data.dao.RankAuthorMetaDao
+import io.legado.app.data.dao.RankBlockedDao
+import io.legado.app.data.dao.RankBookDao
 import io.legado.app.data.dao.ReplaceRuleDao
 import io.legado.app.data.dao.RssArticleDao
 import io.legado.app.data.dao.RssReadRecordDao
@@ -55,6 +58,9 @@ import io.legado.app.data.entities.RssArticle
 import io.legado.app.data.entities.RssReadRecord
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.RssStar
+import io.legado.app.data.entities.RankAuthorMeta
+import io.legado.app.data.entities.RankBlocked
+import io.legado.app.data.entities.RankBook
 import io.legado.app.data.entities.RuleSub
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.data.entities.SearchKeyword
@@ -77,7 +83,7 @@ val appDb by lazy {
 }
 
 @Database(
-    version = 113,
+    version = 115,
     exportSchema = true,
     entities = [Book::class, BookGroup::class, BookSource::class, BookChapter::class,
         ReplaceRule::class, SearchBook::class, SearchKeyword::class, Cookie::class,
@@ -85,7 +91,7 @@ val appDb by lazy {
         RssStar::class, TxtTocRule::class, ReadRecord::class, HttpTTS::class, Cache::class,
         RuleSub::class, KeyboardAssist::class, Server::class,
         AutoTaskRule::class, BookHighlight::class, HighlightRule::class, BookSourceCheckState::class,
-        BookMemo::class],
+        BookMemo::class, RankBook::class, RankAuthorMeta::class, RankBlocked::class],
     views = [BookSourcePart::class],
     autoMigrations = [
         AutoMigration(from = 43, to = 44),
@@ -148,7 +154,8 @@ val appDb by lazy {
         AutoMigration(from = 101, to = 102, spec = DatabaseMigrations.Migration_101_102::class),
         AutoMigration(from = 102, to = 103),
         AutoMigration(from = 103, to = 104),
-        AutoMigration(from = 110, to = 111)
+        AutoMigration(from = 110, to = 111),
+        AutoMigration(from = 113, to = 114)
     ]
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -177,6 +184,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract val ruleSubDao: RuleSubDao
     abstract val keyboardAssistsDao: KeyboardAssistsDao
     abstract val serverDao: ServerDao
+    abstract val rankBookDao: RankBookDao
+    abstract val rankAuthorMetaDao: RankAuthorMetaDao
+    abstract val rankBlockedDao: RankBlockedDao
 
     companion object {
 

@@ -253,7 +253,7 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
     }
 
     private companion object {
-        /** 第三方书源分享站；站点迁移时只改这里，避免 URL 散落在业务代码中 */
-        const val BOOK_SOURCE_REPOSITORY_URL = "https://www.yckceo.com/yuedu/shuyuan/index.html"
+        /** 源仓库官方地址发布页；主站失效时由此获取最新可用镜像，避免硬编码镜像域名再次失效 */
+        const val BOOK_SOURCE_REPOSITORY_URL = "https://yckceo.vip/"
     }
 }

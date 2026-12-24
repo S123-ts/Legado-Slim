@@ -139,7 +139,8 @@ class SearchModel(private val scope: CoroutineScope, private val callBack: CallB
                         progress.completeOne()
                     }
                 }
-            }.onEach { items ->
+            }.onEach { rawItems ->
+                val items = rawItems.filter { matchesSearchKey(it.name, it.author, it.kind, key) }
                 for (book in items) {
                     book.releaseHtmlData()
                 }
@@ -287,6 +288,23 @@ class SearchModel(private val scope: CoroutineScope, private val callBack: CallB
     }
 
 }
+
+internal fun matchesSearchKey(
+    name: String,
+    author: String,
+    kind: String?,
+    key: String,
+): Boolean {
+    val tokens = key.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
+    if (tokens.isEmpty()) return true
+    return tokens.all { token ->
+        name.contains(token, ignoreCase = true) ||
+                author.contains(token, ignoreCase = true) ||
+                kind?.contains(token, ignoreCase = true) == true
+    }
+}
+
+private val WHITESPACE_REGEX = Regex("\\s+")
 
 internal class SearchPageOwner {
     private var owner: Job? = null

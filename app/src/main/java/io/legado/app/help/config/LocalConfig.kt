@@ -81,7 +81,8 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
 
     val needUpBookSources: Boolean
         // 2026-11-23 提到 9：内置书源 43→1（按用户要求只保留 https://sudugu520.com），不提版本老设备不会触发导入与剔除
-        get() = !isLastVersion(9, "bookSourceVersion")
+        // 2026-12-22 提到 10：新增内置「番茄小说（优+）」（https://fq-book.netsite.cc），不提版本老设备不会触发补导入
+        get() = !isLastVersion(10, "bookSourceVersion")
 
     /**
      * 在线书源包已应用的版本。未设置时回退到内置版本戳，

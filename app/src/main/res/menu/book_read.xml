@@ -45,6 +45,11 @@
     </group>
 
     <item
+        android:id="@+id/menu_reader_marks"
+        android:title="@string/reader_web_marks"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_add_bookmark"
         android:title="@string/bookmark_add"
         app:showAsAction="never" />

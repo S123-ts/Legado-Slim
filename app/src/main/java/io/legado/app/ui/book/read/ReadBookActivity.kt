@@ -44,6 +44,7 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.replaceBookAfterSourceChange
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookHighlight
+import io.legado.app.data.entities.BookProgress
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.data.entities.rule.ReviewRule
@@ -66,6 +67,9 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ReadTipConfig
 import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.help.readerweb.ReaderWebMark
+import io.legado.app.help.readerweb.ReaderWebMarksStore
+import io.legado.app.help.readerweb.isProgressAhead
 import io.legado.app.help.source.getSourceType
 import io.legado.app.help.storage.Backup
 import io.legado.app.lib.dialogs.SelectItem
@@ -476,9 +480,16 @@ class ReadBookActivity : BaseReadBookActivity(),
             ReadBook.callBack = this
             viewModel.initData(intent)
         } else {
-            //web端阅读时，app处于阅读界面，本地记录会覆盖web保存的进度，在此处恢复
-            ReadBook.webBookProgress?.let {
-                ReadBook.setProgress(it)
+            //web端阅读时，app处于阅读界面，本地记录会覆盖web保存的进度，在此处按「读得更多」恢复
+            ReadBook.webBookProgress?.let { progress ->
+                val current = ReadBook.book
+                if (current != null && current.name == progress.name &&
+                    current.author == progress.author &&
+                    isProgressAhead(progress.durChapterIndex, progress.durChapterPos,
+                        ReadBook.durChapterIndex, ReadBook.durChapterPos)
+                ) {
+                    ReadBook.setProgress(progress, fromWeb = true)
+                }
                 ReadBook.webBookProgress = null
             }
         }
@@ -823,6 +834,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             R.id.menu_refresh -> refreshDurChapter()
 
             R.id.menu_download -> showDownloadDialog()
+            R.id.menu_reader_marks -> showReadingPositions()
             R.id.menu_add_bookmark -> addBookmark()
             R.id.menu_highlight_rule -> startActivity<HighlightRuleActivity>()
             R.id.menu_simulated_reading -> showSimulatedReading()
@@ -2419,6 +2431,39 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
+    private fun showReadingPositions() {
+        val book = ReadBook.book ?: return
+        val marks = ReaderWebMarksStore.get(book.bookUrl)
+        fun label(mark: ReaderWebMark?): String {
+            val title = mark?.durChapterTitle?.takeIf { it.isNotBlank() }
+                ?: mark?.durChapterIndex?.let { "第 ${it + 1} 章" }
+                ?: getString(R.string.reader_web_no_mark)
+            return title
+        }
+        val phoneLabel = getString(R.string.reader_web_phone_mark, label(marks.phone))
+        val computerLabel = getString(R.string.reader_web_computer_mark, label(marks.web))
+        alert(title = getString(R.string.reader_web_marks)) {
+            items(listOf(phoneLabel, computerLabel)) { _, index ->
+                val target = if (index == 0) marks.phone else marks.web
+                if (target == null) {
+                    toastOnUi(R.string.reader_web_no_mark)
+                } else {
+                    ReadBook.setProgress(
+                        BookProgress(
+                            name = book.name,
+                            author = book.author,
+                            durChapterIndex = target.durChapterIndex,
+                            durChapterPos = target.durChapterPos,
+                            durChapterTime = target.durChapterTime,
+                            durChapterTitle = target.durChapterTitle,
+                        )
+                    )
+                }
+            }
+            noButton()
+        }
+    }
+
     override fun showHelp() {
         showHelp("readMenuHelp")
     }
@@ -3048,6 +3093,17 @@ class ReadBookActivity : BaseReadBookActivity(),
                 ReadBook.book?.let {
                     loadChapterList(it)
                 }
+            }
+        }
+        observeEvent<BookProgress>(EventBus.WEB_PROGRESS_SYNC) { progress ->
+            val current = ReadBook.book
+            if (current != null && current.name == progress.name &&
+                current.author == progress.author &&
+                isProgressAhead(progress.durChapterIndex, progress.durChapterPos,
+                    ReadBook.durChapterIndex, ReadBook.durChapterPos)
+            ) {
+                ReadBook.webBookProgress = null
+                ReadBook.setProgress(progress, fromWeb = true)
             }
         }
     }

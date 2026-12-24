@@ -12,6 +12,7 @@ object NotificationId {
     const val ExportBookService = 104
     const val DownloadService = 106
     const val CheckSourceService = 107
+    const val ReaderWebService = 110
     const val AudioCacheService = 109
     const val AutoTaskNotifyBase = 30000
     const val AutoTaskBookUpdateBase = 50000

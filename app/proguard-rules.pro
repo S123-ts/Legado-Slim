@@ -138,6 +138,21 @@ cn.hutool.core.util.**{*;}
 ## 对外提供api
 -keep class io.legado.app.api.ReturnData{*;}
 
+## 电脑看书服务 JSON 数据类：由 Gson 反射读写，字段名与无参构造不可混淆
+-keep class io.legado.app.help.readerweb.ReaderWebBookItem{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebBooksResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebChapterItem{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebTocResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebContentResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebProgressRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebProgress{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebProgressResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAuthRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAloudResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebMark{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebMarks{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebMarksResponse{*;}
+
 # Throwable
 -keepnames class * extends java.lang.Throwable
 -keepclassmembernames,allowobfuscation class * extends java.lang.Throwable{*;}

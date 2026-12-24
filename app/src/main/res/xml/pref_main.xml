@@ -50,6 +50,19 @@
         app:iconSpaceReserved="false" />
 
     <io.legado.app.lib.prefs.Preference
+        android:icon="@drawable/ic_cfg_other"
+        android:key="rankSetting"
+        android:title="@string/rank_setting"
+        app:iconSpaceReserved="false" />
+
+    <io.legado.app.lib.prefs.Preference
+        android:icon="@drawable/ic_network_check"
+        android:key="readerWeb"
+        android:summary="@string/reader_web_summary"
+        android:title="@string/reader_web"
+        app:iconSpaceReserved="false" />
+
+    <io.legado.app.lib.prefs.Preference
         android:icon="@drawable/ic_bookmark"
         android:key="bookmark"
         android:summary="@string/all_bookmark"

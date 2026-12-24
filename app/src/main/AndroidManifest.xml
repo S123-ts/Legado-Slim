@@ -208,6 +208,14 @@
         <activity
             android:name=".ui.config.ConfigActivity"
             android:launchMode="standard" />
+        <!-- 榜单拉黑管理 -->
+        <activity
+            android:name=".ui.rank.RankBlockedActivity"
+            android:launchMode="standard" />
+        <!-- 榜单分类选择 -->
+        <activity
+            android:name=".ui.rank.RankCategoryActivity"
+            android:launchMode="standard" />
         <!-- 底栏图集 -->
         <activity
             android:name=".ui.config.BottomBarSkinActivity"
@@ -518,6 +526,14 @@
         <service
             android:name=".service.CheckSourceService"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".service.ReaderWebService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Lan reading server for computer browser" />
+        </service>
         <service
             android:name=".service.CacheBookService"
             android:foregroundServiceType="dataSync" />

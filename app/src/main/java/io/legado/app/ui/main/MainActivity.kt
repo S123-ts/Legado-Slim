@@ -47,13 +47,8 @@ import io.legado.app.ui.association.ImportHttpTtsDialog
 import io.legado.app.ui.association.ImportReplaceRuleDialog
 import io.legado.app.ui.association.ImportRssSourceDialog
 import io.legado.app.ui.association.ImportTxtTocRuleDialog
-import io.legado.app.ui.main.bookshelf.BaseBookshelfFragment
-import io.legado.app.ui.main.bookshelf.style1.BookshelfFragment1
 import io.legado.app.ui.main.bookshelf.style2.BookshelfFragment2
-import io.legado.app.ui.main.bookshelf.style3.BookshelfFragment3
-import io.legado.app.ui.main.explore.ExploreFragment
 import io.legado.app.ui.main.my.MyFragment
-import io.legado.app.ui.main.rss.RssFragment
 import io.legado.app.ui.widget.dialog.TextDialog
 import io.legado.app.ui.widget.text.BadgeView
 import io.legado.app.utils.clearClip
@@ -83,27 +78,12 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
 
     override val binding by viewBinding(ActivityMainBinding::inflate)
     override val viewModel by viewModels<MainViewModel>()
-    private val idBookshelf = 0
-    private val idBookshelf1 = 11
-    private val idBookshelf2 = 12
-    private val idBookshelf3 = 13
-    private val idExplore = 1
-    private val idRss = 2
-    private val idMy = 3
     private var exitTime: Long = 0
-    private var bookshelfReselected: Long = 0
-    private var exploreReselected: Long = 0
+    private val lastReselect = hashMapOf<Int, Long>()
     private var pagePosition = 0
     private val fragmentMap = hashMapOf<Int, Fragment>()
-    private var bottomMenuCount = 4
+    private var bottomMenuCount = 0
     private val EXIT_INTERVAL = 2000L
-    private val realPositions = arrayOf(idBookshelf, idExplore, idRss, idMy)
-    private val menuIdToSlot = linkedMapOf(
-        R.id.menu_bookshelf to "bookshelf",
-        R.id.menu_discovery to "home",
-        R.id.menu_rss to "notes",
-        R.id.menu_my_config to "settings",
-    )
     private val adapter by lazy {
         TabFragmentPageAdapter(supportFragmentManager)
     }
@@ -122,7 +102,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 binding.viewPagerMain.currentItem = 0
                 return@addCallback
             }
-            (fragmentMap[getFragmentId(0)] as? BookshelfFragment2)?.let {
+            (fragmentMap[MainTabRegistry.fragmentIdAt(0)] as? BookshelfFragment2)?.let {
                 if (it.back()) {
                     return@addCallback
                 }
@@ -192,39 +172,25 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean = binding.run {
-        when (item.itemId) {
-            R.id.menu_bookshelf ->
-                viewPagerMain.setCurrentItem(0, false)
-
-            R.id.menu_discovery ->
-                viewPagerMain.setCurrentItem(realPositions.indexOf(idExplore), false)
-
-            R.id.menu_rss ->
-                viewPagerMain.setCurrentItem(realPositions.indexOf(idRss), false)
-
-            R.id.menu_my_config ->
-                viewPagerMain.setCurrentItem(realPositions.indexOf(idMy), false)
+        val index = MainTabRegistry.indexOfMenu(item.itemId)
+        if (index >= 0) {
+            viewPagerMain.setCurrentItem(index, false)
         }
         return false
     }
 
     override fun onNavigationItemReselected(item: MenuItem) {
-        when (item.itemId) {
-            R.id.menu_bookshelf -> {
-                if (System.currentTimeMillis() - bookshelfReselected > 300) {
-                    bookshelfReselected = System.currentTimeMillis()
-                } else {
-                    (fragmentMap[getFragmentId(0)] as? BaseBookshelfFragment)?.gotoTop()
-                }
-            }
-
-            R.id.menu_discovery -> {
-                if (System.currentTimeMillis() - exploreReselected > 300) {
-                    exploreReselected = System.currentTimeMillis()
-                } else {
-                    (fragmentMap[1] as? ExploreFragment)?.compressExplore()
-                }
-            }
+        val tab = MainTabRegistry.findByMenuId(item.itemId) ?: return
+        if (tab.reselectDirect) {
+            tab.onReselect?.invoke(fragmentMap[tab.fragmentId()])
+            return
+        }
+        val now = System.currentTimeMillis()
+        val last = lastReselect[item.itemId] ?: 0L
+        if (now - last > 300) {
+            lastReselect[item.itemId] = now
+        } else {
+            tab.onReselect?.invoke(fragmentMap[tab.fragmentId()])
         }
     }
 
@@ -361,8 +327,8 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
      * 如果重启太快fragment不会重建,这里更新一下书架的排序
      */
     override fun recreate() {
-        (fragmentMap[getFragmentId(0)] as? BaseBookshelfFragment)?.run {
-            upSort()
+        MainTabRegistry.findByMenuId(R.id.menu_bookshelf)?.let { tab ->
+            tab.onRecreate?.invoke(fragmentMap[tab.fragmentId()])
         }
         super.recreate()
     }
@@ -408,24 +374,14 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     }
 
     private fun upBottomMenu() {
-        val showDiscovery = AppConfig.showDiscovery
-        val showRss = AppConfig.showRSS
-        binding.bottomNavigationView.menu.let { menu ->
-            menu.findItem(R.id.menu_discovery).isVisible = showDiscovery
-            menu.findItem(R.id.menu_rss).isVisible = showRss
+        val visible = MainTabRegistry.visibleTabs()
+        val visibleMenuIds = visible.map { it.menuId }.toSet()
+        val menu = binding.bottomNavigationView.menu
+        for (i in 0 until menu.size()) {
+            val item = menu.getItem(i)
+            item.isVisible = item.itemId in visibleMenuIds
         }
-        var index = 0
-        if (showDiscovery) {
-            index++
-            realPositions[index] = idExplore
-        }
-        if (showRss) {
-            index++
-            realPositions[index] = idRss
-        }
-        index++
-        realPositions[index] = idMy
-        bottomMenuCount = index + 1
+        bottomMenuCount = visible.size
         adapter.notifyDataSetChanged()
     }
 
@@ -520,44 +476,30 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         }
         val sizePx = 30.dpToPx()
         val map = HashMap<Int, StateListDrawable>()
-        menuIdToSlot.forEach { (id, slot) ->
+        MainTabRegistry.skinSlots().forEach { (id, slot) ->
             BottomBarSkinManager.getStateDrawable(skin, slot, sizePx)?.let { map[id] = it }
         }
         binding.bottomNavigationView.applySkin(map, sizePx)
     }
 
     private fun upHomePage() {
-        when (AppConfig.defaultHomePage) {
-            "bookshelf" -> {}
-            "explore" -> if (AppConfig.showDiscovery) {
-                binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idExplore), false)
-            }
-
-            "rss" -> if (AppConfig.showRSS) {
-                binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idRss), false)
-            }
-
-            "my" -> binding.viewPagerMain.setCurrentItem(realPositions.indexOf(idMy), false)
-        }
-    }
-
-    private fun getFragmentId(position: Int): Int {
-        val id = realPositions[position]
-        if (id == idBookshelf) {
-            return when (AppConfig.bookGroupStyle) {
-                1 -> idBookshelf2
-                2 -> idBookshelf3
-                else -> idBookshelf1
+        MainTabRegistry.defaultHomeMenuId(AppConfig.defaultHomePage.orEmpty())?.let { menuId ->
+            if (MainTabRegistry.findByMenuId(menuId)?.isVisible?.invoke() == true) {
+                val index = MainTabRegistry.indexOfMenu(menuId)
+                if (index >= 0) {
+                    binding.viewPagerMain.setCurrentItem(index, false)
+                }
             }
         }
-        return id
     }
 
     private inner class PageChangeCallback : ViewPager.SimpleOnPageChangeListener() {
 
         override fun onPageSelected(position: Int) {
             pagePosition = position
-            binding.bottomNavigationView.menu[realPositions[position]].isChecked = true
+            MainTabRegistry.tabAt(position)?.let {
+                binding.bottomNavigationView.menu.findItem(it.menuId)?.isChecked = true
+            }
         }
 
     }
@@ -567,34 +509,19 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
 
         private fun getId(position: Int): Int {
-            return getFragmentId(position)
+            return MainTabRegistry.fragmentIdAt(position)
         }
 
         override fun getItemPosition(any: Any): Int {
             val position = (any as MainFragmentInterface).position
                 ?: return POSITION_NONE
-            val fragmentId = getId(position)
-            if ((fragmentId == idBookshelf1 && any is BookshelfFragment1)
-                || (fragmentId == idBookshelf2 && any is BookshelfFragment2)
-                || (fragmentId == idBookshelf3 && any is BookshelfFragment3)
-                || (fragmentId == idExplore && any is ExploreFragment)
-                || (fragmentId == idRss && any is RssFragment)
-                || (fragmentId == idMy && any is MyFragment)
-            ) {
-                return POSITION_UNCHANGED
-            }
-            return POSITION_NONE
+            val tab = MainTabRegistry.tabAt(position) ?: return POSITION_NONE
+            val fragment = any as? Fragment ?: return POSITION_NONE
+            return if (tab.matches(fragment, tab.fragmentId())) POSITION_UNCHANGED else POSITION_NONE
         }
 
         override fun getItem(position: Int): Fragment {
-            return when (getId(position)) {
-                idBookshelf1 -> BookshelfFragment1(position)
-                idBookshelf2 -> BookshelfFragment2(position)
-                idBookshelf3 -> BookshelfFragment3(position)
-                idExplore -> ExploreFragment(position)
-                idRss -> RssFragment(position)
-                else -> MyFragment(position)
-            }
+            return MainTabRegistry.tabAt(position)?.createFragment(position) ?: MyFragment(position)
         }
 
         override fun getCount(): Int {

@@ -38,5 +38,46 @@
       "nextContentUrl": "class.prenext@tag.a@text.下一页@href"
     },
     "lastUpdateTime": "1795034747640"
+  },
+  {
+    "bookSourceName": "番茄小说（优+）",
+    "bookSourceGroup": "番茄",
+    "bookSourceUrl": "https://fq-book.netsite.cc",
+    "bookSourceType": 0,
+    "enabled": true,
+    "enabledExplore": false,
+    "enabledCookieJar": false,
+    "header": "{\"User-Agent\":\"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36\"}",
+    "searchUrl": "/search?query={{key}}&page={{page}}",
+    "ruleSearch": {
+      "bookList": "$..book_data[*]",
+      "name": "$.book_name",
+      "author": "$.author",
+      "kind": "$.category",
+      "wordCount": "$.word_number",
+      "lastChapter": "$.last_chapter_title",
+      "intro": "$.abstract",
+      "coverUrl": "$.thumb_url",
+      "bookUrl": "https://fq-book.netsite.cc/info?book_id={{$.book_id}}"
+    },
+    "ruleBookInfo": {
+      "name": "$.data.data.book_name",
+      "author": "$.data.data.author",
+      "intro": "$.data.data.abstract",
+      "kind": "$.data.data.category",
+      "lastChapter": "$.data.data.last_chapter_title",
+      "wordCount": "$.data.data.word_number",
+      "coverUrl": "$.data.data.thumb_url",
+      "tocUrl": "https://fq-book.netsite.cc/catalog?book_id={{$.data.data.book_id}}"
+    },
+    "ruleToc": {
+      "chapterList": "$.data.data.item_data_list[*]",
+      "chapterName": "$.title",
+      "chapterUrl": "https://fq-book.netsite.cc/content?item_id={{$.item_id}}"
+    },
+    "ruleContent": {
+      "content": "$.data.data.content"
+    },
+    "lastUpdateTime": "1797917750000"
   }
 ]

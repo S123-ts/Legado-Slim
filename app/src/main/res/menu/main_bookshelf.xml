@@ -11,6 +11,12 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/menu_reader_web"
+        android:icon="@drawable/ic_web_outline"
+        android:title="@string/reader_web"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_update_toc"
         android:icon="@drawable/ic_refresh_black_24dp"
         android:title="@string/update_toc"

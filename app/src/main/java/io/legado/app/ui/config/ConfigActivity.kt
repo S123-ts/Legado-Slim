@@ -13,6 +13,7 @@ import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.ActivityConfigBinding
 import io.legado.app.lib.dialogs.selector
+import io.legado.app.ui.main.rank.RankModule
 import io.legado.app.utils.observeEvent
 import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -30,6 +31,7 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
             ConfigTag.COVER_CONFIG -> replaceFragment<CoverConfigFragment>(configTag)
             ConfigTag.COVER_FONT_CONFIG -> replaceFragment<CoverFontConfigFragment>(configTag)
             ConfigTag.WELCOME_CONFIG -> replaceFragment<WelcomeConfigFragment>(configTag)
+            RankModule.SETTINGS_TAG -> replaceFragment(RankModule.settingsFragmentClass, configTag)
             else -> finish()
         }
     }
@@ -56,10 +58,14 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
     }
 
     inline fun <reified T : Fragment> replaceFragment(configTag: String) {
+        replaceFragment(T::class.java, configTag)
+    }
+
+    fun replaceFragment(fragmentClass: Class<out Fragment>, configTag: String) {
         intent.putExtra("configTag", configTag)
         @Suppress("DEPRECATION")
         val configFragment = supportFragmentManager.findFragmentByTag(configTag)
-            ?: T::class.java.newInstance()
+            ?: fragmentClass.getDeclaredConstructor().newInstance()
         supportFragmentManager.beginTransaction()
             .replace(R.id.configFrameLayout, configFragment, configTag)
             .commit()

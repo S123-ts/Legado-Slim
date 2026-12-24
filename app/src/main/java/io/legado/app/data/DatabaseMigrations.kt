@@ -25,8 +25,62 @@ object DatabaseMigrations {
             migration_39_40, migration_40_41, migration_41_42, migration_42_43,
             migration_100_101, migration_104_105, migration_105_106, migration_106_107,
             migration_107_108, migration_108_109, migration_109_110,
-            migration_111_112, migration_112_113,
+            migration_111_112, migration_112_113, migration_114_115,
         )
+    }
+
+    /**
+     * 114→115：榜单表加 sourceId（多来源预留）。
+     * rank_books 主键改 (sourceId, bookId, categoryCode, rankType)、索引加 sourceId；
+     * rank_author_meta 主键改 (sourceId, bookId)；存量行回填 'fanqie'。
+     * SQL 与 115.json 的 createSql 逐字一致（列顺序 / 类型 / 索引名）。
+     */
+    private val migration_114_115 = object : Migration(114, 115) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `rank_books_new` (" +
+                    "`sourceId` TEXT NOT NULL, `bookId` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                    "`author` TEXT NOT NULL, `status` TEXT NOT NULL, `readCount` TEXT NOT NULL, " +
+                    "`readCountRaw` INTEGER NOT NULL, `lastChapter` TEXT NOT NULL, " +
+                    "`updateTime` TEXT NOT NULL, `thumbUri` TEXT NOT NULL, " +
+                    "`categoryCode` TEXT NOT NULL, `categoryName` TEXT NOT NULL, " +
+                    "`gender` INTEGER NOT NULL, `rankType` TEXT NOT NULL, `rank` INTEGER NOT NULL, " +
+                    "`wordCount` TEXT NOT NULL, `wordCountWan` REAL NOT NULL, " +
+                    "`createTime` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`sourceId`, `bookId`, `categoryCode`, `rankType`))"
+            )
+            db.execSQL(
+                "INSERT INTO `rank_books_new` (`sourceId`, `bookId`, `title`, `author`, `status`, " +
+                    "`readCount`, `readCountRaw`, `lastChapter`, `updateTime`, `thumbUri`, " +
+                    "`categoryCode`, `categoryName`, `gender`, `rankType`, `rank`, `wordCount`, " +
+                    "`wordCountWan`, `createTime`, `fetchedAt`) " +
+                    "SELECT 'fanqie', `bookId`, `title`, `author`, `status`, `readCount`, " +
+                    "`readCountRaw`, `lastChapter`, `updateTime`, `thumbUri`, `categoryCode`, " +
+                    "`categoryName`, `gender`, `rankType`, `rank`, `wordCount`, `wordCountWan`, " +
+                    "`createTime`, `fetchedAt` FROM `rank_books`"
+            )
+            db.execSQL("DROP TABLE `rank_books`")
+            db.execSQL("ALTER TABLE `rank_books_new` RENAME TO `rank_books`")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_rank_books_sourceId_categoryCode_rankType_rank` " +
+                    "ON `rank_books` (`sourceId`, `categoryCode`, `rankType`, `rank`)"
+            )
+
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `rank_author_meta_new` (" +
+                    "`sourceId` TEXT NOT NULL, `bookId` TEXT NOT NULL, `authorGender` INTEGER, " +
+                    "`rating` REAL, `genderCheckedTime` INTEGER NOT NULL, " +
+                    "`ratingCheckedTime` INTEGER NOT NULL, PRIMARY KEY(`sourceId`, `bookId`))"
+            )
+            db.execSQL(
+                "INSERT INTO `rank_author_meta_new` (`sourceId`, `bookId`, `authorGender`, `rating`, " +
+                    "`genderCheckedTime`, `ratingCheckedTime`) " +
+                    "SELECT 'fanqie', `bookId`, `authorGender`, `rating`, `genderCheckedTime`, " +
+                    "`ratingCheckedTime` FROM `rank_author_meta`"
+            )
+            db.execSQL("DROP TABLE `rank_author_meta`")
+            db.execSQL("ALTER TABLE `rank_author_meta_new` RENAME TO `rank_author_meta`")
+        }
     }
 
     /**

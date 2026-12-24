@@ -85,7 +85,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.SimpleTimeZone
 import java.util.UUID
-import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -972,13 +971,13 @@ interface JsExtensions : JsEncodeUtils {
         }
         val bos = ByteArrayOutputStream()
         ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
-            var entry: ZipEntry
-            while (zis.nextEntry.also { entry = it } != null) {
-                if (entry.name.equals(path)) {
-                    zis.use { it.copyTo(bos) }
+            // 旧写法在循环体内又推进了一次 nextEntry，每个循环实际跳过两个 entry，
+            // 落在奇数位置的 entry 永远匹配不到
+            generateSequence { zis.nextEntry }.forEach { entry ->
+                if (entry.name == path) {
+                    zis.copyTo(bos)
                     return bos.toByteArray()
                 }
-                entry = zis.nextEntry
             }
         }
 

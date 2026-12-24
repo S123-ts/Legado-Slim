@@ -1,0 +1,459 @@
+package io.legado.app.help.readerweb
+
+import android.content.Context
+import io.legado.app.constant.AppLog
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
+
+private const val MAX_LINE_BYTES = 8 * 1024
+private const val MAX_HEADER_BYTES = 32 * 1024
+private const val MAX_BODY_BYTES = 64 * 1024
+private const val JSON_CONTENT = "application/json; charset=utf-8"
+private const val HTML_CONTENT = "text/html; charset=utf-8"
+internal const val READER_WEB_AUTH_COOKIE = "reader_web_auth"
+private const val AUTH_COOKIE_MAX_AGE = ReaderWebState.SESSION_TTL_MS / 1000
+
+internal data class ReaderWebAuthRequest(val password: String? = null)
+
+private class ReaderWebHttpException(val status: Int, message: String) : Exception(message)
+
+internal data class ReaderWebRequest(
+    val method: String,
+    val path: String,
+    val query: Map<String, String>,
+    val headers: Map<String, String>,
+    val body: ByteArray,
+    val rawQuery: String = "",
+)
+
+internal data class ReaderWebResponse(
+    val status: Int,
+    val contentType: String,
+    val body: ByteArray,
+    val extraHeaders: Map<String, String> = emptyMap(),
+)
+
+/**
+ * 极简局域网 HTTP 服务：只提供 Web看书页面与少量 JSON 接口，不引入额外依赖。
+ */
+class ReaderWebServer(
+    private val context: Context,
+    val port: Int = ReaderWebState.DEFAULT_PORT,
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val concurrency = Semaphore(8)
+    private var serverSocket: ServerSocket? = null
+
+    @Volatile
+    var isRunning: Boolean = false
+        private set
+
+    private val indexHtml: ByteArray by lazy {
+        context.assets.open("readerweb/index.html").use { it.readBytes() }
+    }
+
+    fun start() {
+        val socket = ServerSocket()
+        try {
+            socket.reuseAddress = true
+            socket.bind(InetSocketAddress(port))
+        } catch (e: Exception) {
+            runCatching { socket.close() }
+            throw e
+        }
+        serverSocket = socket
+        isRunning = true
+        scope.launch {
+            while (isRunning) {
+                val client = try {
+                    socket.accept()
+                } catch (e: Exception) {
+                    if (!isRunning) break
+                    delay(50)
+                    continue
+                }
+                scope.launch {
+                    concurrency.withPermit { handleClient(client) }
+                }
+            }
+        }
+    }
+
+    fun stop() {
+        isRunning = false
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        scope.cancel()
+    }
+
+    private suspend fun handleClient(client: Socket) {
+        try {
+            client.soTimeout = 15000
+            val input = BufferedInputStream(client.getInputStream())
+            val output = BufferedOutputStream(client.getOutputStream())
+            val request = try {
+                readRequest(input)
+            } catch (e: ReaderWebHttpException) {
+                writeResponse(output, jsonResponse(e.status, mapOf("error" to e.message.orEmpty())))
+                return
+            } ?: return
+            val response = try {
+                route(client.inetAddress, request)
+            } catch (e: ReaderWebException) {
+                jsonResponse(e.status, mapOf("error" to (e.message ?: "error")))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.put("Web看书服务处理请求出错", e)
+                jsonResponse(500, mapOf("error" to (e.localizedMessage ?: "server error")))
+            }
+            writeResponse(output, response)
+            output.flush()
+        } catch (_: Exception) {
+            // 客户端断开或超时，直接结束本次连接
+        } finally {
+            runCatching { client.close() }
+        }
+    }
+
+    private suspend fun route(remote: InetAddress?, request: ReaderWebRequest): ReaderWebResponse {
+        if (!isPrivateLanAddress(remote)) {
+            return jsonResponse(403, mapOf("error" to "forbidden"))
+        }
+        val clientIp = remote?.hostAddress.orEmpty()
+        val banRemainingMs = ReaderWebState.ipBanRemainingMs(clientIp)
+        if (banRemainingMs > 0) {
+            return jsonResponse(
+                403,
+                mapOf(
+                    "error" to "尝试次数过多，请稍后再试",
+                    "retryAfter" to (banRemainingMs / 1000),
+                ),
+            )
+        }
+        val path = request.path
+        if (request.method == "GET") {
+            readerWebPageRedirectTarget(path, request.rawQuery)?.let { target ->
+                return ReaderWebResponse(
+                    302,
+                    "text/plain; charset=utf-8",
+                    ByteArray(0),
+                    mapOf("Location" to target),
+                )
+            }
+            if (path == "/book" || path == "/book/") {
+                return ReaderWebResponse(200, HTML_CONTENT, indexHtml)
+            }
+        }
+        if (request.method == "GET" && path == "/favicon.ico") {
+            return ReaderWebResponse(204, "image/x-icon", ByteArray(0))
+        }
+        if (!path.startsWith("/api/")) {
+            return jsonResponse(404, mapOf("error" to "not found"))
+        }
+        if (request.method == "POST" && path == "/api/auth") {
+            if (ReaderWebState.isOnlyLoggedIn()) {
+                return jsonResponse(403, mapOf("error" to "仅允许已登录设备访问，已关闭新设备登录"))
+            }
+            val body = request.body.toString(StandardCharsets.UTF_8)
+            val password = GSON.fromJsonObject<ReaderWebAuthRequest>(body)
+                .getOrElse { throw ReaderWebException(400, "invalid json") }
+                .password?.trim().orEmpty()
+            if (password.isNotEmpty() && ReaderWebState.verifyPassword(password)) {
+                ReaderWebState.clearAuthFailures(clientIp)
+                val session = ReaderWebState.issueSession()
+                return jsonResponse(
+                    200,
+                    mapOf("ok" to true),
+                    mapOf(
+                        "Set-Cookie" to "$READER_WEB_AUTH_COOKIE=$session; " +
+                            "Path=/; Max-Age=$AUTH_COOKIE_MAX_AGE; HttpOnly; SameSite=Strict",
+                    ),
+                )
+            }
+            if (password.isNotEmpty()) {
+                val failedBanMs = ReaderWebState.recordAuthFailure(clientIp)
+                if (failedBanMs > 0) {
+                    return jsonResponse(403, mapOf("error" to "尝试次数过多，请稍后再试"))
+                }
+            }
+            return jsonResponse(401, mapOf("error" to "wrong password"))
+        }
+        if (!isAuthorized(request)) {
+            return jsonResponse(401, mapOf("error" to "unauthorized"))
+        }
+        return when {
+            request.method == "GET" && path == "/api/books" -> {
+                jsonResponse(200, ReaderWebRepository.booksResponse())
+            }
+
+            request.method == "GET" && path == "/api/toc" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                jsonResponse(200, ReaderWebRepository.toc(bookUrl))
+            }
+
+            request.method == "GET" && path == "/api/content" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                val index = request.query["index"]?.toIntOrNull()
+                    ?: throw ReaderWebException(400, "index required")
+                jsonResponse(200, ReaderWebRepository.content(bookUrl, index))
+            }
+
+            request.method == "GET" && path == "/api/marks" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                jsonResponse(200, ReaderWebRepository.marksResponse(bookUrl))
+            }
+
+            request.method == "GET" && path == "/api/aloud" -> {
+                jsonResponse(200, ReaderWebRepository.aloudResponse())
+            }
+
+            request.method == "GET" && path == "/api/progress" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                jsonResponse(200, ReaderWebRepository.getProgress(bookUrl))
+            }
+
+            request.method == "POST" && path == "/api/progress" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val progressRequest = GSON.fromJsonObject<ReaderWebProgressRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.saveProgress(progressRequest))
+            }
+
+            else -> jsonResponse(404, mapOf("error" to "not found"))
+        }
+    }
+
+    private fun isAuthorized(request: ReaderWebRequest): Boolean {
+        val cookie = cookieValue(request.headers["cookie"], READER_WEB_AUTH_COOKIE)
+        return ReaderWebState.isValidSession(cookie)
+    }
+
+    private fun jsonResponse(
+        status: Int,
+        data: Any,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): ReaderWebResponse {
+        val body = GSON.toJson(data).toByteArray(StandardCharsets.UTF_8)
+        return ReaderWebResponse(status, JSON_CONTENT, body, extraHeaders)
+    }
+
+    private fun writeResponse(output: BufferedOutputStream, response: ReaderWebResponse) {
+        val reason = STATUS_TEXT[response.status] ?: "OK"
+        val head = buildString {
+            append("HTTP/1.1 ").append(response.status).append(' ').append(reason).append("\r\n")
+            append("Content-Type: ").append(response.contentType).append("\r\n")
+            append("Content-Length: ").append(response.body.size).append("\r\n")
+            append("Connection: close\r\n")
+            append("Cache-Control: no-store\r\n")
+            append("X-Content-Type-Options: nosniff\r\n")
+            response.extraHeaders.forEach { (name, value) ->
+                append(name).append(": ").append(value.replace("\r", "").replace("\n", "")).append("\r\n")
+            }
+            append("\r\n")
+        }
+        output.write(head.toByteArray(StandardCharsets.US_ASCII))
+        if (response.status != 204) {
+            output.write(response.body)
+        }
+    }
+
+    private fun readRequest(input: InputStream): ReaderWebRequest? {
+        val requestLine = readLine(input) ?: return null
+        if (requestLine.isBlank()) return null
+        val parts = requestLine.split(' ')
+        if (parts.size < 3) throw ReaderWebHttpException(400, "bad request line")
+        val method = parts[0].uppercase()
+        val target = parts[1]
+        val headers = LinkedHashMap<String, String>()
+        var headerBytes = 0
+        while (true) {
+            val line = readLine(input) ?: return null
+            if (line.isEmpty()) break
+            headerBytes += line.length
+            if (headerBytes > MAX_HEADER_BYTES) throw ReaderWebHttpException(431, "headers too large")
+            val colon = line.indexOf(':')
+            if (colon <= 0) continue
+            val name = line.substring(0, colon).trim().lowercase()
+            val value = line.substring(colon + 1).trim()
+            headers[name] = if (headers.containsKey(name)) {
+                headers[name] + "," + value
+            } else {
+                value
+            }
+        }
+        val contentLength = headers["content-length"]?.toIntOrNull() ?: 0
+        if (contentLength < 0 || contentLength > MAX_BODY_BYTES) {
+            throw ReaderWebHttpException(413, "body too large")
+        }
+        val body = if (contentLength > 0) {
+            val buffer = ByteArray(contentLength)
+            readFully(input, buffer) ?: throw ReaderWebHttpException(400, "incomplete body")
+            buffer
+        } else {
+            ByteArray(0)
+        }
+        val (path, query) = parseRequestTarget(target)
+        val rawQuery = target.substringAfter('?', "").substringBefore('#')
+        return ReaderWebRequest(method, path, query, headers, body, rawQuery)
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val buffer = ByteArrayOutputStream()
+        while (true) {
+            val b = input.read()
+            if (b == -1) {
+                return if (buffer.size() == 0) null else buffer.toString(StandardCharsets.ISO_8859_1)
+            }
+            if (b == '\n'.code) {
+                val bytes = buffer.toByteArray()
+                val length = if (bytes.isNotEmpty() && bytes.last() == '\r'.code.toByte()) {
+                    bytes.size - 1
+                } else {
+                    bytes.size
+                }
+                return String(bytes, 0, length, StandardCharsets.ISO_8859_1)
+            }
+            if (buffer.size() >= MAX_LINE_BYTES) {
+                throw ReaderWebHttpException(431, "line too large")
+            }
+            buffer.write(b)
+        }
+    }
+
+    private fun readFully(input: InputStream, buffer: ByteArray): ByteArray? {
+        var offset = 0
+        while (offset < buffer.size) {
+            val read = input.read(buffer, offset, buffer.size - offset)
+            if (read <= 0) return null
+            offset += read
+        }
+        return buffer
+    }
+
+    companion object {
+        private val STATUS_TEXT = mapOf(
+            200 to "OK",
+            204 to "No Content",
+            302 to "Found",
+            400 to "Bad Request",
+            401 to "Unauthorized",
+            403 to "Forbidden",
+            404 to "Not Found",
+            405 to "Method Not Allowed",
+            413 to "Payload Too Large",
+            431 to "Request Header Fields Too Large",
+            500 to "Internal Server Error",
+            502 to "Bad Gateway",
+        )
+    }
+}
+
+/**
+ * 根路径与 /index.html 统一跳到 /book，保留原始查询串（如首次口令 ?token=）。
+ */
+internal fun readerWebPageRedirectTarget(path: String, rawQuery: String): String? {
+    if (path != "/" && path != "/index.html") return null
+    return if (rawQuery.isEmpty()) "/book" else "/book?$rawQuery"
+}
+
+/**
+ * 密码认证 Cookie 的值由会话 token 承载（过期时间 + HMAC 签名），不在 Cookie 里放密码。
+ */
+internal fun cookieValue(cookieHeader: String?, name: String): String? {
+    if (cookieHeader.isNullOrBlank()) return null
+    for (part in cookieHeader.split(';')) {
+        val trimmed = part.trim()
+        val eq = trimmed.indexOf('=')
+        if (eq <= 0) continue
+        if (trimmed.substring(0, eq).trim() == name) {
+            return trimmed.substring(eq + 1).trim().ifEmpty { null }
+        }
+    }
+    return null
+}
+
+internal fun parseRequestTarget(target: String): Pair<String, Map<String, String>> {    val rawPath = target.substringBefore('?')
+    val rawQuery = target.substringAfter('?', "")
+    val path = decodeUrlComponent(rawPath)
+    val query = LinkedHashMap<String, String>()
+    if (rawQuery.isNotEmpty()) {
+        rawQuery.split('&').forEach { part ->
+            if (part.isEmpty()) return@forEach
+            val key = decodeUrlComponent(part.substringBefore('='))
+            val value = decodeUrlComponent(part.substringAfter('=', ""))
+            if (key.isNotEmpty()) {
+                query[key] = value
+            }
+        }
+    }
+    return path to query
+}
+
+private fun decodeUrlComponent(raw: String): String =
+    runCatching { URLDecoder.decode(raw, "UTF-8") }.getOrDefault(raw)
+
+internal fun isPrivateLanAddress(address: InetAddress?): Boolean {
+    if (address == null) return false
+    if (address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress) {
+        return true
+    }
+    val bytes = address.address
+    when {
+        address is Inet4Address && bytes.size == 4 -> {
+            return isPrivateIpv4(bytes)
+        }
+
+        address is Inet6Address && bytes.size == 16 -> {
+            // IPv6 唯一本地地址 fc00::/7
+            if ((bytes[0].toInt() and 0xFE) == 0xFC) return true
+            // IPv4 映射地址 ::ffff:a.b.c.d
+            val mappedPrefix = (0..9).all { bytes[it].toInt() == 0 } &&
+                (bytes[10].toInt() and 0xFF) == 0xFF &&
+                (bytes[11].toInt() and 0xFF) == 0xFF
+            if (mappedPrefix) {
+                return isPrivateIpv4(byteArrayOf(bytes[12], bytes[13], bytes[14], bytes[15]))
+            }
+        }
+    }
+    return false
+}
+
+private fun isPrivateIpv4(bytes: ByteArray): Boolean {
+    val b0 = bytes[0].toInt() and 0xFF
+    val b1 = bytes[1].toInt() and 0xFF
+    return when (b0) {
+        10 -> true
+        127 -> true
+        172 -> b1 in 16..31
+        192 -> b1 == 168
+        169 -> b1 == 254
+        else -> false
+    }
+}

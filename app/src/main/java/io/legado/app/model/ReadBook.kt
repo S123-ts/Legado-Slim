@@ -39,6 +39,8 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.globalExecutor
+import io.legado.app.help.readerweb.ReaderWebMark
+import io.legado.app.help.readerweb.ReaderWebMarksStore
 import io.legado.app.model.localBook.TextFile
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.service.BaseReadAloudService
@@ -730,7 +732,7 @@ object ReadBook : CoroutineScope by MainScope() {
         }
     }
 
-    fun setProgress(progress: BookProgress) {
+    fun setProgress(progress: BookProgress, fromWeb: Boolean = false) {
         if (BaseReadAloudService.isRun) {
             ReadAloud.detachReadAloudFollow()
         }
@@ -740,7 +742,7 @@ object ReadBook : CoroutineScope by MainScope() {
         ) {
             durChapterIndex = progress.durChapterIndex
             durChapterPos = progress.durChapterPos
-            saveRead()
+            saveRead(fromWeb = fromWeb)
             clearTextChapter()
             callBack?.upContent()
             loadContent(resetPageOffset = true)
@@ -1803,7 +1805,7 @@ object ReadBook : CoroutineScope by MainScope() {
         saveRead()
     }
 
-    fun saveRead(pageChanged: Boolean = false) {
+    fun saveRead(pageChanged: Boolean = false, fromWeb: Boolean = false) {
         if (pendingPdfJump?.let { it.bookUrl == book?.bookUrl && it.chapterIndex == durChapterIndex } == true) return
         if (hasPendingHighlightJump()) return
         val book = book ?: return
@@ -1830,6 +1832,18 @@ object ReadBook : CoroutineScope by MainScope() {
                     }
                 }
                 book.update()
+                // 手机端自主阅读的位置单独记忆，供与电脑端互相跳转；外部进度同步不覆盖
+                if (!fromWeb) {
+                    ReaderWebMarksStore.recordPhone(
+                        book.bookUrl,
+                        ReaderWebMark(
+                            durChapterIndex = durChapterIndex,
+                            durChapterPos = durChapterPos,
+                            durChapterTitle = book.durChapterTitle,
+                            durChapterTime = durTime,
+                        ),
+                    )
+                }
             }.onFailure {
                 AppLog.put("保存书籍阅读进度信息出错\n$it", it)
             }

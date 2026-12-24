@@ -33,10 +33,13 @@ object WebViewPool {
     private val CACHED_WEB_VIEW_MAX_NUM = max(AppConfig.threadCount / 10, 5) // 池子总容量（闲置+使用）
     private const val IDLE_TIME_OUT: Long = 5 * 60 * 1000 // 闲置5分钟后销毁
     private const val IDLE_TIME_OUT_LAST: Long = 30 * 60 * 1000 // 最后一个闲置30分钟后销毁
+    private const val RECYCLE_TIME_OUT: Long = 15 * 1000L // 回收页加载超时上限，超时直接销毁
     private val cleanupScope by lazy {
         CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     }
     private var cleanupJob: Job? = null
+    // 已摘出使用池、尚未回到闲置池的实例：回收回调不到达时它不属于任何一个池
+    private val recyclingPool = mutableSetOf<PooledWebView>()
 
     // 获取一个WebView
     @Synchronized
@@ -103,6 +106,7 @@ object WebViewPool {
                 pooledWebView.realWebView.destroy()
                 return
             }
+            recyclingPool.add(pooledWebView)
             webViewClient = object: WebViewClient() {
                 @SuppressLint("SetJavaScriptEnabled")
                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -125,9 +129,11 @@ object WebViewPool {
                         // idlePool 还未增长，多条 release 会同时通过；
                         // 这里在实际入池前再复核一次，超限就地销毁
                         if (idlePool.size >= CACHED_WEB_VIEW_MAX_NUM) {
+                            recyclingPool.remove(pooledWebView)
                             pooledWebView.realWebView.destroy()
                             return
                         }
+                        recyclingPool.remove(pooledWebView)
                         pooledWebView.isInUse = false
                         pooledWebView.lastUseTime = System.currentTimeMillis()
                         idlePool.push(pooledWebView)
@@ -135,6 +141,31 @@ object WebViewPool {
                 }
             }
             loadUrl(recycleUrl)
+        }
+        scheduleRecycleCheck(pooledWebView, recycleGeneration)
+    }
+
+    /**
+     * 回收入池完全依赖 onPageFinished 回调；页面崩溃、被拦截或改写 URL 时回调不会到达，
+     * 该实例既不在 inUsePool 也不在 idlePool，startCleanupTimer 只遍历 idlePool 扫不到它，
+     * 会既不销毁也不复用。这里按回收代号做一次超时兜底，代号已变说明它已被重新回收过。
+     */
+    private fun scheduleRecycleCheck(pooledWebView: PooledWebView, generation: Long) {
+        cleanupScope.launch {
+            delay(RECYCLE_TIME_OUT)
+            val stuck = synchronized(this@WebViewPool) {
+                if (pooledWebView in recyclingPool && pooledWebView.recycleGeneration == generation) {
+                    recyclingPool.remove(pooledWebView)
+                    // 迟到的 onPageFinished 看到 isInUse=false 会直接返回，不会把已销毁实例推回池
+                    pooledWebView.isInUse = false
+                    true
+                } else {
+                    false
+                }
+            }
+            if (stuck) {
+                runCatching { pooledWebView.realWebView.destroy() }
+            }
         }
     }
 
