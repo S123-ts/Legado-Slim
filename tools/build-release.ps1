@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 出包包装脚本：把「少等几分钟」和「看时间花在哪」固化成命令。
 
@@ -20,6 +20,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# 统一使用 JDK 17（默认 JDK 25 会报 Unsupported class file）
+$jdk17 = "C:\Program Files\Java\jdk-17.0.20.1"
+if (Test-Path -LiteralPath (Join-Path $jdk17 "bin\java.exe")) {
+    $env:JAVA_HOME = $jdk17
+}
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
