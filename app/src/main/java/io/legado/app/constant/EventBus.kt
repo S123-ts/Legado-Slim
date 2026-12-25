@@ -45,4 +45,5 @@ object EventBus {
     const val BOTTOM_BAR_SKIN = "bottomBarSkin"
     const val APP_LOG_UPDATED = "appLogUpdated"
     const val WEB_PROGRESS_SYNC = "webProgressSync"
+    const val READER_WEB_MARKS = "readerWebMarks"
 }

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web看书</title>
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+
+<header class="appbar" id="appbar">
+  <button class="icon-btn" id="btnSidebar" type="button" title="收起 / 展开侧栏">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"/></svg>
+  </button>
+  <span class="brand-mark">读</span>
+  <span class="brand-name">Web看书</span>
+  <span class="crumb" id="crumb"></span>
+  <div class="appbar-center" id="topTitle"></div>
+  <div class="appbar-actions">
+    <button id="btnPin" type="button" title="锁定到屏幕（始终置顶）">锁定到屏幕</button>
+    <button id="btnFocus" type="button" title="专注阅读（F）">专注</button>
+    <button id="btnPos" type="button">位置</button>
+    <button id="btnToc" type="button">目录</button>
+    <button id="btnSettings" type="button">设置</button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="side-top">
+    <input id="bookFilter" type="search" placeholder="搜索书架" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="side-section">书架</div>
+  <div class="book-list" id="bookList"></div>
+  <div class="side-footer">
+    <span class="conn-dot" id="connDot"></span>
+    <span class="server-label" id="serverLabel">未连接</span>
+    <button class="link-btn" id="btnReconnect" type="button">连接</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div id="chapterInfo" class="chapter-info" hidden>
+    <div class="chapter-info-inner">
+      <div id="chapterInfoTitle" class="chapter-info-title"></div>
+      <div id="navInfo" class="chapter-info-meta"></div>
+    </div>
+  </div>
+  <div class="empty-state" id="readerEmpty">
+    <div class="empty-title">还没有打开书</div>
+    <div class="empty-hint">从左侧书架选一本书开始阅读；上下 / 左右方向键、PageUp / PageDown 翻页，章末翻页自动进入相邻章节。</div>
+  </div>
+  <article id="readerView" hidden>
+    <h2 id="chapterTitle"></h2>
+    <div id="chapterBody"></div>
+    <div id="endSpacer" aria-hidden="true"></div>
+  </article>
+</main>
+
+<nav id="pager" hidden>
+  <div id="aloudBar" hidden>
+    <div class="aloud-bar-inner">
+      <button id="aloudHere" class="aloud-extra" type="button" title="让手机从本页开始朗读" hidden>本页开始</button>
+      <button id="aloudBack" class="aloud-extra" type="button" title="回到手机当前朗读位置" hidden>原进度</button>
+      <button id="aloudToggle" type="button" title="暂停 / 继续">暂停</button>
+    </div>
+  </div>
+  <button id="btnPrevChapter" type="button">上一章</button>
+  <button id="btnPrevPage" type="button">上一页</button>
+  <button id="btnPagerSync" class="pager-sync" type="button" title="同步手机进度" hidden>同步</button>
+  <button id="btnPagerListen" class="pager-sync" type="button" title="开始听书" hidden>听</button>
+  <button id="btnNextPage" type="button">下一页</button>
+  <button id="btnNextChapter" type="button">下一章</button>
+</nav>
+
+<div id="pinOverlay" class="pin-overlay" hidden>
+  <button id="btnUnpin" type="button">取消锁定</button>
+</div>
+
+
+<aside class="panel" id="tocPanel" hidden>
+  <div class="panel-head">
+    <span>目录</span>
+    <button id="btnTocClose" type="button">关闭</button>
+  </div>
+  <div class="panel-list" id="tocList"></div>
+</aside>
+
+<aside class="panel" id="posPanel" hidden>
+  <div class="panel-head">
+    <span>阅读位置</span>
+    <button id="btnPosClose" type="button">关闭</button>
+  </div>
+  <div class="panel-body">
+    <button class="pos-item" id="posPhone" type="button">
+      <span class="pos-label">手机</span>
+      <span class="pos-title" id="posPhoneTitle"></span>
+    </button>
+    <button class="pos-item" id="posWeb" type="button">
+      <span class="pos-label">电脑</span>
+      <span class="pos-title" id="posWebTitle"></span>
+    </button>
+  </div>
+</aside>
+
+<aside class="panel" id="settingsPanel" hidden>
+  <div class="panel-head">
+    <span>阅读设置</span>
+    <button id="btnSettingsClose" type="button">关闭</button>
+  </div>
+  <div class="panel-body">
+    <div class="setting-group">
+      <div class="setting-label">手机地址</div>
+      <div class="server-row">
+        <input id="serverInput" type="text" placeholder="192.168.1.5:11222" autocomplete="off" spellcheck="false">
+        <button id="serverSave" type="button">保存</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">背景</div>
+      <div class="chip-row" id="themeChips">
+        <button class="chip" data-theme="phone" type="button">手机</button>
+        <button class="chip" data-theme="auto" type="button">跟随系统</button>
+        <button class="chip" data-theme="light" type="button">浅色</button>
+        <button class="chip" data-theme="dark" type="button">深色</button>
+        <button class="chip" data-theme="sepia" type="button">米黄</button>
+        <button class="chip" data-theme="green" type="button">护眼</button>
+        <button class="chip" data-theme="custom" type="button">自定义</button>
+      </div>
+      <div class="color-row" id="customColorRow" hidden>
+        <label class="color-field"><span>页面</span><input type="color" id="customBg"></label>
+        <label class="color-field"><span>文字</span><input type="color" id="customFg"></label>
+        <label class="color-field"><span>强调</span><input type="color" id="customAccent"></label>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">字体</div>
+      <div class="chip-row" id="fontChips">
+        <button class="chip" data-font="sans" type="button">默认</button>
+        <button class="chip" data-font="serif" type="button">宋体</button>
+        <button class="chip" data-font="kai" type="button">楷体</button>
+        <button class="chip" data-font="hei" type="button">雅黑</button>
+      </div>
+    </div>
+    <div class="setting-group setting-slider">
+      <span class="setting-label">字号</span>
+      <div class="stepper">
+        <button class="step-btn" id="fontSizeMinus" type="button">−</button>
+        <input type="range" id="fontSizeRange" min="14" max="32" step="1">
+        <button class="step-btn" id="fontSizePlus" type="button">+</button>
+      </div>
+      <span class="setting-value" id="fontSizeVal"></span>
+    </div>
+    <div class="setting-group setting-slider">
+      <span class="setting-label">行距</span>
+      <div class="stepper">
+        <button class="step-btn" id="lineHeightMinus" type="button">−</button>
+        <input type="range" id="lineHeightRange" min="1.4" max="2.8" step="0.05">
+        <button class="step-btn" id="lineHeightPlus" type="button">+</button>
+      </div>
+      <span class="setting-value" id="lineHeightVal"></span>
+    </div>
+    <div class="setting-group setting-slider">
+      <span class="setting-label">页宽</span>
+      <div class="stepper">
+        <button class="step-btn" id="pageWidthMinus" type="button">−</button>
+        <input type="range" id="pageWidthRange" min="560" max="1100" step="20">
+        <button class="step-btn" id="pageWidthPlus" type="button">+</button>
+      </div>
+      <span class="setting-value" id="pageWidthVal"></span>
+    </div>
+    <button class="reset-btn" id="btnResetPrefs" type="button">恢复默认</button>
+  </div>
+</aside>
+
+<div class="login-overlay" id="loginOverlay" hidden>
+  <form class="login-card" id="loginForm">
+    <div class="login-head">
+      <span class="brand-mark">读</span>
+      <span>连接 Web 看书</span>
+    </div>
+    <label class="field">
+      <span>手机地址</span>
+      <input id="loginServer" type="text" placeholder="192.168.1.5:11222" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">
+      <span>访问密码</span>
+      <input id="loginPassword" type="password" placeholder="手机 Web看书 页面上的 4 位密码" autocomplete="off" maxlength="8">
+    </label>
+    <div class="login-error" id="loginError" hidden></div>
+    <button class="primary-btn" id="loginSubmit" type="submit">连接</button>
+    <button class="secondary-btn" id="loginSettings" type="button">阅读设置</button>
+  </form>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="reader.js"></script>
+</body>
+</html>

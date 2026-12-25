@@ -606,7 +606,7 @@
     <string name="night_background_too_light">夜間背景不能太亮</string>
     <string name="wrong_format">格式不對</string>
     <string name="error">錯誤</string>
-    <string name="show_brightness_view">顯示亮度調節控制項</string>
+    <string name="show_floating_button">顯示懸浮按鈕</string>
     <string name="language">語言</string>
     <string name="import_rss_source">匯入訂閱源</string>
     <string name="read_record">閱讀記錄</string>

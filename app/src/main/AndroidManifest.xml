@@ -208,6 +208,10 @@
         <activity
             android:name=".ui.config.ConfigActivity"
             android:launchMode="standard" />
+        <!-- 榜单页（订阅页头部入口） -->
+        <activity
+            android:name=".ui.main.rank.RankActivity"
+            android:launchMode="standard" />
         <!-- 榜单拉黑管理 -->
         <activity
             android:name=".ui.rank.RankBlockedActivity"

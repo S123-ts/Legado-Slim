@@ -129,7 +129,7 @@ class ReaderWebServer(
                 AppLog.put("Web看书服务处理请求出错", e)
                 jsonResponse(500, mapOf("error" to (e.localizedMessage ?: "server error")))
             }
-            writeResponse(output, response)
+            writeResponse(output, response, request.path.startsWith("/api/"))
             output.flush()
         } catch (_: Exception) {
             // 客户端断开或超时，直接结束本次连接
@@ -151,6 +151,15 @@ class ReaderWebServer(
                     "error" to "尝试次数过多，请稍后再试",
                     "retryAfter" to (banRemainingMs / 1000),
                 ),
+            )
+        }
+        // 浏览器扩展跨源请求的预检（token 走 Authorization 头，不带 Cookie）；仅 /api/* 支持
+        if (request.method == "OPTIONS" && request.path.startsWith("/api/")) {
+            return ReaderWebResponse(
+                204,
+                "text/plain; charset=utf-8",
+                ByteArray(0),
+                mapOf("Access-Control-Max-Age" to "600"),
             )
         }
         val path = request.path
@@ -184,9 +193,14 @@ class ReaderWebServer(
             if (password.isNotEmpty() && ReaderWebState.verifyPassword(password)) {
                 ReaderWebState.clearAuthFailures(clientIp)
                 val session = ReaderWebState.issueSession()
+                val authData: Map<String, Any> = if (canExposeAuthToken(request)) {
+                    mapOf("ok" to true, "token" to session)
+                } else {
+                    mapOf("ok" to true)
+                }
                 return jsonResponse(
                     200,
-                    mapOf("ok" to true),
+                    authData,
                     mapOf(
                         "Set-Cookie" to "$READER_WEB_AUTH_COOKIE=$session; " +
                             "Path=/; Max-Age=$AUTH_COOKIE_MAX_AGE; HttpOnly; SameSite=Strict",
@@ -207,6 +221,10 @@ class ReaderWebServer(
         return when {
             request.method == "GET" && path == "/api/books" -> {
                 jsonResponse(200, ReaderWebRepository.booksResponse())
+            }
+
+            request.method == "GET" && path == "/api/style" -> {
+                jsonResponse(200, ReaderWebRepository.styleResponse())
             }
 
             request.method == "GET" && path == "/api/toc" -> {
@@ -233,6 +251,26 @@ class ReaderWebServer(
                 jsonResponse(200, ReaderWebRepository.aloudResponse())
             }
 
+            // 网页端与浏览器扩展共用的阅读偏好（主题/字体/字号/行距/页宽/自定义三色/专注）
+            request.method == "GET" && path == "/api/prefs" -> {
+                jsonResponse(200, ReaderWebRepository.prefsResponse())
+            }
+
+            request.method == "POST" && path == "/api/prefs" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val prefs = GSON.fromJsonObject<ReaderWebPrefs>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.savePrefs(prefs))
+            }
+
+            // Web 端控制手机朗读：暂停/继续/上一句/下一句/上一章/下一章/停止
+            request.method == "POST" && path == "/api/aloud" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val aloudRequest = GSON.fromJsonObject<ReaderWebAloudControlRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.controlAloud(aloudRequest))
+            }
+
             request.method == "GET" && path == "/api/progress" -> {
                 val bookUrl = request.query["bookUrl"].orEmpty()
                 if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
@@ -252,7 +290,18 @@ class ReaderWebServer(
 
     private fun isAuthorized(request: ReaderWebRequest): Boolean {
         val cookie = cookieValue(request.headers["cookie"], READER_WEB_AUTH_COOKIE)
-        return ReaderWebState.isValidSession(cookie)
+        if (ReaderWebState.isValidSession(cookie)) return true
+        val token = headerToken(request.headers) ?: return false
+        return ReaderWebState.isValidSession(token)
+    }
+
+    /**
+     * 仅扩展（chrome-extension:// 来源）或无 Origin 的本地/工具请求返回会话 token；
+     * 普通网页跨源登录只下发 Cookie，不暴露可复用的 Bearer token。
+     */
+    private fun canExposeAuthToken(request: ReaderWebRequest): Boolean {
+        val origin = request.headers["origin"]?.trim().orEmpty()
+        return origin.isEmpty() || origin.startsWith("chrome-extension://", ignoreCase = true)
     }
 
     private fun jsonResponse(
@@ -264,7 +313,11 @@ class ReaderWebServer(
         return ReaderWebResponse(status, JSON_CONTENT, body, extraHeaders)
     }
 
-    private fun writeResponse(output: BufferedOutputStream, response: ReaderWebResponse) {
+    private fun writeResponse(
+        output: BufferedOutputStream,
+        response: ReaderWebResponse,
+        cors: Boolean = false,
+    ) {
         val reason = STATUS_TEXT[response.status] ?: "OK"
         val head = buildString {
             append("HTTP/1.1 ").append(response.status).append(' ').append(reason).append("\r\n")
@@ -273,6 +326,11 @@ class ReaderWebServer(
             append("Connection: close\r\n")
             append("Cache-Control: no-store\r\n")
             append("X-Content-Type-Options: nosniff\r\n")
+            if (cors) {
+                append("Access-Control-Allow-Origin: *\r\n")
+                append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n")
+                append("Access-Control-Allow-Headers: Content-Type, Authorization, X-Reader-Token\r\n")
+            }
             response.extraHeaders.forEach { (name, value) ->
                 append(name).append(": ").append(value.replace("\r", "").replace("\n", "")).append("\r\n")
             }
@@ -381,6 +439,17 @@ class ReaderWebServer(
 internal fun readerWebPageRedirectTarget(path: String, rawQuery: String): String? {
     if (path != "/" && path != "/index.html") return null
     return if (rawQuery.isEmpty()) "/book" else "/book?$rawQuery"
+}
+
+/**
+ * 扩展等跨源客户端用请求头携带会话 token：`Authorization: Bearer <token>` 或 `X-Reader-Token`。
+ */
+internal fun headerToken(headers: Map<String, String>): String? {
+    val authorization = headers["authorization"]?.trim().orEmpty()
+    if (authorization.startsWith("Bearer ", ignoreCase = true)) {
+        return authorization.substring(7).trim().ifEmpty { null }
+    }
+    return headers["x-reader-token"]?.trim()?.ifEmpty { null }
 }
 
 /**

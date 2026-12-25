@@ -9,7 +9,6 @@ import io.legado.app.ui.main.bookshelf.style2.BookshelfFragment2
 import io.legado.app.ui.main.bookshelf.style3.BookshelfFragment3
 import io.legado.app.ui.main.explore.ExploreFragment
 import io.legado.app.ui.main.my.MyFragment
-import io.legado.app.ui.main.rank.RankModule
 import io.legado.app.ui.main.rss.RssFragment
 
 class MainTab(
@@ -87,8 +86,8 @@ object MainTabRegistry {
         matches = { f, _ -> f is MyFragment },
     )
 
-    /** 固定顺序：书架、[发现]、榜单、[RSS]、我的；删除榜单模块只需删 RankModule.tab() 这一项与 import */
-    private val tabs: List<MainTab> = listOf(bookshelfTab, exploreTab, RankModule.tab(), rssTab, myTab)
+    /** 固定顺序：书架、[发现]、[RSS]、我的；榜单入口在订阅页头部（RankModule.start），不占底栏 */
+    private val tabs: List<MainTab> = listOf(bookshelfTab, exploreTab, rssTab, myTab)
 
     fun visibleTabs(): List<MainTab> = tabs.filter { it.isVisible() }
     fun findByMenuId(menuId: Int): MainTab? = tabs.firstOrNull { it.menuId == menuId }

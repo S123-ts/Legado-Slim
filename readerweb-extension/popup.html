@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="head">
+  <span class="mark">读</span>
+  <span class="title">Web看书</span>
+</div>
+<label class="field">
+  <span>手机地址</span>
+  <input id="server" type="text" placeholder="192.168.1.5:11222" autocomplete="off" spellcheck="false">
+</label>
+<label class="field">
+  <span>访问密码</span>
+  <input id="password" type="password" placeholder="手机 Web看书 上的 4 位密码" autocomplete="off" maxlength="8">
+</label>
+<button id="connect" class="primary" type="button">连接</button>
+<div id="status" class="status" hidden></div>
+<button id="open" class="secondary" type="button" hidden>打开阅读器</button>
+<script src="popup.js"></script>
+</body>
+</html>

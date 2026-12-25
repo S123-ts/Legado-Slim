@@ -22,6 +22,7 @@ import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.ui.browser.WebViewActivity
 import io.legado.app.ui.main.MainFragmentInterface
+import io.legado.app.ui.main.rank.RankModule
 import io.legado.app.ui.rss.article.ReadRecordDialog
 import io.legado.app.ui.rss.article.RssSortActivity
 import io.legado.app.ui.rss.favorites.RssFavoritesActivity
@@ -126,6 +127,15 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
     private fun initRecyclerView() {
         binding.recyclerView.setEdgeEffectColor(primaryColor)
         binding.recyclerView.adapter = adapter
+        adapter.addHeaderView {
+            ItemRssBinding.inflate(layoutInflater, it, false).apply {
+                tvName.setText(R.string.rank)
+                ivIcon.setImageResource(R.drawable.ic_bottom_rank)
+                root.setOnClickListener {
+                    RankModule.start(requireContext())
+                }
+            }
+        }
         adapter.addHeaderView {
             ItemRssBinding.inflate(layoutInflater, it, false).apply {
                 tvName.setText(R.string.rule_subscription)

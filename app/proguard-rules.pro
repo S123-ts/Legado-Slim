@@ -152,6 +152,10 @@ cn.hutool.core.util.**{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebMark{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebMarks{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebMarksResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebStyleResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebPrefs{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebPrefsResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAloudControlRequest{*;}
 
 # Throwable
 -keepnames class * extends java.lang.Throwable

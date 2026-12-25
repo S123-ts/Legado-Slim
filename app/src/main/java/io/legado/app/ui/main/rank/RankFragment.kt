@@ -55,6 +55,7 @@ import io.legado.app.ui.config.ConfigActivity
 import io.legado.app.ui.main.MainFragmentInterface
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatColor
+import io.legado.app.utils.getCompatDrawable
 import io.legado.app.utils.MenuExtensions
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.setTintMutate
@@ -127,6 +128,7 @@ class RankFragment() : VMBaseFragment<RankViewModel>(R.layout.fragment_rank),
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         setSupportToolbar(binding.titleBar.toolbar)
+        upBackNavigation()
         refreshSource()
         initView()
         upFilterButtons()
@@ -143,6 +145,22 @@ class RankFragment() : VMBaseFragment<RankViewModel>(R.layout.fragment_rank),
 
     private fun refreshSource() {
         sourceFlow.value = RankSources.current()
+    }
+
+    /** 独立页（RankActivity）显示返回按钮；Fragment 布局的 titleBar 不挂 Activity ActionBar，需手动设置 */
+    private fun upBackNavigation() {
+        if (requireActivity() !is RankActivity) return
+        binding.titleBar.toolbar.apply {
+            navigationIcon = getCompatDrawable(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            navigationContentDescription = getString(R.string.back)
+            navigationIcon?.setTintMutate(
+                MenuExtensions.getMenuColor(
+                    requireContext(),
+                    transparentBar = binding.titleBar.usesTransparentForeground,
+                )
+            )
+        }
+        binding.titleBar.setNavigationOnClickListener { requireActivity().finish() }
     }
 
     override fun onPause() {

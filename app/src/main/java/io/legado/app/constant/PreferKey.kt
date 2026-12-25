@@ -133,7 +133,7 @@ object PreferKey {
     const val readRecordCoverDark = "readRecordCoverDark"
     const val replaceEnableDefault = "replaceEnableDefault"
     const val manualReplaceRule = "manualReplaceRule"
-    const val showBrightnessView = "showBrightnessView"
+    const val showFloatingButton = "showFloatingButton"
     const val autoClearExpired = "autoClearExpired"
     const val autoChangeSource = "autoChangeSource"
     const val importKeepName = "importKeepName"

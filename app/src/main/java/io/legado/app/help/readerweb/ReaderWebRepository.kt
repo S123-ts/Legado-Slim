@@ -2,10 +2,14 @@ package io.legado.app.help.readerweb
 
 import io.legado.app.constant.BookType
 import io.legado.app.constant.EventBus
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
+import android.os.SystemClock
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookProgress
+import io.legado.app.help.LifecycleHelp
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isImage
@@ -14,13 +18,21 @@ import io.legado.app.help.book.isNotShelf
 import io.legado.app.help.book.isPdf
 import io.legado.app.help.book.isType
 import io.legado.app.help.book.update
+import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.model.localBook.LocalBook
 import io.legado.app.model.webBook.WebBook
+import io.legado.app.service.BaseReadAloudService
+import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.utils.postEvent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 
 class ReaderWebException(val status: Int, message: String) : Exception(message)
 
@@ -65,6 +77,10 @@ data class ReaderWebProgressRequest(
     val durChapterTitle: String? = null,
     /** 由手机进度同步或排版调整引起的回写，不作为电脑端自主阅读位置记忆 */
     val fromSync: Boolean = false,
+    /** 仅记录电脑端阅读位置，不改写手机/共享阅读进度（听书手动翻页脱离跟随时使用） */
+    val markOnly: Boolean = false,
+    /** 手动同步到手机位置时允许将共享进度回退到该位置（不受「读得更多」限制） */
+    val force: Boolean = false,
 )
 
 data class ReaderWebProgress(
@@ -85,6 +101,90 @@ data class ReaderWebAloudResponse(
     val playing: Boolean = false,
 )
 
+/** Web 端控制手机朗读的请求体，action 取 [normalizeAloudControlAction] 支持的取值；fromHere 需带目标位置。 */
+data class ReaderWebAloudControlRequest(
+    val action: String? = null,
+    val bookUrl: String? = null,
+    val chapterIndex: Int? = null,
+    val chapterStart: Int? = null,
+)
+
+/**
+ * 归一化 Web 端朗读控制动作（忽略大小写与首尾空白），未知动作返回 null。
+ * 支持：pause / resume / toggle / prev / next / prevChapter / nextChapter / stop / fromHere / start。
+ */
+internal fun normalizeAloudControlAction(raw: String?): String? =
+    when (raw?.trim()?.lowercase()) {
+        "pause" -> "pause"
+        "resume" -> "resume"
+        "toggle" -> "toggle"
+        "prev" -> "prev"
+        "next" -> "next"
+        "prevchapter" -> "prevChapter"
+        "nextchapter" -> "nextChapter"
+        "stop" -> "stop"
+        "fromhere" -> "fromHere"
+        "start" -> "start"
+        else -> null
+    }
+
+/** 手机端当前阅读配色；背景为图片时 bg 取图片平均色（未算过则为空，由网页沿用已有配色）。 */
+data class ReaderWebStyleResponse(
+    val bg: String? = null,
+    val fg: String? = null,
+    val accent: String? = null,
+)
+
+private val WEB_HEX_COLOR_REGEX = Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
+/** 网页端/扩展共用的阅读偏好（仅存可改项，手机地址等客户端私有项不同步） */
+data class ReaderWebPrefs(
+    val theme: String? = null,
+    val font: String? = null,
+    val fontSize: Int? = null,
+    val lineHeight: Double? = null,
+    val pageWidth: Int? = null,
+    val customBg: String? = null,
+    val customFg: String? = null,
+    val customAccent: String? = null,
+    val focusMode: Boolean? = null,
+)
+
+/** GET/POST /api/prefs 响应：updatedAt=0 且 prefs=null 表示服务端还没有保存过偏好 */
+data class ReaderWebPrefsResponse(
+    val updatedAt: Long = 0,
+    val prefs: ReaderWebPrefs? = null,
+)
+
+private const val WEB_PREFS_FILE = "reader_web_prefs_sync"
+private const val KEY_WEB_PREFS_JSON = "prefs"
+private const val KEY_WEB_PREFS_TIME = "updatedAt"
+private val WEB_PREFS_THEMES = setOf("phone", "auto", "light", "dark", "sepia", "green", "custom")
+private val WEB_PREFS_FONTS = setOf("sans", "serif", "kai", "hei")
+
+/** 校验并归一化前端提交的偏好；未知主题/字体或越界值丢弃对应字段，颜色统一成 #RRGGBB。 */
+internal fun normalizeWebPrefs(input: ReaderWebPrefs): ReaderWebPrefs = ReaderWebPrefs(
+    theme = input.theme?.trim()?.lowercase()?.takeIf { it in WEB_PREFS_THEMES },
+    font = input.font?.trim()?.lowercase()?.takeIf { it in WEB_PREFS_FONTS },
+    fontSize = input.fontSize?.coerceIn(14, 32),
+    lineHeight = input.lineHeight?.takeIf { it.isFinite() }?.coerceIn(1.4, 2.8),
+    pageWidth = input.pageWidth?.coerceIn(560, 1100),
+    customBg = normalizeWebHexColor(input.customBg),
+    customFg = normalizeWebHexColor(input.customFg),
+    customAccent = normalizeWebHexColor(input.customAccent),
+    focusMode = input.focusMode,
+)
+
+/** 规范化网页可用颜色：6 位原样返回，8 位 #AARRGGBB 取后 6 位 RRGGBB，其他返回 null。 */
+internal fun normalizeWebHexColor(raw: String?): String? {
+    val hex = raw?.trim()?.takeIf { WEB_HEX_COLOR_REGEX.matches(it) } ?: return null
+    return if (hex.length == 9) "#" + hex.substring(3) else hex
+}
+
+/** 图片背景的平均色（[ReadBookConfig.bgMeanColor]）转网页颜色：0 表示尚未计算，返回 null。 */
+internal fun webMeanHexColor(meanColor: Int): String? =
+    if (meanColor == 0) null else "#" + (meanColor and 0xFFFFFF).toString(16).padStart(6, '0')
+
 /**
  * 比较两处阅读进度谁更靠前：章节更大优先，同章内字符位置更大优先。
  * 用于手机与电脑之间「按读得更多的那边为准」合并。
@@ -95,6 +195,15 @@ internal fun isProgressAhead(
     baseIndex: Int,
     basePos: Int,
 ): Boolean = index > baseIndex || (index == baseIndex && pos > basePos)
+
+/** 是否把网页进度回写为共享进度：手动同步 force 直接覆盖，否则按「读得更多」合并。 */
+internal fun shouldWriteWebProgress(
+    force: Boolean,
+    index: Int,
+    pos: Int,
+    baseIndex: Int,
+    basePos: Int,
+): Boolean = force || isProgressAhead(index, pos, baseIndex, basePos)
 
 /**
  * Web看书服务的数据读写：书架、目录、正文与进度回写。
@@ -230,8 +339,187 @@ object ReaderWebRepository {
         )
     }
 
+    /**
+     * Web 端控制手机朗读：暂停/继续/上一句/下一句/上一章/下一章/停止/从本页开始（fromHere/start）。
+     * 除 fromHere/start 外只控制已在运行的朗读（未运行返回 409，需在手机阅读页开始朗读）；stop 幂等，未运行时清理残留高亮。
+     */
+    suspend fun controlAloud(request: ReaderWebAloudControlRequest): ReaderWebAloudResponse {
+        val normalized = normalizeAloudControlAction(request.action)
+            ?: throw ReaderWebException(400, "unknown action")
+        if (normalized == "fromHere" || normalized == "start") {
+            return readAloudFromHere(request.bookUrl, request.chapterIndex, request.chapterStart)
+        }
+        if (normalized == "stop") {
+            if (BaseReadAloudService.isRun) {
+                ReadAloud.stop(appCtx)
+            }
+            // 停止指令异步下发，立即清理内存高亮状态，保证本次响应即为已停止
+            ReaderWebState.clearAloud()
+            return aloudResponse()
+        }
+        if (!BaseReadAloudService.isRun) {
+            throw ReaderWebException(409, "手机未在朗读")
+        }
+        when (normalized) {
+            "pause" -> ReadAloud.pause(appCtx)
+            "resume" -> ReadAloud.resume(appCtx)
+            "toggle" -> if (BaseReadAloudService.pause) {
+                ReadAloud.resume(appCtx)
+            } else {
+                ReadAloud.pause(appCtx)
+            }
+
+            "prev" -> ReadAloud.prevParagraph(appCtx)
+            "next" -> ReadAloud.nextParagraph(appCtx)
+            "prevChapter" -> ReadAloud.prevChapter(appCtx)
+            "nextChapter" -> ReadAloud.nextChapter(appCtx)
+        }
+        return aloudResponse()
+    }
+
+    /**
+     * 从网页当前页开始朗读（对齐手机阅读页点「朗读」/「从本页听」）：
+     * 把手机切到网页的书籍、章节与段首，等目标章节排版完成后让手机 TTS 从该处开始并恢复跟随。
+     * 手机没打开这本书时直接切书（同媒体键无界面启动朗读）；手机正在朗读别的书时先停掉旧朗读。
+     */
+    private suspend fun readAloudFromHere(
+        bookUrl: String?,
+        chapterIndex: Int?,
+        chapterStart: Int?,
+    ): ReaderWebAloudResponse {
+        val targetBookUrl = bookUrl?.takeIf { it.isNotBlank() }
+            ?: throw ReaderWebException(400, "bookUrl required")
+        val index = chapterIndex ?: throw ReaderWebException(400, "chapterIndex required")
+        if (index < 0) throw ReaderWebException(400, "chapterIndex invalid")
+        val pos = (chapterStart ?: 0).coerceAtLeast(0)
+        val book = appDb.bookDao.getBook(targetBookUrl)
+            ?: throw ReaderWebException(404, "书籍不存在")
+        if (!book.isType(BookType.text) || book.isAudio || book.isImage || book.isPdf) {
+            throw ReaderWebException(400, "仅支持文字书")
+        }
+        val chapterCount = appDb.bookChapterDao.getChapterCount(targetBookUrl)
+        if (chapterCount > 0 && index >= chapterCount) {
+            throw ReaderWebException(400, "chapterIndex out of range")
+        }
+        // 正在朗读别的书：先停掉旧朗读，避免旧服务状态串到新书
+        if (BaseReadAloudService.isRun) {
+            val runningUrl = BaseReadAloudService.currentSpeechBookUrl
+            if (runningUrl != null && runningUrl != targetBookUrl) {
+                ReadAloud.stop(appCtx)
+                val stopDeadline = SystemClock.elapsedRealtime() + 2000
+                while (
+                    (BaseReadAloudService.isRun || BaseReadAloudService.currentSpeechBookUrl != null) &&
+                    SystemClock.elapsedRealtime() < stopDeadline
+                ) {
+                    delay(50)
+                }
+                ReaderWebState.clearAloud()
+            }
+        }
+        // 只有仍在朗读目标书时才复用现有服务；旧书朗读未停完也按当前书重建引擎类型
+        val reuseRunning = BaseReadAloudService.isRun &&
+            BaseReadAloudService.currentSpeechBookUrl == targetBookUrl
+        if (ReadBook.book?.bookUrl != targetBookUrl) {
+            // 手机阅读器未打开这本书：直接切换当前书（与媒体键无界面启动朗读同一路径）
+            withContext(Dispatchers.IO) {
+                ReadBook.resetData(book)
+                ReadBook.clearTextChapter()
+            }
+            withContext(Dispatchers.Main) {
+                // resetData 只改 ReadBook 内部状态：补齐阅读页依赖的漫画/书架标记，并同步前台阅读页的 Intent，
+                // 避免之后 onNewIntent/重建仍按旧书初始化（正文与菜单由 resetData 回调刷新）
+                ReadBook.upReadBookConfig(book)
+                ReadBook.inBookshelf = !book.isNotShelf
+                (LifecycleHelp.getTopActivity() as? ReadBookActivity)?.let { activity ->
+                    activity.intent.putExtra("bookUrl", targetBookUrl)
+                    activity.intent.putExtra("index", index)
+                    activity.intent.putExtra("chapterPos", pos)
+                    activity.intent.putExtra("inBookshelf", ReadBook.inBookshelf)
+                }
+                ReadBook.openChapter(index, pos, upContent = true)
+            }
+        } else {
+            withContext(Dispatchers.Main) {
+                val sameChapter = ReadBook.durChapterIndex == index &&
+                    ReadBook.curTextChapter?.let { it.isCompleted && it.chapter.index == index } == true
+                if (sameChapter) {
+                    if (ReadBook.durChapterPos != pos) {
+                        ReadBook.durChapterPos = pos
+                        ReadBook.saveRead()
+                    }
+                } else {
+                    ReadBook.openChapter(index, pos, upContent = true)
+                }
+            }
+        }
+        // 章节可能走异步取文/下载，等排版完成后再定位朗读
+        val deadline = SystemClock.elapsedRealtime() + 12000
+        while (true) {
+            val ready = withContext(Dispatchers.Main) {
+                val textChapter = ReadBook.curTextChapter
+                ReadBook.durChapterIndex == index && textChapter != null &&
+                    textChapter.isCompleted && textChapter.chapter.index == index
+            }
+            if (ready) break
+            if (SystemClock.elapsedRealtime() > deadline) {
+                throw ReaderWebException(502, "章节加载超时")
+            }
+            delay(120)
+        }
+        withContext(Dispatchers.Main) {
+            val textChapter = ReadBook.curTextChapter
+                ?: throw ReaderWebException(502, "章节正文未就绪")
+            if (!reuseRunning) {
+                // 按当前书选择的 TTS 引擎重建朗读服务类型（同媒体键无界面启动朗读）
+                ReadAloud.upReadAloudClass()
+            }
+            val safePos = pos.coerceAtMost((textChapter.lastReadLength - 1).coerceAtLeast(0))
+            val pageIndex = textChapter.getPageIndexByCharIndex(safePos).coerceAtLeast(0)
+            val startPos = (safePos - textChapter.getReadLength(pageIndex)).coerceAtLeast(0)
+            ReadAloud.play(appCtx, play = true, pageIndex = pageIndex, startPos = startPos)
+        }
+        // 朗读服务异步启动：短等其接手目标书，并先写入起始位置，避免本次响应仍为 active=false
+        val startDeadline = SystemClock.elapsedRealtime() + 2000
+        while (
+            SystemClock.elapsedRealtime() < startDeadline &&
+            !(BaseReadAloudService.isRun &&
+                BaseReadAloudService.currentSpeechBookUrl == targetBookUrl)
+        ) {
+            delay(50)
+        }
+        if (BaseReadAloudService.isRun &&
+            BaseReadAloudService.currentSpeechBookUrl == targetBookUrl
+        ) {
+            ReaderWebState.updateAloud(targetBookUrl, index, pos)
+            ReaderWebState.setAloudPlaying(true)
+        }
+        return aloudResponse()
+    }
+
     fun marksResponse(bookUrl: String): ReaderWebMarksResponse =
         ReaderWebMarksResponse(ReaderWebMarksStore.get(bookUrl))
+
+    /**
+     * 手机端当前阅读配色，供网页对齐「现在在用」的颜色。
+     * 背景为纯色时取当前样式的颜色；为图片时取手机端算出的背景平均色（尚未算过则为空）；
+     * 文字与强调色取当前日夜/墨水模式下的生效值。
+     */
+    fun styleResponse(): ReaderWebStyleResponse {
+        val config = ReadBookConfig.durConfig
+        val bg = if (config.curBgType() == 0) {
+            normalizeWebHexColor(config.curBgStr())
+        } else {
+            webMeanHexColor(ReadBookConfig.bgMeanColor)
+        }
+        return ReaderWebStyleResponse(
+            bg = bg,
+            fg = ReadBookConfig.textColor.toWebHexColor(),
+            accent = ReadBookConfig.textAccentColor.toWebHexColor(),
+        )
+    }
+
+    private fun Int.toWebHexColor(): String =
+        "#" + (this and 0xFFFFFF).toString(16).padStart(6, '0')
 
     suspend fun getProgress(bookUrl: String): ReaderWebProgressResponse {
         val book = appDb.bookDao.getBook(bookUrl)
@@ -272,9 +560,20 @@ object ReaderWebRepository {
                 ReaderWebMark(chapterIndex, chapterPos, chapterTitleForMark, now),
             )
         }
+        if (request.markOnly) {
+            return ReaderWebProgressResponse(
+                ReaderWebProgress(
+                    bookUrl = book.bookUrl,
+                    durChapterIndex = book.durChapterIndex,
+                    durChapterPos = book.durChapterPos,
+                    durChapterTitle = book.durChapterTitle,
+                    durChapterTime = book.durChapterTime,
+                )
+            )
+        }
         // 按「读得更多」合并：仅当电脑进度更靠前才回写手机；否则保留手机进度并回传给电脑对齐
-        val webAhead = isProgressAhead(
-            chapterIndex, chapterPos,
+        val webAhead = shouldWriteWebProgress(
+            request.force, chapterIndex, chapterPos,
             book.durChapterIndex, book.durChapterPos,
         )
         if (webAhead) {
@@ -300,4 +599,30 @@ object ReaderWebRepository {
             )
         )
     }
+    private val webPrefsLock = Any()
+
+    private fun webPrefsStore() =
+        appCtx.getSharedPreferences(WEB_PREFS_FILE, 0)
+
+    fun prefsResponse(): ReaderWebPrefsResponse = synchronized(webPrefsLock) {
+        val store = webPrefsStore()
+        val updatedAt = store.getLong(KEY_WEB_PREFS_TIME, 0L)
+        val json = store.getString(KEY_WEB_PREFS_JSON, null)
+        if (updatedAt <= 0L || json.isNullOrBlank()) return ReaderWebPrefsResponse()
+        val prefs = GSON.fromJsonObject<ReaderWebPrefs>(json).getOrNull()
+        ReaderWebPrefsResponse(updatedAt, prefs)
+    }
+
+    fun savePrefs(request: ReaderWebPrefs): ReaderWebPrefsResponse = synchronized(webPrefsLock) {
+        val store = webPrefsStore()
+        val prevTime = store.getLong(KEY_WEB_PREFS_TIME, 0L)
+        val updatedAt = maxOf(System.currentTimeMillis(), prevTime + 1)
+        val normalized = normalizeWebPrefs(request)
+        store.edit()
+            .putString(KEY_WEB_PREFS_JSON, GSON.toJson(normalized))
+            .putLong(KEY_WEB_PREFS_TIME, updatedAt)
+            .apply()
+        ReaderWebPrefsResponse(updatedAt, normalized)
+    }
+
 }

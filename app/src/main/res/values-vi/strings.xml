@@ -564,7 +564,7 @@
     <string name="night_background_too_light">Nền ban đêm không được quá sáng!</string>
     <string name="wrong_format">Sai định dạng</string>
     <string name="error">Lỗi</string>
-    <string name="show_brightness_view">Hiển thị widget độ sáng</string>
+    <string name="show_floating_button">Hiển thị nút nổi</string>
     <string name="language">Ngôn ngữ</string>
     <string name="import_rss_source">Nhập nguồn RSS</string>
     <string name="read_record">Lịch sử đọc</string>

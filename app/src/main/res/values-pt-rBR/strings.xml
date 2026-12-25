@@ -564,7 +564,7 @@
     <string name="night_background_too_light">O fundo noturno não pode ser muito brilhante!</string>
     <string name="wrong_format">Formato incorreto</string>
     <string name="error">Erro</string>
-    <string name="show_brightness_view">Mostrar o widget de brilho</string>
+    <string name="show_floating_button">Mostrar botões flutuantes</string>
     <string name="language">Idioma</string>
     <string name="import_rss_source">Importar fonte de RSS</string>
     <string name="read_record">Histórico de leitura</string>

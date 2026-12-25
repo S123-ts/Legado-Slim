@@ -211,10 +211,11 @@
         app:iconSpaceReserved="false"
         app:isBottomBackground="true" />
 
+
     <io.legado.app.lib.prefs.SwitchPreference
-        android:defaultValue="true"
-        android:key="showBrightnessView"
-        android:title="@string/show_brightness_view"
+        android:defaultValue="false"
+        android:key="showFloatingButton"
+        android:title="@string/show_floating_button"
         app:iconSpaceReserved="false"
         app:isBottomBackground="true" />
 

@@ -751,7 +751,7 @@
     <string name="night_background_too_light">夜间背景不能太亮</string>
     <string name="wrong_format">格式不对</string>
     <string name="error">错误</string>
-    <string name="show_brightness_view">显示亮度调节控件</string>
+    <string name="show_floating_button">显示悬浮按钮</string>
     <string name="language">语言</string>
     <string name="import_rss_source">导入订阅源</string>
     <string name="read_record">阅读记录</string>
@@ -1501,4 +1501,7 @@
     <string name="reader_web_phone_mark">手机：%1$s</string>
     <string name="reader_web_computer_mark">电脑：%1$s</string>
     <string name="reader_web_no_mark">无记录</string>
+    <string name="reader_web_sync_badge">同步网页进度：%1$s</string>
+    <string name="reader_web_sync_dismiss">不提示</string>
+    <string name="reader_web_chapter_index">第 %1$d 章</string>
 </resources>

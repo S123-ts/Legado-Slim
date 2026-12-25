@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Web看书",
+  "version": "1.2.5",
+  "description": "在浏览器里阅读手机上的 Web 看书（局域网服务）",
+  "action": {
+    "default_title": "Web看书",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
