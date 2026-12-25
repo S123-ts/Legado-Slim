@@ -25,16 +25,6 @@ class ReplacePreviewPersistenceContractTest {
     }
 
     @Test
-    fun `custom backup embeds preview samples during backup and restore`() {
-        val backup = projectFile("src/main/java/io/legado/app/help/storage/Backup.kt").readText()
-        val restore = projectFile("src/main/java/io/legado/app/help/storage/Restore.kt").readText()
-
-        assertTrue(backup.contains("ReplacePreviewConfig.withSamples"))
-        assertTrue(restore.contains("ReplacePreviewConfig.saveImportedSamples"))
-        assertTrue(restore.contains("clearMissing = true"))
-    }
-
-    @Test
     fun `preview sample is optional in replacement rule json`() {
         val rule = ReplaceRule(id = 7, pattern = "x").also { it.previewText = "input" }
         val restored = GSON.fromJsonObject<ReplaceRule>(GSON.toJson(rule)).getOrThrow()

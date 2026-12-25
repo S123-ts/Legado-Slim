@@ -192,4 +192,88 @@ class ReaderWebServerTest {
         assertEquals(web, both.withPhone(newerPhone).web)
         assertEquals(phone, both.withWeb(ReaderWebMark(9, 0)).phone)
     }
+
+    @Test
+    fun `aloud control action normalizes aliases and rejects unknown`() {
+        assertEquals("pause", normalizeAloudControlAction("pause"))
+        assertEquals("resume", normalizeAloudControlAction(" Resume "))
+        assertEquals("toggle", normalizeAloudControlAction("TOGGLE"))
+        assertEquals("prev", normalizeAloudControlAction("prev"))
+        assertEquals("next", normalizeAloudControlAction("next"))
+        assertEquals("prevChapter", normalizeAloudControlAction("prevchapter"))
+        assertEquals("nextChapter", normalizeAloudControlAction("NextChapter"))
+        assertEquals("stop", normalizeAloudControlAction(" stop "))
+        assertEquals("fromHere", normalizeAloudControlAction(" FromHere "))
+        assertEquals("start", normalizeAloudControlAction("Start"))
+        assertEquals(null, normalizeAloudControlAction(null))
+        assertEquals(null, normalizeAloudControlAction(""))
+        assertEquals(null, normalizeAloudControlAction("play"))
+        assertEquals(null, normalizeAloudControlAction("prevParagraph"))
+    }
+
+    @Test
+    fun `header token accepts bearer and x reader token`() {
+        assertEquals("abc", headerToken(mapOf("authorization" to "Bearer abc")))
+        assertEquals("abc", headerToken(mapOf("authorization" to "bearer  abc ")))
+        assertEquals("xyz", headerToken(mapOf("x-reader-token" to " xyz ")))
+        assertEquals("xyz", headerToken(mapOf("authorization" to "Basic zzz", "x-reader-token" to "xyz")))
+        assertEquals(null, headerToken(emptyMap()))
+        assertEquals(null, headerToken(mapOf("authorization" to "Basic abc")))
+        assertEquals(null, headerToken(mapOf("x-reader-token" to "  ")))
+    }
+
+    @Test
+    fun `web hex color normalizes 6 and 8 digit values`() {
+        assertEquals("#EEEEEE", normalizeWebHexColor("#EEEEEE"))
+        assertEquals("#F5F1E8", normalizeWebHexColor(" #FFF5F1E8 "))
+        assertEquals(null, normalizeWebHexColor("#FFF"))
+        assertEquals(null, normalizeWebHexColor("F5F1E8"))
+        assertEquals(null, normalizeWebHexColor(null))
+    }
+
+    @Test
+    fun `web mean hex color ignores unset and strips alpha`() {
+        assertEquals(null, webMeanHexColor(0))
+        assertEquals("#ddc090", webMeanHexColor(0xFFDDC090.toInt()))
+        assertEquals("#030303", webMeanHexColor(0x00030303))
+    }
+
+    @Test
+    fun `progress write prefers force then ahead comparison`() {
+        assertTrue(shouldWriteWebProgress(true, 1, 0, 5, 100))
+        assertFalse(shouldWriteWebProgress(false, 1, 0, 5, 100))
+        assertTrue(shouldWriteWebProgress(false, 6, 0, 5, 100))
+        assertTrue(shouldWriteWebProgress(false, 5, 120, 5, 100))
+        assertFalse(shouldWriteWebProgress(false, 5, 100, 5, 100))
+    }
+    @Test
+    fun `web prefs normalize drops unknown values and clamps ranges`() {
+        val prefs = normalizeWebPrefs(
+            ReaderWebPrefs(
+                theme = " PHONE ",
+                font = " Kai ",
+                fontSize = 99,
+                lineHeight = 9.0,
+                pageWidth = 100,
+                customBg = " #FFF5F1E8 ",
+                customFg = "bad",
+                customAccent = "#ABC",
+                focusMode = false,
+            )
+        )
+        assertEquals("phone", prefs.theme)
+        assertEquals("kai", prefs.font)
+        assertEquals(32, prefs.fontSize)
+        assertEquals(2.8, prefs.lineHeight!!, 1e-9)
+        assertEquals(560, prefs.pageWidth)
+        assertEquals("#F5F1E8", prefs.customBg)
+        assertEquals(null, prefs.customFg)
+        assertEquals("#AABBCC", prefs.customAccent)
+        assertEquals(false, prefs.focusMode)
+        val unknown = normalizeWebPrefs(ReaderWebPrefs(theme = "warm", font = "comic", lineHeight = Double.NaN))
+        assertEquals(null, unknown.theme)
+        assertEquals(null, unknown.font)
+        assertEquals(null, unknown.lineHeight)
+    }
+
 }

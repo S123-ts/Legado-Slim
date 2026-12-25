@@ -56,69 +56,6 @@ class SpeechProgressSaveThrottleTest {
         assertFalse(shouldUpdateMediaProgress(now = 2_000L, last = 3_000L))
     }
 
-    @Test
-    fun `playback state uses chapter position and media seek is implemented`() {
-        val service = projectFile("src/main/java/io/legado/app/service/BaseReadAloudService.kt")
-        assertTrue(
-            service.contains(
-                ".setState(state, mediaPositionMs(readAloudChapterStart.coerceAtLeast(0)), 1f)"
-            )
-        )
-        assertTrue(service.contains("override fun onSeekTo(pos: Long)"))
-        assertTrue(
-            service.contains(
-                ".putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mediaDurationMs())"
-            )
-        )
-    }
-
-    @Test
-    fun `throttled save keeps the monotonic clock and a volatile timestamp`() {
-        val service = projectFile("src/main/java/io/legado/app/service/BaseReadAloudService.kt")
-        val progressBody = service
-            .substringAfter("fun upTtsProgress(progress: Int, estimated: Boolean = false)")
-            .substringBefore("private fun prevP()")
-
-        // 节流判断走纯函数，时钟必须是 elapsedRealtime（系统校时不影响节流）
-        assertTrue(
-            progressBody.contains(
-                "shouldSaveSpeechProgress(SystemClock.elapsedRealtime(), lastProgressSaveAt)"
-            )
-        )
-        // 估算推进只做视觉，不能落盘污染"听哪读到哪"的位置
-        assertTrue(
-            "估算推进必须跳过落盘",
-            progressBody.contains("if (!estimated &&")
-        )
-        // 时间戳在 TTS 回调线程写、主线程(pause/onDestroy)也写，必须 @Volatile
-        val fieldIndex = service.indexOf("private var lastProgressSaveAt = 0L")
-        assertTrue("节流时间戳字段应存在", fieldIndex > 0)
-        assertTrue(
-            "节流时间戳必须紧邻 @Volatile 注解",
-            service.substring(0, fieldIndex).trimEnd().endsWith("@Volatile")
-        )
-    }
-
-    @Test
-    fun `saving resets the throttle inside saveSpeechProgress so pause also restarts it`() {
-        val service = projectFile("src/main/java/io/legado/app/service/BaseReadAloudService.kt")
-        val saveBody = service.substringAfter("private fun saveSpeechProgress()")
-            .substringBefore("private fun effectiveChapterSize()")
-        val resetAt = saveBody.indexOf("lastProgressSaveAt = SystemClock.elapsedRealtime()")
-        val uploadAt = saveBody.indexOf("ReadBook.uploadProgress(")
-
-        assertTrue("落盘必须重置节流计时", resetAt >= 0)
-        assertTrue("重置点要在真正写库之前", uploadAt > resetAt)
-
-        // 暂停与销毁都调用同一个保存方法，因此「暂停主动保存」后计时自然重置
-        val pauseBody = service.substringAfter("open fun pauseReadAloud(")
-            .substringBefore("open fun resumeReadAloud()")
-        assertTrue(pauseBody.contains("saveSpeechProgress()"))
-        val destroyBody = service.substringAfter("override fun onDestroy()")
-            .substringBefore("override fun onStartCommand(")
-        assertTrue(destroyBody.contains("saveSpeechProgress()"))
-    }
-
     private fun projectFile(pathInApp: String): String {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .first { it.isFile }

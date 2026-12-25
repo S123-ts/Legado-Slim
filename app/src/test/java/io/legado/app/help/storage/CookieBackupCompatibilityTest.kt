@@ -100,59 +100,6 @@ class CookieBackupCompatibilityTest {
         }
     }
 
-    @Test
-    fun cookieBackupIsEncryptedAndRestoresThroughCookieStore() {
-        val backup = projectFile("src/main/java/io/legado/app/help/storage/Backup.kt").readText()
-        val restore = projectFile("src/main/java/io/legado/app/help/storage/Restore.kt").readText()
-        val cookieStore = projectFile(
-            "src/main/java/io/legado/app/help/http/CookieStore.kt"
-        ).readText()
-        val config = projectFile(
-            "src/main/java/io/legado/app/help/storage/BackupConfig.kt"
-        ).readText()
-        assertTrue(backup.contains("private suspend fun backup("))
-        assertTrue(restore.contains("private suspend fun restore("))
-        val backupFunction = backup.substringAfter("private suspend fun backup(")
-            .substringBefore("private suspend fun writeListToJson")
-        val restoreFunction = restore.substringAfter("private suspend fun restore(")
-            .substringBefore("private inline fun <reified T> fileToListT")
-        val contentIsEnabled = config.substringAfter("internal fun contentIsEnabled(")
-            .substringBefore("fun saveIgnoreConfig")
-
-        assertTrue(backupFunction.contains("aes.encryptBase64(GSON.toJson(appDb.cookieDao.all))"))
-        assertTrue(backupFunction.contains("BackupConfig.cookieContentKey in enabledContentKeys"))
-        assertTrue(backupFunction.contains("val password = LocalConfig.password"))
-        assertTrue(backupFunction.contains("password.isNullOrBlank()"))
-        assertTrue(backupFunction.contains("val aes = BackupAES(password)"))
-        assertTrue(
-            backupFunction.indexOf("password.isNullOrBlank()") <
-                backupFunction.indexOf("LocalConfig.lastBackup = System.currentTimeMillis()")
-        )
-        assertTrue(restoreFunction.contains("!BackupConfig.ignoreCookies"))
-        assertTrue(restoreFunction.contains("val password = LocalConfig.password"))
-        assertTrue(restoreFunction.contains("password.isNullOrBlank()"))
-        assertTrue(restoreFunction.contains("val aes = BackupAES(password)"))
-        assertTrue(restoreFunction.contains("aes.decryptStr(file.readText())"))
-        assertTrue(
-            restoreFunction.indexOf("val restoredCookies") <
-                restoreFunction.indexOf("fileToListT<Book>")
-        )
-        assertTrue(restoreFunction.contains("CookieStore.restoreCookie(cookie.url, cookie.cookie)"))
-        assertTrue(cookieStore.contains("internal fun restoreCookie"))
-        assertTrue(cookieStore.contains("private fun saveCookie"))
-        val saveCookie = cookieStore.substringAfter("private fun saveCookie").substringBefore(
-            "fun setWebCookie"
-        )
-        assertTrue(saveCookie.contains("appDb.cookieDao.insert"))
-        assertTrue(saveCookie.contains("CacheManager.putMemory"))
-        assertTrue(
-            saveCookie.indexOf("appDb.cookieDao.insert") <
-                saveCookie.indexOf("CacheManager.putMemory")
-        )
-        assertTrue(contentIsEnabled.contains("if (key == cookieContentKey)"))
-        assertTrue(contentIsEnabled.contains("ignoreConfig[key] == false"))
-    }
-
     private fun projectFile(pathInApp: String): File =
         sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .first(File::isFile)

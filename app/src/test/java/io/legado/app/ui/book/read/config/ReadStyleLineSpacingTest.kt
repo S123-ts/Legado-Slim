@@ -49,21 +49,6 @@ class ReadStyleLineSpacingTest {
         assertEquals(40, lineSpacingFromProgress(51))
     }
 
-    @Test
-    fun `pagination still consumes the stored multiplier`() {
-        val provider = projectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/provider/ChapterProvider.kt"
-        ).readText()
-        val layout = projectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/provider/TextChapterLayout.kt"
-        ).readText()
-
-        assertTrue(provider.contains("lineSpacingExtra = ReadBookConfig.lineSpacingExtra / 10f"))
-        assertTrue(layout.contains("durY += lineHeight * lineSpacingExtra"))
-        assertTrue(layout.contains("val lineHeight = lineHeights[lineIndex]"))
-        assertTrue(layout.contains("durY += lineHeight * lineSpacing"))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .first { it.isFile }

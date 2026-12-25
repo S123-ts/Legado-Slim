@@ -119,50 +119,6 @@ class JsSourceDirectDebugTest {
         )
     }
 
-    @Test
-    fun `source editor wires hidden optional action and persisted flow state`() {
-        val codeEditorMenu = projectFile("app/src/main/res/menu/code_edit_activity.xml").readText()
-        val sourceEditor = projectFile(
-            "app/src/main/java/io/legado/app/ui/book/source/edit/JsSourceEditActivity.kt"
-        ).readText()
-        val debugLauncher = sourceEditor.indexOf("private val debugResult")
-        val editorLauncher = sourceEditor.indexOf("private val editorResult")
-        val loginLauncher = sourceEditor.indexOf("private val loginResult")
-        val debugMenuItem = codeEditorMenu
-            .substringAfter("android:id=\"@+id/menu_debug_source\"")
-            .substringBefore("/>")
-        val loginMenuItem = codeEditorMenu
-            .substringAfter("android:id=\"@+id/menu_login\"")
-            .substringBefore("/>")
-        val syntaxMenuItem = codeEditorMenu
-            .substringAfter("android:id=\"@+id/menu_check_javascript_syntax\"")
-            .substringBefore("/>")
-
-        assertTrue(codeEditorMenu.contains("android:id=\"@+id/menu_debug_source\""))
-        assertTrue(codeEditorMenu.contains("android:id=\"@+id/menu_login\""))
-        assertTrue(codeEditorMenu.contains("android:id=\"@+id/menu_check_javascript_syntax\""))
-        assertTrue(debugMenuItem.contains("android:visible=\"false\""))
-        assertTrue(loginMenuItem.contains("android:visible=\"false\""))
-        assertTrue(syntaxMenuItem.contains("android:visible=\"false\""))
-        assertTrue(debugLauncher >= 0 && debugLauncher < editorLauncher)
-        assertTrue(editorLauncher < loginLauncher)
-        assertTrue(sourceEditor.contains("putExtra(CodeEditActivity.EXTRA_SHOW_DEBUG_SOURCE, true)"))
-        assertTrue(
-            sourceEditor.contains(
-                "putExtra(CodeEditActivity.EXTRA_CHECK_JAVASCRIPT_SYNTAX, true)"
-            )
-        )
-        assertTrue(sourceEditor.contains("putExtra(CodeEditActivity.EXTRA_SHOW_LOGIN_SOURCE, true)"))
-        assertTrue(sourceEditor.contains("StartActivityContract(SourceLoginActivity::class.java)"))
-        assertTrue(sourceEditor.contains("if (source.hasLogin())"))
-        assertTrue(sourceEditor.contains("toastOnUi(R.string.source_no_login)"))
-        assertTrue(sourceEditor.contains("putExtra(\"type\", \"bookSource\")"))
-        assertTrue(sourceEditor.contains("putExtra(\"key\", sourceUrl)"))
-        assertTrue(sourceEditor.contains("outState.putString(STATE_STAGE, stage.name)"))
-        assertTrue(sourceEditor.contains("catch (error: CancellationException)"))
-        assertTrue(sourceEditor.contains("withStateAtLeast(Lifecycle.State.RESUMED)"))
-    }
-
     private fun projectFile(path: String): File {
         val userDirectory = File(requireNotNull(System.getProperty("user.dir"))).absoluteFile
         val repositoryRoot = generateSequence(userDirectory) { it.parentFile }

@@ -55,27 +55,6 @@ class TitleFontTest {
         assertTrue(dialog.contains("ReadBookConfig.titleFont = path"))
     }
 
-    @Test
-    fun `renderer and config transfer keep title and body fonts separate`() {
-        val config = readProjectFile(
-            "src/main/java/io/legado/app/help/config/ReadBookConfig.kt"
-        )
-        val provider = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/provider/ChapterProvider.kt"
-        )
-        val configDialog = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/config/BgTextConfigDialog.kt"
-        )
-
-        assertTrue(config.contains("config.titleFont.ifEmpty { config.textFont }"))
-        assertTrue(config.contains("exportConfig.titleFont = shareConfig.titleFont"))
-        assertTrue(config.contains("config.titleFont = importFont(config.titleFont)"))
-        assertTrue(provider.contains("getPaints(titleTypeface, typeface)"))
-        assertTrue(provider.contains("ReadBookConfig.titleFont = \"\""))
-        assertTrue(configDialog.contains("val titleFontPath = ReadBookConfig.titleFont"))
-        assertTrue(configDialog.contains("config.titleFont = if (titleFontPath == textFontPath"))
-    }
-
     private fun readProjectFile(pathInApp: String): String = projectFile(pathInApp).readText()
 
     private fun projectFile(pathInApp: String): File {

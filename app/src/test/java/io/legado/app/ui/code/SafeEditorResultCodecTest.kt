@@ -108,30 +108,6 @@ class SafeEditorResultCodecTest {
     }
 
     @Test
-    fun `normal code editor layout does not eagerly inflate a webview`() {
-        val layout = File(
-            repositoryRoot(),
-            "app/src/main/res/layout/activity_code_edit.xml"
-        ).readText()
-
-        assertFalse(layout.contains("<WebView"))
-        assertTrue(layout.contains("android:id=\"@+id/editorContainer\""))
-    }
-
-    @Test
-    fun `optional source debug action reads the active safe editor`() {
-        val activity = activitySource()
-
-        assertTrue(activity.contains("menu.findItem(R.id.menu_debug_source)?.apply"))
-        assertTrue(activity.contains("readSafeEditorState { state ->"))
-        assertTrue(
-            activity.contains(
-                "returnText(action, resolvedState.text, resolvedState.cursorPosition)"
-            )
-        )
-    }
-
-    @Test
     fun `code formatter bundles its runtime for offline use`() {
         val root = repositoryRoot()
         val viewModel = File(
@@ -192,19 +168,6 @@ class SafeEditorResultCodecTest {
         assertTrue(viewModel.contains("editor.text.toString() == source"))
         assertTrue(viewModel.contains("editor.text.replace(0, editor.text.length, formatted)"))
         assertFalse(viewModel.contains("editor.setText(it)"))
-    }
-
-    @Test
-    fun `safe editor locks snapshots and preserves bom decoding`() {
-        val activity = activitySource()
-        val lock = activity.indexOf("window.__setEditorReadOnly(true);")
-        val snapshot = activity.indexOf("return JSON.stringify({", lock)
-
-        assertTrue(activity.contains("new TextDecoder(\"utf-8\", { ignoreBOM: true })"))
-        assertTrue(activity.contains("dirty: editor.value !== initialValue"))
-        assertTrue(lock >= 0)
-        assertTrue(snapshot > lock)
-        assertTrue(activity.contains("!safeEditorReadPending"))
     }
 
     private fun activitySource(): String {

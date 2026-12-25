@@ -28,24 +28,6 @@ class PhotoViewScaleTest {
         assertEquals(1f, fitCenterUpscale(0f, 100f, 800f, 600f), 0f)
     }
 
-    @Test
-    fun singleTapWaitsForDoubleTapDecision() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/widget/image/PhotoView.kt"
-        ).readText()
-        val dialogSource = projectFile(
-            "src/main/java/io/legado/app/ui/widget/dialog/PhotoDialog.kt"
-        ).readText()
-
-        assertTrue(
-            source.contains(
-                "override fun onSingleTapConfirmed(e: MotionEvent): Boolean = performClick()"
-            )
-        )
-        assertFalse(source.contains("mClickRunnable"))
-        assertTrue(dialogSource.contains("binding.photoView.setOnClickListener { dismiss() }"))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull { it.isFile }

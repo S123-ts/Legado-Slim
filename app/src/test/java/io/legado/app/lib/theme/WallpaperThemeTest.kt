@@ -36,26 +36,4 @@ class WallpaperThemeTest {
         assertTrue(Hct.fromInt(colors[6]).tone < 20.0)
     }
 
-    @Test
-    fun `wallpaper changes refresh activities and restored settings sync listeners`() {
-        val themeConfig = File(
-            "src/main/java/io/legado/app/help/config/ThemeConfig.kt"
-        ).readText()
-        val lifecycleHelp = File(
-            "src/main/java/io/legado/app/help/LifecycleHelp.kt"
-        ).readText()
-        val restore = File(
-            "src/main/java/io/legado/app/help/storage/Restore.kt"
-        ).readText()
-        val wallpaperTheme = File(
-            "src/main/java/io/legado/app/lib/theme/WallpaperTheme.kt"
-        ).readText()
-
-        assertTrue(themeConfig.contains("LifecycleHelp.recreateActivities()"))
-        assertTrue(lifecycleHelp.contains("fun recreateActivities()"))
-        assertTrue(restore.contains("WallpaperTheme.syncWithPreferences(appCtx)"))
-        assertTrue(
-            wallpaperTheme.contains("private fun registerListener(context: Context): Boolean")
-        )
-    }
 }

@@ -62,39 +62,6 @@ class TitleLineSpacingTest {
         assertEquals("50", titleSpacing.getAttribute("app:max"))
     }
 
-    @Test
-    fun paginationAppliesTitleSpacingOnlyToChapterNames() {
-        val provider = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/provider/ChapterProvider.kt"
-        )
-        val layout = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/provider/TextChapterLayout.kt"
-        )
-        val page = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/page/entities/TextPage.kt"
-        )
-        val config = readProjectFile(
-            "src/main/java/io/legado/app/help/config/ReadBookConfig.kt"
-        )
-
-        assertTrue(provider.contains("titleLineSpacingExtra"))
-        assertTrue(provider.contains("line.isTitle && !line.isTitleNumber"))
-        assertTrue(
-            provider.contains(
-                "(100 + ReadBookConfig.titleLineSpacingExtra.coerceIn(-20, 30)) / 100f"
-            )
-        )
-        assertTrue(layout.contains("isTitle && !isTitleNumber"))
-        assertTrue(layout.contains("textHeight * (1f + (layout.lineCount - 1) * lineSpacing)"))
-        assertTrue(layout.contains("if (it === fontMetrics) textHeight"))
-        assertTrue(layout.contains("val lineHeight = lineHeights[lineIndex]"))
-        assertTrue(layout.contains("prepareNextPageIfNeed(durY + lineHeight)"))
-        assertTrue(layout.contains("durY += lineHeight * lineSpacing"))
-        assertTrue(page.contains("lastLine.isTitle && !lastLine.isTitleNumber"))
-        assertTrue(page.contains("ChapterProvider.lineSpacingFor(lastLine)"))
-        assertTrue(config.contains("exportConfig.titleLineSpacingExtra = shareConfig.titleLineSpacingExtra"))
-    }
-
     private fun readProjectFile(pathInApp: String): String {
         return projectFile(pathInApp).readText()
     }

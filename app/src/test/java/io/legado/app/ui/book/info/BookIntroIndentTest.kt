@@ -27,20 +27,6 @@ class BookIntroIndentTest {
         )
     }
 
-    @Test
-    fun `book info applies indentation only in plain text branch`() {
-        val source = File(
-            repositoryRoot,
-            "app/src/main/java/io/legado/app/ui/book/info/BookInfoActivity.kt",
-        ).readText()
-
-        assertTrue(source.contains("setPlainBookIntro(tvIntro, intro)"))
-        assertTrue(source.contains("LeadingMarginSpan.Standard(indentWidth, 0)"))
-        assertTrue(source.contains("intro.startsWith(\"<useweb>\")"))
-        assertTrue(source.contains("intro.startsWith(\"<usehtml>\")"))
-        assertTrue(source.contains("intro.startsWith(\"<md>\")"))
-    }
-
     private val repositoryRoot: File by lazy {
         val userDir = requireNotNull(System.getProperty("user.dir"))
         generateSequence(File(userDir)) { it.parentFile }

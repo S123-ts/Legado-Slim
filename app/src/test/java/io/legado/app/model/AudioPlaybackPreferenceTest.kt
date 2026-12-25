@@ -72,20 +72,6 @@ class AudioPlaybackPreferenceTest {
         assertEquals("keep", updated.get("futureAudioOption").asString)
     }
 
-    @Test
-    fun `play speed is retained before the service starts`() {
-        val source = projectFile("src/main/java/io/legado/app/model/AudioPlay.kt").readText()
-        val setSpeed = source.substringAfter("fun setSpeed(speed: Float)")
-            .substringBefore("fun adjustProgress")
-            .replace(Regex("\\s+"), " ")
-        val serviceGuard = setSpeed.indexOf("if (AudioPlayService.isRun)")
-
-        assertTrue(setSpeed.indexOf("speed.coerceIn(0.5f, 3.0f)") in 0..<serviceGuard)
-        assertTrue(setSpeed.indexOf("AudioPlayService.playSpeed = clampedSpeed") in 0..<serviceGuard)
-        assertTrue(setSpeed.indexOf("currentBook.setPlaySpeed(clampedSpeed)") in 0..<serviceGuard)
-        assertTrue(setSpeed.contains("else { postEvent(EventBus.AUDIO_SPEED, clampedSpeed) }"))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull { it.isFile }

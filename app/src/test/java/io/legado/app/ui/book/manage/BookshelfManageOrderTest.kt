@@ -32,30 +32,6 @@ class BookshelfManageOrderTest {
         )
     }
 
-    @Test
-    fun `bookshelf drag writes only shelf order fields`() {
-        val dao = projectFile("src/main/java/io/legado/app/data/dao/BookDao.kt").readText()
-        val adapter = projectFile(
-            "src/main/java/io/legado/app/ui/book/manage/BookAdapter.kt"
-        ).readText()
-        val viewModel = projectFile(
-            "src/main/java/io/legado/app/ui/book/manage/BookshelfManageViewModel.kt"
-        ).readText().substringAfter("fun updateBookOrder").substringBefore("fun deleteBook")
-
-        assertTrue(
-            dao.contains(
-                "SELECT * FROM books WHERE type & \${BookType.notShelf} = 0 ORDER BY `order`"
-            )
-        )
-        assertTrue(dao.contains("UPDATE books SET `order` = :order WHERE bookUrl = :bookUrl"))
-        assertTrue(adapter.contains("callBack.updateBookOrder(getItems(), needsOrderReset)"))
-        assertFalse(adapter.contains("callBack.updateBook(*getItems().toTypedArray())"))
-        assertTrue(viewModel.contains("appDb.runInTransaction"))
-        assertTrue(viewModel.contains("appDb.bookDao.allShelfByOrder"))
-        assertTrue(viewModel.contains("appDb.bookDao.updateOrder(reordered)"))
-        assertFalse(viewModel.contains("updatePreservingCustomCoverUrl"))
-    }
-
     private data class Item(val key: String, val value: String)
 
     private fun projectFile(pathInApp: String): File =

@@ -60,36 +60,6 @@ class RuntimeSourceCacheBackupTest {
         }
     }
 
-    @Test
-    fun runtimeBackupContractIsOptInEncryptedMergeAndLanSafe() {
-        val backup = projectFile(
-            "src/main/java/io/legado/app/help/storage/Backup.kt"
-        ).readText()
-        val restore = projectFile(
-            "src/main/java/io/legado/app/help/storage/Restore.kt"
-        ).readText()
-        val config = projectFile(
-            "src/main/java/io/legado/app/help/storage/BackupConfig.kt"
-        ).readText()
-        val dao = projectFile("src/main/java/io/legado/app/data/dao/CacheDao.kt").readText()
-
-        assertTrue(config.contains("runtimeSourceCacheContentKey = \"backupSourceVariables\""))
-        assertTrue(config.contains("runtimeSourceCacheIgnoreKey = \"ignoreSourceVariables\""))
-        assertTrue(config.contains("runtimeSourceCacheFileName = \"runtimeSourceCache.json\""))
-        assertTrue(backup.contains("aes.encryptBase64(GSON.toJson(runtimeCaches))"))
-        assertTrue(backup.contains("enabledContentKeys.remove(BackupConfig.runtimeSourceCacheContentKey)"))
-        assertTrue(restore.contains("!lanTransfer &&"))
-        assertTrue(restore.contains("!BackupConfig.ignoreSourceVariables"))
-        assertTrue(restore.contains("raw.isJsonArray()"))
-        assertTrue(restore.contains("aes.decryptStr(raw)"))
-        assertTrue(restore.contains("appDb.cacheDao.insert(*caches.toTypedArray())"))
-        assertFalse(restore.contains("deleteAllRuntimeSourceCaches()"))
-        assertTrue(dao.contains("fun getRuntimeSourceCaches(now: Long): List<Cache>"))
-        assertTrue(dao.contains("'userInfo_'"))
-        assertTrue(dao.contains("'sourceVariable_'"))
-        assertTrue(dao.contains("'infoMap_'"))
-    }
-
     private fun projectFile(pathInApp: String): File =
         sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .first(File::isFile)

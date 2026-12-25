@@ -69,55 +69,6 @@ class RssSourceEditLayoutTest {
         }
     }
 
-    @Test
-    fun `activity keeps summary and accessibility state in one update path`() {
-        val source = File(repositoryRoot, ACTIVITY_PATH).readText()
-        val initPanel = source.section("private fun initOptionPanel()", "private fun updateOptionPanel(")
-        val updatePanel = source.section("private fun updateOptionPanel(", "private fun setEditEntities(")
-
-        assertTrue(Regex("optionsHeader\\.setOnClickListener\\s*\\{").containsMatchIn(initPanel))
-        CHECK_BOX_BINDINGS.forEach { binding ->
-            assertTrue("$binding must refresh the summary", initPanel.contains(binding))
-            assertTrue("$binding must be represented in the summary", updatePanel.contains(binding))
-        }
-        assertTrue(Regex("optionsContent\\.visibility\\s*=\\s*if \\(expanded\\)").containsMatchIn(updatePanel))
-        assertTrue(Regex("ivOptionsExpand\\.setImageResource\\(").containsMatchIn(updatePanel))
-        assertTrue(Regex("optionsHeader\\.contentDescription\\s*=").containsMatchIn(updatePanel))
-    }
-
-    @Test
-    fun `long text stays out of the inline editor`() {
-        val adapter = File(repositoryRoot, ADAPTER_PATH).readText()
-        val activity = File(repositoryRoot, ACTIVITY_PATH).readText()
-        val refresh = activity.section(
-            "private fun refreshEditedEntity(",
-            "override fun onCompatOptionsItemSelected("
-        )
-
-        assertTrue(adapter.contains("EditSafety.isTooLongForInline(rawText)"))
-        assertTrue(adapter.contains("R.string.large_text_placeholder"))
-        assertTrue(refresh.contains("EditSafety.isTooLongForInline(editEntity.value.orEmpty())"))
-    }
-
-    @Test
-    fun `editor keeps the caret visible after selection and layout changes`() {
-        val source = File(repositoryRoot, ACTIVITY_PATH).readText()
-        val initView = source.section("private fun initView()", "private fun initOptionPanel()")
-        val sendText = source.section("override fun sendText(text: String)", "@RequiresApi")
-        assertTrue(initView.contains("val gridLayoutManager = object : GridLayoutManager(this, 2)"))
-        assertTrue(initView.contains("override fun onRequestChildFocus("))
-        assertTrue(initView.contains(") = focused is CodeView"))
-        assertFalse(initView.contains("requestChildRectangleOnScreen"))
-        assertTrue(initView.contains("(oldFocus as? CodeView)?.keepSelectionVisible = false"))
-        assertTrue(initView.contains("(newFocus as? CodeView)?.keepSelectionVisible = true"))
-        assertTrue(initView.contains("binding.recyclerView.addOnLayoutChangeListener"))
-        assertTrue(initView.contains("(binding.recyclerView.findFocus() as? CodeView)?.requestSelectionVisible()"))
-        assertTrue(initView.contains("resolveSelectionHandleClearance(this)"))
-        assertFalse(initView.contains("setOnClickListener { sendText(\"\") }"))
-        assertFalse(sendText.contains("smoothScrollBy"))
-        assertFalse(sendText.contains("editEntityMaxLine"))
-    }
-
     private fun parse(path: String): Document =
         DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true

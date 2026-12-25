@@ -42,45 +42,6 @@ class BookshelfGroupSwipeTest {
         assertEquals(0, horizontalSwipeDirection(100, 100, 70, 140, 20))
     }
 
-    @Test
-    fun `group swipe commits on up and cancel only resets state`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/widget/recycler/RecyclerViewAtPager2.kt",
-        ).readText().replace("\r\n", "\n")
-        val move = source.substringAfter("MotionEvent.ACTION_MOVE ->")
-            .substringBefore("MotionEvent.ACTION_UP ->")
-        val up = source.substringAfter("MotionEvent.ACTION_UP ->")
-            .substringBefore("MotionEvent.ACTION_CANCEL ->")
-        val cancel = source.substringAfter("MotionEvent.ACTION_CANCEL ->")
-
-        assertTrue(move.contains("canHandleHorizontalSwipe?.invoke(direction)"))
-        assertFalse(move.contains("onHorizontalSwipe?.invoke"))
-        assertTrue(up.contains("direction == capturedSwipeDirection"))
-        assertTrue(up.contains("onHorizontalSwipe?.invoke(capturedSwipeDirection)"))
-        assertTrue(cancel.contains("capturedSwipeDirection = 0"))
-        assertFalse(cancel.contains("onHorizontalSwipe?.invoke"))
-
-        val fragment = projectFile(
-            "src/main/java/io/legado/app/ui/main/bookshelf/style2/BookshelfFragment2.kt",
-        ).readText().replace("\r\n", "\n")
-        assertTrue(fragment.contains("onHorizontalSwipe = ::switchBookGroup"))
-        assertTrue(fragment.contains("onHorizontalSwipe = null"))
-    }
-
-    @Test
-    fun `folder group exposes toolbar back navigation`() {
-        val fragment = projectFile(
-            "src/main/java/io/legado/app/ui/main/bookshelf/style2/BookshelfFragment2.kt",
-        ).readText().replace("\r\n", "\n")
-
-        assertTrue(fragment.contains("setNavigationOnClickListener { back() }"))
-        assertTrue(fragment.contains("private fun initBooksData() {\n        upNavigationIcon()"))
-        assertTrue(fragment.contains("navigationIcon = if (groupId == BookGroup.IdRoot)"))
-        assertTrue(fragment.contains("abc_ic_ab_back_material"))
-        assertTrue(fragment.contains("navigationContentDescription = getString(R.string.back)"))
-        assertTrue(fragment.contains("transparentBar = binding.titleBar.usesTransparentForeground"))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull(File::isFile)

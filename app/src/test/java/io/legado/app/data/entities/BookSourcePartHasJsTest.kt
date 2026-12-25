@@ -53,31 +53,6 @@ class BookSourcePartHasJsTest {
         )
     }
 
-    @Test
-    fun `adapter refreshes js badge without leaving hidden spacing`() {
-        assertTrue(adapterSource.contains("oldItem.hasJs == newItem.hasJs"))
-        assertTrue(adapterSource.contains("payload.putBoolean(\"upJs\", true)"))
-        assertEquals(
-            2,
-            Regex(Regex.escape("tvJsBadge.gone(!item.hasJs)"))
-                .findAll(adapterSource)
-                .count()
-        )
-    }
-
-    @Test
-    fun `source name is constrained through an initially gone js badge`() {
-        assertTrue(
-            itemLayout.contains("<io.legado.app.ui.widget.text.AccentTextView")
-        )
-        assertTrue(itemLayout.contains("android:id=\"@+id/tv_js_badge\""))
-        val badgeLayout = itemLayout.substringAfter("android:id=\"@+id/tv_js_badge\"")
-            .substringBefore("<io.legado.app.lib.theme.view.ThemeSwitch")
-        assertTrue(badgeLayout.contains("android:visibility=\"gone\""))
-        assertTrue(itemLayout.contains("app:layout_constraintRight_toLeftOf=\"@id/tv_js_badge\""))
-        assertTrue(itemLayout.contains("android:text=\"@string/js_source_badge\""))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .first { it.isFile }

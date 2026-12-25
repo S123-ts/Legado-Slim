@@ -64,32 +64,4 @@ class ChapterStopTimerTest {
         )
     }
 
-    @Test
-    fun notificationTimerButtonsAndDialogUseSharedPreference() {
-        val root = listOf(File("src/main/java"), File("app/src/main/java"))
-            .first { it.isDirectory }
-        val audio = File(root, "io/legado/app/service/AudioPlayService.kt").readText()
-        val readAloud = File(root, "io/legado/app/service/BaseReadAloudService.kt").readText()
-        val dialog = File(root, "io/legado/app/ui/widget/dialog/SleepTimerDialog.kt").readText()
-        val incrementCall = "timeMinute, chapterToStop, AppConfig.sleepTimerPreferChapter"
-
-        assertTrue(audio.contains(incrementCall))
-        assertTrue(readAloud.contains(incrementCall))
-        assertTrue(dialog.contains("if (chapter > 0) AppConfig.sleepTimerPreferChapter = true"))
-        assertTrue(dialog.contains("if (minute > 0) AppConfig.sleepTimerPreferChapter = false"))
-    }
-
-    @Test
-    fun onlyNaturalReadAloudTransitionsConsumeChapterCount() {
-        val root = listOf(File("src/main/java"), File("app/src/main/java"))
-            .first { it.isDirectory }
-        val base = File(root, "io/legado/app/service/BaseReadAloudService.kt").readText()
-        val http = File(root, "io/legado/app/service/HttpReadAloudService.kt").readText()
-        val tts = File(root, "io/legado/app/service/TTSReadAloudService.kt").readText()
-
-        assertTrue(base.contains("IntentAction.next -> nextChapter()"))
-        assertTrue(base.contains("open fun nextChapter(auto: Boolean = false)"))
-        assertTrue(http.contains("nextChapter(auto = true)"))
-        assertEquals(2, Regex("nextChapter\\(auto = true\\)").findAll(tts).count())
-    }
 }

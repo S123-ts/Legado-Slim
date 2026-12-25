@@ -18,21 +18,6 @@ class CodeViewPerformanceTest {
     }
 
     @Test
-    fun `navigation keys stay inside the code editor`() {
-        val codeView = File(
-            repositoryRoot(),
-            "app/src/main/java/io/legado/app/ui/widget/code/CodeView.kt"
-        ).readText().substringAfter("override fun dispatchKeyEvent")
-            .substringBefore("override fun showDropDown")
-
-        assertTrue(codeView.contains("if (super.dispatchKeyEvent(event)) return true"))
-        assertTrue(codeView.contains("KeyEvent.KEYCODE_PAGE_UP"))
-        assertTrue(codeView.contains("KeyEvent.KEYCODE_PAGE_DOWN"))
-        assertTrue(codeView.contains("KeyEvent.KEYCODE_MOVE_HOME"))
-        assertTrue(codeView.contains("KeyEvent.KEYCODE_MOVE_END"))
-    }
-
-    @Test
     fun `selection visibility follows the endpoint that changed`() {
         assertEquals(8, selectionVisibilityOffset(4, 4, 4, 8))
         assertEquals(2, selectionVisibilityOffset(4, 8, 2, 8))

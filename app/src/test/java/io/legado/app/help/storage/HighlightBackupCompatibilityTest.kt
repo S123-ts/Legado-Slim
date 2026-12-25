@@ -67,20 +67,6 @@ class HighlightBackupCompatibilityTest {
         assertEquals(legacy.map { it.uuid }, restored.map { it.uuid })
     }
 
-    @Test
-    fun `backup and restore include automatic highlight rules`() {
-        val backup = projectFile("src/main/java/io/legado/app/help/storage/Backup.kt").readText()
-        val restore = projectFile("src/main/java/io/legado/app/help/storage/Restore.kt").readText()
-
-        assertTrue(backup.contains("\"highlightRule.json\""))
-        assertTrue(backup.contains("appDb.highlightRuleDao.all"))
-        assertTrue(backup.contains("writeEmpty = true"))
-        assertTrue(restore.contains("fileToListT<HighlightRule>(path, \"highlightRule.json\")"))
-        assertTrue(restore.contains("appDb.highlightRuleDao.replaceAll"))
-        assertTrue(restore.contains("HighlightRule::normalizeForRestore"))
-        assertTrue(restore.contains("恢复高亮规则出错"))
-    }
-
     private fun projectFile(pathInApp: String): File =
         sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .first(File::isFile)

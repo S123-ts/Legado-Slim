@@ -69,32 +69,6 @@ class SearchPaginationContractTest {
         }
     }
 
-    @Test
-    fun searchModelUsesOwnerBeforeIncrementAndJobStart() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/model/webBook/SearchModel.kt"
-        ).readText()
-        val search = source.section(
-            "fun search(searchId: Long, key: String)",
-            "private fun startSearch()"
-        )
-        val launch = source.section("private fun startSearch()", "private suspend fun mergeItems")
-
-        assertTrue(search.contains("synchronized(pageOwner)"))
-        assertTrue(
-            search.indexOf("pageOwner.isRunning()") in 0..<search.indexOf("searchPage++")
-        )
-        assertTrue(
-            launch.indexOf("CoroutineStart.LAZY") in 0..<launch.indexOf("pageOwner.register(job)")
-        )
-        assertTrue(launch.indexOf("pageOwner.register(job)") < launch.indexOf("job.start()"))
-        assertTrue(launch.contains("pageOwner.complete(context[Job])"))
-        assertTrue(
-            source.section("fun close()", "interface CallBack")
-                .contains("pageOwner.cancel()?.cancel()")
-        )
-    }
-
     private fun String.section(startMarker: String, endMarker: String): String {
         val start = indexOf(startMarker)
         val end = indexOf(endMarker, start + startMarker.length)

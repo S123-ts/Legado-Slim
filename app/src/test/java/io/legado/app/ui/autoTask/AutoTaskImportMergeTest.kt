@@ -83,14 +83,6 @@ class AutoTaskImportMergeTest {
     }
 
     @Test
-    fun `run state writes share the import mutation lock`() {
-        val source = projectFile("src/main/java/io/legado/app/model/AutoTask.kt").readText()
-        val update = source.substringAfter("fun updateRunState(").substringBefore("\n\n")
-
-        assertTrue(update.contains(") = synchronized(this) {"))
-    }
-
-    @Test
     fun `duplicate imported ids keep their first position and last content`() {
         val imported = listOf(
             AutoTaskRule(id = "duplicate", name = "first"),

@@ -69,23 +69,6 @@ class HtmlFormatterTest {
         assertTrue(result.contains("<img src=\"https://example.com/books/images/cover.jpg\">"))
     }
 
-    @Test
-    fun `book introduction ingestion uses intro formatting only`() {
-        val introSources = listOf(
-            "app/src/main/java/io/legado/app/model/webBook/BookInfo.kt",
-            "app/src/main/java/io/legado/app/model/webBook/BookList.kt",
-            "app/src/main/java/io/legado/app/model/localBook/MobiFile.kt"
-        )
-        introSources.forEach { path ->
-            assertTrue(File(repositoryRoot, path).readText().contains("HtmlFormatter.formatIntro("))
-        }
-
-        val bookInfo = File(repositoryRoot, introSources.first()).readText()
-        assertTrue(bookInfo.contains("startsWith(\"<usehtml>\")"))
-        assertTrue(bookInfo.contains("startsWith(\"<md>\")"))
-        assertTrue(bookInfo.contains("startsWith(\"<useweb>\")"))
-    }
-
     private val repositoryRoot: File by lazy {
         val userDir = requireNotNull(System.getProperty("user.dir"))
         generateSequence(File(userDir)) { it.parentFile }

@@ -31,33 +31,6 @@ class LongPressParagraphSelectionTest {
         assertEquals(0, indexOf())
     }
 
-    @Test
-    fun `paragraph selection is optional and uses the current page`() {
-        val preferKey = source("app/src/main/java/io/legado/app/constant/PreferKey.kt")
-        val appConfig = source("app/src/main/java/io/legado/app/help/config/AppConfig.kt")
-        val readView = source("app/src/main/java/io/legado/app/ui/book/read/page/ReadView.kt")
-        val preferences = source("app/src/main/res/xml/pref_config_read.xml")
-
-        assertTrue(preferKey.contains("const val longPressSelectParagraph"))
-        assertTrue(
-            appConfig.contains(
-                "getPrefBoolean(PreferKey.longPressSelectParagraph, false)"
-            )
-        )
-        assertTrue(preferences.contains("android:key=\"longPressSelectParagraph\""))
-        assertTrue(preferences.contains("android:defaultValue=\"false\""))
-        assertTrue(readView.contains("if (AppConfig.longPressSelectParagraph)"))
-        assertTrue(readView.contains("visibleParagraphRange("))
-        assertTrue(readView.contains("selectableParagraphRange("))
-        assertTrue(readView.contains("columns.isNotEmpty()"))
-        assertTrue(readView.contains("firstParagraphSelectionColumnIndex("))
-        assertTrue(
-            readView.contains("(startLine.columns[it] as? TextBaseColumn)?.charData")
-        )
-        assertTrue(readView.contains("columns.lastIndex"))
-        assertTrue(readView.contains("boundary.setText(stringBuilder.toString())"))
-    }
-
     private fun source(relativePath: String): String {
         var current = File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(8) {

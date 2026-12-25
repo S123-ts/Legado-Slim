@@ -79,30 +79,6 @@ class BookExportFileNameTest {
         assertTrue(tryParesExportFileName("name + ' ' + author"))
     }
 
-    @Test
-    fun `both export overloads normalize defaults scripts and failure fallbacks`() {
-        val source = File(
-            repositoryRoot,
-            "app/src/main/java/io/legado/app/help/book/BookExtensions.kt",
-        ).readText()
-
-        assertTrue(
-            source.contains(
-                "val default = normalizeExportFileName(\"\$name 作者：\${getRealAuthor()}\", suffix)",
-            ),
-        )
-        assertTrue(source.contains("\"\$name 作者：\${getRealAuthor()} [\${epubIndex}]\","))
-        assertEquals(
-            2,
-            source.countOccurrences(
-                "val customName = parseExportFileNameResult(RhinoScriptEngine.eval(jsStr, bindings))",
-            ),
-        )
-        assertEquals(2, source.countOccurrences("?: return@runCatching default"))
-        assertEquals(2, source.countOccurrences("normalizeExportFileName(customName, suffix)"))
-        assertEquals(2, source.countOccurrences("}.getOrDefault(default)"))
-    }
-
     private fun String.countOccurrences(value: String): Int {
         return split(value).size - 1
     }

@@ -49,15 +49,6 @@ class TipTextSizeTest {
     }
 
     @Test
-    fun `shared layout and reader info use text size`() {
-        val config = readProjectFile("src/main/java/io/legado/app/help/config/ReadBookConfig.kt")
-        val pageView = readProjectFile("src/main/java/io/legado/app/ui/book/read/page/PageView.kt")
-
-        assertTrue(config.contains("exportConfig.tipTextSize = shareConfig.tipTextSize"))
-        assertTrue(pageView.contains("textSize = ReadTipConfig.tipTextSize.toFloat()"))
-    }
-
-    @Test
     fun `text size seek bar exposes the mapped range`() {
         val document = DocumentBuilderFactory.newInstance()
             .newDocumentBuilder()

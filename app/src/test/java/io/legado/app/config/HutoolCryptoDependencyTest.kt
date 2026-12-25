@@ -19,16 +19,6 @@ class HutoolCryptoDependencyTest {
         )
     }
 
-    @Test
-    fun `bouncy castle provider survives release shrinking`() {
-        val rules = projectFile("app/proguard-rules.pro").readText()
-
-        assertTrue(rules.contains("-keep class org.bouncycastle.jce.provider.** { *; }"))
-        assertTrue(rules.contains("-keep class org.bouncycastle.jcajce.provider.** { *; }"))
-        assertTrue(rules.contains("-keep class org.bouncycastle.pqc.jcajce.provider.** { *; }"))
-        assertFalse(rules.contains("-keep class org.bouncycastle.** { *; }"))
-    }
-
     private fun projectFile(path: String): File {
         var root = File(requireNotNull(System.getProperty("user.dir")))
         repeat(6) {

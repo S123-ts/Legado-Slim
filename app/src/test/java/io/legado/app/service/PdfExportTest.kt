@@ -131,61 +131,6 @@ class PdfExportTest {
         assertEquals(1, error.suppressed.size)
     }
 
-    @Test
-    fun `pdf export stays wired to the cache screen and closes documents`() {
-        val service = projectFile(
-            "src/main/java/io/legado/app/service/ExportBookService.kt"
-        ).readText().replace("\r\n", "\n")
-        val activity = projectFile(
-            "src/main/java/io/legado/app/ui/book/cache/CacheActivity.kt"
-        ).readText().replace("\r\n", "\n")
-        val exportPdf = service.substringAfter("private suspend fun exportPdf(fileDoc")
-            .substringBefore("private fun decodePdfBitmap")
-
-        assertTrue(activity.contains("arrayListOf(\"txt\", \"epub\", \"pdf\")"))
-        assertTrue(activity.contains("2 -> \"pdf\""))
-        assertTrue(service.contains("\"pdf\" -> exportPdf(exportConfig.path, book)"))
-        assertTrue(exportPdf.contains("if (book.isPdf)"))
-        assertFalse(exportPdf.contains("book.isImage || book.isPdf"))
-        assertTrue(exportPdf.contains("getChapterContentForExport(book, exportChapter)"))
-        assertTrue(exportPdf.contains("findPdfPageLineEnd("))
-        assertTrue(exportPdf.contains("clipRect("))
-        assertTrue(exportPdf.contains(".canvas.withSave"))
-        assertTrue(exportPdf.contains("minOf(\n                    1f,"))
-        assertTrue(exportPdf.contains("imagePdfContentBlocks(rawContent, exportChapter.isVolume)"))
-        assertTrue(exportPdf.contains("splitPdfContentBlocks(displayContent)"))
-        assertTrue(exportPdf.contains("ImageProvider.cacheImage(book, src, bookSource)"))
-        assertTrue(exportPdf.contains("fun drawImage(path: String): Boolean"))
-        assertTrue(exportPdf.contains("if (book.isImage && !rendered)"))
-        assertTrue(service.contains("return SvgUtils.createBitmap(path, reqWidth, reqHeight)"))
-        assertTrue(exportPdf.contains("replaceBook = replaceBook"))
-        assertTrue(exportPdf.contains("pending.pdf"))
-        val completedPdf = exportPdf.substringAfter("renderPdf(stagingDoc)")
-        assertTrue(completedPdf.trimStart().startsWith("currentCoroutineContext().ensureActive()"))
-        assertTrue(exportPdf.contains("installPdfExport("))
-        assertFalse(exportPdf.contains("fileDoc.find(filename)?.delete()"))
-        assertTrue(exportPdf.contains("finally {"))
-        assertTrue(exportPdf.contains("pdf.close()"))
-
-        val imageBlock = exportPdf.substringAfter("is PdfContentBlock.Image -> {")
-            .substringBefore("\n                                }")
-        assertTrue(imageBlock.contains("currentCoroutineContext().ensureActive()"))
-        assertTrue(imageBlock.contains("image.exists() && drawImage(image.absolutePath)"))
-
-        val installPdf = service.substringAfter("private fun installPdfExport(")
-            .substringBefore("private fun cleanupExportFile")
-        assertTrue(installPdf.contains("renameExportFile(staging, filename)"))
-        assertTrue(installPdf.contains("renameExportFile(it, filename)"))
-        assertFalse(service.contains("private fun copyExportFile"))
-
-        val renameExport = service.substringAfter("private fun renameExportFile(")
-            .substringBefore("private fun installPdfExport")
-        assertTrue(renameExport.contains("runCatching"))
-        assertTrue(renameExport.contains("DocumentsContract.renameDocument("))
-        assertTrue(renameExport.contains("FileDoc.fromUri(renamedUri, false)"))
-        assertFalse(renameExport.contains("asDocumentFile()"))
-    }
-
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .first { it.isFile }

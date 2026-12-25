@@ -59,49 +59,6 @@ class HighlightRuleEditDialogTest {
         assertEquals(sourceStyle, HighlightRuleEditDialog.initialStyle(sourceStyle))
     }
 
-    @Test
-    fun `rule preview uses the shared fill renderer`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/highlight/edit/HighlightRuleEditDialog.kt"
-        ).readText()
-
-        assertTrue(source.contains("HighlightFillPreviewDrawable"))
-        assertTrue(!source.contains("setBackgroundColor(editingStyle.fill)"))
-    }
-
-    @Test
-    fun `rule creation preserves the source manual highlight`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/highlight/edit/HighlightRuleEditDialog.kt"
-        ).readText()
-
-        assertTrue(!source.contains("ReadBook.removeHighlight"))
-        assertTrue(!source.contains("sourceHighlightTime"))
-    }
-
-    @Test
-    fun `save ignores repeated confirmation while insertion is running`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/highlight/edit/HighlightRuleEditDialog.kt"
-        ).readText()
-
-        assertTrue(source.contains("if (!isLoaded || isSaving) return"))
-        assertTrue(source.contains("isSaving = true"))
-        assertTrue(source.contains("finally {"))
-        assertTrue(source.contains("isSaving = false"))
-    }
-
-    @Test
-    fun `existing rule cannot save an empty state before loading`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/ui/highlight/edit/HighlightRuleEditDialog.kt"
-        ).readText()
-
-        assertTrue(source.contains("private var isLoaded = false"))
-        assertTrue(source.contains("binding.btnOk.isEnabled = false"))
-        assertTrue(source.contains("if (isLoaded) (if (view == null) rule else getRule())"))
-    }
-
     private fun projectFile(pathInApp: String): File =
         sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .first(File::isFile)

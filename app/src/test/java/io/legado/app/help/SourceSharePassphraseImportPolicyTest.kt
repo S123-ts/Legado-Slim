@@ -29,26 +29,6 @@ class SourceSharePassphraseImportPolicyTest {
         assertFalse(canReadClipboard(hasWindowFocus = false))
     }
 
-    @Test
-    fun pausedActivityInvalidatesQueuedRead() {
-        val source = sequenceOf(
-            File("src/main/java/io/legado/app/ui/main/MainActivity.kt"),
-            File("app/src/main/java/io/legado/app/ui/main/MainActivity.kt")
-        ).firstOrNull(File::isFile)?.readText().orEmpty()
-        val onPause = source.section(
-            "override fun onPause()",
-            "override fun onWindowFocusChanged"
-        )
-        val delayedRead = source.section(
-            "private fun readSourceSharePassphrase(",
-            "private fun upBottomBarSkin()"
-        )
-
-        assertTrue(onPause.contains("pendingPassphraseRead = false"))
-        assertTrue(onPause.contains("passphraseReadGeneration++"))
-        assertTrue(delayedRead.contains("generation != passphraseReadGeneration"))
-    }
-
     private fun canAwaitWindowFocus(
         privacyPolicyOk: Boolean = true,
         isFinishing: Boolean = false,

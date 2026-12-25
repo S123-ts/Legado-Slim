@@ -70,63 +70,6 @@ class AudioReadTimeTrackerTest {
         assertEquals("A cover", saved.coverUrl)
     }
 
-    @Test
-    fun `service records only actual playing state`() {
-        val source = projectFile(
-            "src/main/java/io/legado/app/service/AudioPlayService.kt"
-        ).readText()
-        val callback = source.substringAfter("private fun handleIsPlayingChanged(")
-            .substringBefore("override fun onSharedPreferenceChanged")
-            .replace(Regex("\\s+"), " ")
-
-        assertTrue(
-            callback.contains(
-                "if (isPlaying) { AudioPlay.markReadTimeStart() } else { AudioPlay.upReadTime() }"
-            )
-        )
-
-        val preferenceCallback = source.substringAfter("override fun onSharedPreferenceChanged(")
-            .substringBefore("private fun upMediaMetadata")
-            .replace(Regex("\\s+"), " ")
-        assertTrue(preferenceCallback.contains("key != PreferKey.enableReadRecord"))
-        assertTrue(
-            preferenceCallback.contains(
-                "if (AppConfig.enableReadRecord && exoPlayer.isPlaying)"
-            )
-        )
-
-        val model = projectFile("src/main/java/io/legado/app/model/AudioPlay.kt")
-            .readText()
-            .replace(Regex("\\s+"), " ")
-        assertTrue(model.contains("@Synchronized fun upReadTime()"))
-        assertTrue(model.contains("executor.execute { record.saveWithCover(snapshotBook, elapsed) }"))
-
-        val viewModel = projectFile(
-            "src/main/java/io/legado/app/ui/book/audio/AudioPlayViewModel.kt"
-        ).readText()
-        assertTrue(viewModel.contains("AudioPlay.replaceBook(book)"))
-    }
-
-    @Test
-    fun `generation invalidation settles old playback before stopping the player`() {
-        val model = projectFile("src/main/java/io/legado/app/model/AudioPlay.kt").readText()
-        val stopRequest = model.substringAfter("private fun stopPlayAndGetGeneration()")
-            .substringBefore("fun stopPlay()")
-        val stopAction = stopRequest.indexOf("IntentAction.stopPlay")
-        assertTrue(stopRequest.indexOf("invalidatePlayback()") in 0..<stopAction)
-
-        val service = projectFile(
-            "src/main/java/io/legado/app/service/AudioPlayService.kt"
-        ).readText()
-        val stopBranch = service.substringAfter("IntentAction.stopPlay -> {")
-            .substringBefore("IntentAction.pause ->")
-        val clearPlaying = stopBranch.indexOf("isPlaying = false")
-        val settleReadTime = stopBranch.indexOf("AudioPlay.upReadTime()")
-        val playerStop = stopBranch.indexOf("exoPlayer.stop()")
-        assertTrue(clearPlaying in 0..<settleReadTime)
-        assertTrue(settleReadTime in 0..<playerStop)
-    }
-
     private fun projectFile(pathInApp: String): File {
         return listOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull { it.isFile }

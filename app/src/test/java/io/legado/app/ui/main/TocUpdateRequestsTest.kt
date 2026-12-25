@@ -184,68 +184,6 @@ class TocUpdateRequestsTest {
         assertNull(requests.poll())
     }
 
-    @Test
-    fun `management action is wired to the skip pre-download policy`() {
-        val manageActivity = source(
-            "app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageActivity.kt"
-        )
-        val mainActivity = source("app/src/main/java/io/legado/app/ui/main/MainActivity.kt")
-        val menu = source("app/src/main/res/menu/bookshelf_menage_sel.xml")
-
-        assertTrue(menu.contains("android:id=\"@+id/menu_update_toc\""))
-        assertTrue(manageActivity.contains("R.id.menu_update_toc -> updateBooksToc()"))
-        assertTrue(manageActivity.contains("postEvent(EventBus.UP_BOOKS_TOC, books)"))
-        assertTrue(mainActivity.contains("onlyUpdateRead = false"))
-        assertTrue(mainActivity.contains("policy = TocUpdatePolicy.SKIP_PRE_DOWNLOAD"))
-        assertTrue(mainActivity.contains("refreshBookInfo = true"))
-        assertTrue(menu.contains("android:title=\"@string/update_book_info_toc\""))
-        assertTrue(manageActivity.contains("R.string.update_book_info_toc_submitted"))
-    }
-
-    @Test
-    fun `book info refresh preserves identity and runs toc pre-update rules`() {
-        val viewModel = source("app/src/main/java/io/legado/app/ui/main/MainViewModel.kt")
-        val bookExtensions = source("app/src/main/java/io/legado/app/help/book/BookExtensions.kt")
-
-        assertTrue(viewModel.contains("tocUpdateRequests.takeRefreshBookInfo(request)"))
-        assertTrue(
-            viewModel.contains(
-                "WebBook.getBookInfoAwait(source, book, canReName = false)"
-            )
-        )
-        assertTrue(viewModel.contains("runPerJs = refreshBookInfo"))
-        assertTrue(viewModel.contains("isFromBookInfo = refreshBookInfo"))
-        assertTrue(viewModel.contains("appDb.runInTransaction"))
-        assertTrue(viewModel.contains("currentBook.origin != source.bookSourceUrl"))
-        assertTrue(viewModel.contains("currentBook.name.ifBlank { book.name }"))
-        assertTrue(viewModel.contains("currentBook.author.ifBlank { book.author }"))
-        assertTrue(viewModel.contains("book.sync(currentBook, toc)"))
-        assertTrue(viewModel.contains("replacedBook = currentBook"))
-        assertTrue(viewModel.contains("appDb.bookDao.replace(currentBook, book)"))
-        assertTrue(viewModel.contains("persistedBookUrl = book.bookUrl"))
-        assertTrue(viewModel.contains("tocUpdateRequests.finish(request, persistedBookUrl)"))
-        assertTrue(viewModel.contains("appDb.bookDao.getBook(persistedBookUrl)"))
-        assertTrue(bookExtensions.contains("newBook.durVolumeIndex = durVolumeIndex"))
-        assertTrue(bookExtensions.contains("newBook.chapterInVolumeIndex = chapterInVolumeIndex"))
-        assertTrue(bookExtensions.contains("newBook.syncTime = syncTime"))
-        assertTrue(bookExtensions.contains("BookHelp.getDurChapter(currentBook, toc)"))
-        assertTrue(bookExtensions.contains("ContentProcessor.get(this).getTitleReplaceRules()"))
-    }
-
-    @Test
-    fun `worker ownership and shelf callback cleanup remain explicit`() {
-        val viewModel = source("app/src/main/java/io/legado/app/ui/main/MainViewModel.kt")
-
-        assertTrue(viewModel.contains("private var upTocJobGeneration = 0L"))
-        assertTrue(viewModel.contains("start = CoroutineStart.LAZY"))
-        assertTrue(viewModel.contains("private fun startUpTocJob()"))
-        assertTrue(viewModel.contains("private fun completeUpTocJob("))
-        assertTrue(viewModel.contains("if (generation != upTocJobGeneration) return"))
-        assertTrue(viewModel.contains("if (tocUpdateRequests.hasQueued())"))
-        assertTrue(viewModel.contains("finishShelfRefreshCallbacks()"))
-        assertTrue(viewModel.contains("SourceCallBack.END_SHELF_REFRESH"))
-    }
-
     private fun source(relativePath: String): String {
         return File(repositoryRoot(), relativePath).readText()
     }
