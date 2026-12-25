@@ -142,8 +142,8 @@ class MoreConfigDialog : BasePrefDialogFragment() {
                     postEvent(EventBus.UP_CONFIG, arrayListOf(5))
                 }
 
-                PreferKey.showBrightnessView -> {
-                    postEvent(PreferKey.showBrightnessView, "")
+                PreferKey.showFloatingButton -> {
+                    postEvent(PreferKey.showFloatingButton, "")
                 }
 
                 PreferKey.doublePageHorizontal -> {

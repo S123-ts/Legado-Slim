@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -330,6 +332,8 @@ class ReadBookActivity : BaseReadBookActivity(),
     private var lastReadAloudChapterIndex = -1
     /** 底部听书条上次使用的底色与前景色，用于避免重复重建背景。null 保证首次必定设置。 */
     private var aloudFooterColors: Pair<Int, Int>? = null
+    /** 底部听书条上次的「脱离朗读位置」状态，用于只在切换时播放子项过渡。 */
+    private var aloudFooterDetached: Boolean? = null
     private val handler by lazy { buildMainHandler() }
     private val screenOffRunnable by lazy { Runnable { keepScreenOn(false) } }
     private val executor = ReadBook.executor
@@ -402,6 +406,13 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.llDetachedHere.setOnClickListener {
             ReadBook.readAloud()
         }
+        // 菜单底栏高度就绪后立即把底部朗读条抬到其上方，不等入场动画结束
+        binding.readMenu.findViewById<View>(R.id.bottom_menu)
+            ?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                if (binding.readMenu.isVisible && BaseReadAloudService.isRun) {
+                    updateReadAloudFloatBar()
+                }
+            }
         window.setBackgroundDrawable(null)
         upScreenTimeOut()
         ReadBook.register(this)
@@ -494,6 +505,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             }
         }
         upSystemUiVisibility()
+        updateWebSyncBadge()
         registerReceiver(timeBatteryReceiver, timeBatteryReceiver.filter)
         binding.readView.upTime()
         updateReadAloudFloatBar()
@@ -1544,6 +1556,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             upBookmarkIndicator()
             upSeekBarProgress()
             restoreAloudFollowOnVisiblePage()
+            updateWebSyncBadge()
         }
         executor.execute {
             startBackupJob()
@@ -2464,6 +2477,87 @@ class ReadBookActivity : BaseReadBookActivity(),
         }
     }
 
+    /** 手机与网页阅读位置不一致时，阅读菜单显示「同步网页进度」入口；菜单未展开时不计算 */
+    private fun updateWebSyncBadge(force: Boolean = false) {
+        if (!force && !binding.readMenu.isVisible) return
+        val book = ReadBook.book
+        val marks = book?.let { ReaderWebMarksStore.get(it.bookUrl) }
+        val web = marks?.web
+        if (book == null || marks == null || web == null ||
+            marks.isWebDismissed(web) ||
+            isSameReadingPosition(ReadBook.durChapterIndex, ReadBook.durChapterPos, web)
+        ) {
+            binding.readMenu.upWebSyncBadge(false)
+            return
+        }
+        // 章节名以手机本书章节为准（含替换规则），避免网页端记录的标题过期或错位导致提示不准
+        val label = localChapterTitle(book, web.durChapterIndex)
+            ?.takeIf { it.isNotBlank() }
+            ?: web.durChapterTitle?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.reader_web_chapter_index, web.durChapterIndex + 1)
+        binding.readMenu.upWebSyncBadge(true, getString(R.string.reader_web_sync_badge, label))
+    }
+
+    private fun localChapterTitle(book: Book, chapterIndex: Int): String? {
+        val chapter = appDb.bookChapterDao.getChapter(book.bookUrl, chapterIndex) ?: return null
+        return chapter.getDisplayTitle(
+            ContentProcessor.get(book.name, book.origin).getTitleReplaceRules(),
+            book.getUseReplaceRule(),
+            replaceBook = book.toReplaceBook()
+        )
+    }
+
+    private fun isSameReadingPosition(
+        chapterIndex: Int,
+        chapterPos: Int,
+        web: ReaderWebMark,
+    ): Boolean {
+        if (chapterIndex != web.durChapterIndex) return false
+        val chapter = ReadBook.curTextChapter
+        if (chapter != null && chapter.chapter.index == chapterIndex) {
+            val paragraphs = chapter.getParagraphs(false)
+            if (paragraphs.isNotEmpty()) {
+                val current = paragraphs.firstOrNull { chapterPos in it.chapterIndices }
+                val target = paragraphs.firstOrNull { web.durChapterPos in it.chapterIndices }
+                if (current != null && target != null) {
+                    return current.chapterPosition == target.chapterPosition
+                }
+            }
+        }
+        return chapterPos == web.durChapterPos
+    }
+
+    override fun syncToWebProgress() {
+        val book = ReadBook.book ?: return
+        val web = ReaderWebMarksStore.get(book.bookUrl).web ?: run {
+            updateWebSyncBadge(force = true)
+            return
+        }
+        binding.readMenu.runMenuOut()
+        ReadBook.setProgress(
+            BookProgress(
+                name = book.name,
+                author = book.author,
+                durChapterIndex = web.durChapterIndex,
+                durChapterPos = web.durChapterPos,
+                durChapterTime = web.durChapterTime,
+                durChapterTitle = web.durChapterTitle,
+            )
+        )
+        updateWebSyncBadge(force = true)
+    }
+
+    override fun dismissWebSyncProgress() {
+        val book = ReadBook.book ?: return
+        val web = ReaderWebMarksStore.get(book.bookUrl).web ?: run {
+            updateWebSyncBadge(force = true)
+            return
+        }
+        // 只忽略这一次提示、不同步；等网页端位置变化后再次提示
+        ReaderWebMarksStore.dismissWeb(book.bookUrl, web)
+        updateWebSyncBadge(force = true)
+    }
+
     override fun showHelp() {
         showHelp("readMenuHelp")
     }
@@ -2598,6 +2692,8 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun onMenuShow() {
         binding.readView.autoPager.pause()
+        // runMenuIn 在菜单可见前回调 onMenuShow，此处强制计算
+        updateWebSyncBadge(force = true)
         updateReadAloudFloatBar(menuShowing = true)
     }
 
@@ -2611,42 +2707,78 @@ class ReadBookActivity : BaseReadBookActivity(),
         updateReadAloudFloatBar()
     }
 
+    override fun onMenuHideEnd() {
+        // 收起动画结束后菜单已不可见，底部朗读条回落到屏幕底部
+        updateReadAloudFloatBar()
+    }
+
     private fun updateReadAloudFloatBar(
         menuShowing: Boolean = false,
         menuHiding: Boolean = false,
     ) {
-        // 与参考产品一致：浮条随阅读菜单一起出现；底部对话框、搜索面板展开时让位
+        // 与参考产品一致：浮条随阅读菜单一起出现；菜单入场动画结束、底栏高度就绪后再显示，
+        // 避免先按 inset=0 落在屏幕底部再跳到菜单上方；收起动画期间也不被状态事件重新唤出。
         val chromeVisible = when {
-            menuShowing -> bottomDialog == 0 && !isShowingSearchResult
+            menuShowing -> binding.readMenu.isVisible && bottomDialog == 0 && !isShowingSearchResult
             menuHiding -> false
-            else -> binding.readMenu.isVisible && bottomDialog == 0 &&
-                !binding.searchMenu.bottomMenuVisible
+            else -> binding.readMenu.isVisible && !binding.readMenu.isMenuOutAnimating &&
+                bottomDialog == 0 && !binding.searchMenu.bottomMenuVisible
         }
         aloudControls.update(chromeVisible)
-        updateAloudMiniFooter(chromeVisible)
+        updateAloudMiniFooter()
     }
 
-    /** 菜单收起且朗读中：底部一条；跟随中只有暂停，脱离后原进度/从本页听/暂停同排。 */
-    private fun updateAloudMiniFooter(chromeVisible: Boolean) {
+    /** 朗读中：底部一条；跟随中只有暂停，脱离后原进度/从本页听/暂停同排。菜单展开时抬到菜单底栏上方。 */
+    private fun updateAloudMiniFooter() {
         val running = BaseReadAloudService.isRun
-        val showRow = running && !chromeVisible && bottomDialog == 0 &&
+        val showRow = running && bottomDialog == 0 &&
             !binding.searchMenu.bottomMenuVisible && !isShowingSearchResult
-        binding.llAloudBottomRow.isVisible = showRow
-        if (!showRow) return
+        ReadMotion.fadeVisible(binding.llAloudBottomRow, showRow, offsetDp = 6f)
+        if (!showRow) {
+            // 下次显示整条淡入时子项直接落到目标态，不叠一次子项过渡
+            aloudFooterDetached = null
+            return
+        }
         val detached = !ReadAloud.followReadAloudPosition
-        binding.llDetachedBack.isVisible = detached
-        binding.llDetachedHere.isVisible = detached
-        binding.vDetachedDivider.isVisible = detached
-        binding.vMiniDivider.isVisible = detached
+        if (aloudFooterDetached != detached) {
+            val first = aloudFooterDetached == null
+            aloudFooterDetached = detached
+            // 跟随/脱离切换时子项增减会改变整条宽度，交给过渡让其余项平滑让位
+            if (!first && binding.llAloudBottomRow.isVisible) {
+                TransitionManager.beginDelayedTransition(
+                    binding.llAloudBottomRow,
+                    AutoTransition().apply { duration = 180L },
+                )
+            }
+            binding.llDetachedBack.isVisible = detached
+            binding.llDetachedHere.isVisible = detached
+            binding.vDetachedDivider.isVisible = detached
+            binding.vMiniDivider.isVisible = detached
+        }
         val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(
             WindowInsetsCompat.Type.systemBars(),
         )
         val bottomInset = insets?.bottom ?: 0
-        binding.llAloudBottomRow.updateLayoutParams<FrameLayout.LayoutParams> {
-            if (bottomMargin != bottomInset) bottomMargin = bottomInset
+        // 菜单展开时紧贴菜单栏上沿（靠底部设置栏），按菜单实际窗口位置算，避免菜单高度未就绪时悬空
+        val menuTopMargin = binding.readMenu.findViewById<View>(R.id.bottom_menu)
+            ?.takeIf { binding.readMenu.isVisible && it.isShown }
+            ?.let { menu ->
+                val menuLoc = IntArray(2)
+                val rootLoc = IntArray(2)
+                menu.getLocationInWindow(menuLoc)
+                binding.root.getLocationInWindow(rootLoc)
+                rootLoc[1] + binding.root.height - menuLoc[1]
+            } ?: 0
+        val targetBottomMargin = if (menuTopMargin > 0) {
+            maxOf(bottomInset, menuTopMargin)
+        } else {
+            bottomInset
         }
+        // 菜单展开/收起时平滑抬起与回落，与菜单位移同节奏
+        ReadMotion.animateBottomMargin(binding.llAloudBottomRow, targetBottomMargin)
         val paused = BaseReadAloudService.pause
-        binding.ivAloudMiniIcon.setImageResource(
+        ReadMotion.switchIcon(
+            binding.ivAloudMiniIcon,
             if (paused) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
         )
         binding.tvAloudMiniLabel.setText(
@@ -3071,8 +3203,8 @@ class ReadBookActivity : BaseReadBookActivity(),
         observeEvent<Boolean>(PreferKey.textSelectAble) {
             readView.curPage.upSelectAble(it)
         }
-        observeEvent<String>(PreferKey.showBrightnessView) {
-            readMenu.upBrightnessState()
+        observeEvent<String>(PreferKey.showFloatingButton) {
+            readMenu.upFloatingButtonState()
         }
         observeEvent<List<SearchResult>>(EventBus.SEARCH_RESULT) {
             viewModel.searchResultList = it
@@ -3104,7 +3236,12 @@ class ReadBookActivity : BaseReadBookActivity(),
             ) {
                 ReadBook.webBookProgress = null
                 ReadBook.setProgress(progress, fromWeb = true)
+                // 手机已跟随网页位置，徽标按新位置重算，避免残留旧的同步提示
+                handler.post { updateWebSyncBadge() }
             }
+        }
+        observeEvent<String>(EventBus.READER_WEB_MARKS) { bookUrl ->
+            if (bookUrl == ReadBook.book?.bookUrl) updateWebSyncBadge()
         }
     }
 

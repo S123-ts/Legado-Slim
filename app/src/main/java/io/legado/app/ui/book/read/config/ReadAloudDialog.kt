@@ -20,6 +20,7 @@ import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.ui.book.read.ReadMotion
 import io.legado.app.ui.widget.dialog.SleepTimerDialog
 import io.legado.app.ui.widget.seekbar.SeekBarChangeListener
 import io.legado.app.utils.*
@@ -43,6 +44,9 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
             attr.gravity = Gravity.BOTTOM
             attributes = attr
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (!AppConfig.isEInkMode) {
+                setWindowAnimations(R.style.DialogAnimBottomSheet)
+            }
         }
     }
 
@@ -197,10 +201,10 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
 
     private fun upPlayState() {
         if (!BaseReadAloudService.pause) {
-            binding.ivPlayPause.setImageResource(R.drawable.ic_pause_24dp)
+            ReadMotion.switchIcon(binding.ivPlayPause, R.drawable.ic_pause_24dp)
             binding.ivPlayPause.contentDescription = getString(R.string.pause)
         } else {
-            binding.ivPlayPause.setImageResource(R.drawable.ic_play_24dp)
+            ReadMotion.switchIcon(binding.ivPlayPause, R.drawable.ic_play_24dp)
             binding.ivPlayPause.contentDescription = getString(R.string.audio_play)
         }
         TooltipCompat.setTooltipText(

@@ -1,5 +1,7 @@
 package io.legado.app.ui.readaloud
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -10,12 +12,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.PopupMenu
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
 import io.legado.app.R
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.PreferKey
@@ -71,6 +73,12 @@ object GlobalReadAloudBar {
     /** 处于前台的封面：只在前台且播放时旋转，关闭后再按状态事件恢复。 */
     private val frontIcons: MutableSet<View> =
         Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+
+    /** 球的显隐目标态：淡出动画结束回调按它判断是否仍需隐藏，避免被重新显示打断后误置 GONE。 */
+    private val visibleTargets: MutableMap<View, Boolean> = WeakHashMap()
+
+    /** 球的透明度动画：单独用 ObjectAnimator，避免和按压/拖动的缩放动画抢同一个 ViewPropertyAnimator。 */
+    private val ballFadeAnimators = WeakHashMap<View, ObjectAnimator>()
 
     fun attach(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
@@ -136,10 +144,10 @@ object GlobalReadAloudBar {
         val edge = (EDGE_MARGIN_DP * ball.resources.displayMetrics.density).toInt()
         if (hidden || !BaseReadAloudService.isRun) {
             resetCoverRotation(binding.ivGlobalAloudIcon)
-            ball.isVisible = false
+            fadeBall(ball, false)
             return
         }
-        ball.isVisible = true
+        fadeBall(ball, true)
         // 拖动中状态事件可能随时到达，此时不能按记忆的左右侧把球拽回去
         if (!draggingBalls.contains(ball)) {
             applyPosition(activity, ball, container, edge)
@@ -147,13 +155,59 @@ object GlobalReadAloudBar {
         val paused = BaseReadAloudService.pause
         loadCover(binding.ivGlobalAloudIcon)
         // 暂停时压低封面亮度：仍是同一本书，但状态一眼可辨
-        binding.ivGlobalAloudIcon.alpha = if (paused) 0.55f else 1f
+        val targetAlpha = if (paused) 0.55f else 1f
+        if (binding.ivGlobalAloudIcon.alpha != targetAlpha) {
+            binding.ivGlobalAloudIcon.animate()
+                .alpha(targetAlpha)
+                .setDuration(180)
+                .start()
+        }
         updateCoverRotation(binding.ivGlobalAloudIcon, playing = !paused)
         val name = BaseReadAloudService.speechBookName.orEmpty()
         ball.contentDescription = buildString {
             append(ball.context.getString(R.string.read_aloud))
             if (paused) append(" ").append(ball.context.getString(R.string.pause))
             if (name.isNotEmpty()) append(" ").append(name)
+        }
+    }
+
+    /** 球的显隐做短淡入淡出（淡出结束才 GONE），避免状态切换时整颗球硬闪。 */
+    private fun fadeBall(ball: View, visible: Boolean) {
+        val running = ballFadeAnimators[ball]?.isRunning == true
+        if (visibleTargets[ball] == visible) {
+            if (visible && ball.visibility == View.VISIBLE && ball.alpha == 1f) return
+            if (!visible && ball.visibility != View.VISIBLE) return
+            if (running) return
+        }
+        visibleTargets[ball] = visible
+        ballFadeAnimators.remove(ball)?.cancel()
+        if (visible) {
+            if (ball.visibility != View.VISIBLE) {
+                ball.visibility = View.VISIBLE
+                ball.alpha = 0f
+            }
+            val animator = ObjectAnimator.ofFloat(ball, View.ALPHA, ball.alpha, 1f).apply {
+                duration = 180
+                interpolator = DecelerateInterpolator()
+                start()
+            }
+            ballFadeAnimators[ball] = animator
+        } else {
+            if (ball.visibility != View.VISIBLE) return
+            val animator = ObjectAnimator.ofFloat(ball, View.ALPHA, ball.alpha, 0f).apply {
+                duration = 140
+                interpolator = DecelerateInterpolator()
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (visibleTargets[ball] == false) {
+                            ball.visibility = View.GONE
+                            ball.alpha = 1f
+                        }
+                    }
+                })
+                start()
+            }
+            ballFadeAnimators[ball] = animator
         }
     }
 

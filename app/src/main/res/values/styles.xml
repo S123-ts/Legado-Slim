@@ -144,6 +144,12 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
+    <!-- 听书底部面板：从底部滑入、收起滑出 -->
+    <style name="DialogAnimBottomSheet">
+        <item name="android:windowEnterAnimation">@anim/dialog_bottom_in</item>
+        <item name="android:windowExitAnimation">@anim/dialog_bottom_out</item>
+    </style>
+
     <style name="SleepTimerOption" parent="android:Widget.TextView">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>

@@ -60,7 +60,7 @@
         android:id="@+id/read_aloud_float_bar_container"
         layout="@layout/view_read_aloud_float_bar" />
 
-    <!-- 听书底部条：菜单收起时出现；跟随中只有暂停，脱离后原进度/从本页听/暂停同排 -->
+    <!-- 听书底部条：朗读中常驻；跟随中只有暂停，脱离后原进度/从本页听/暂停同排；菜单展开时抬到菜单底栏上方 -->
     <LinearLayout
         android:id="@+id/ll_aloud_bottom_row"
         android:layout_width="wrap_content"

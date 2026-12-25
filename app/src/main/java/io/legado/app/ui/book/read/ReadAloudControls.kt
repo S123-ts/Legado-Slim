@@ -67,6 +67,9 @@ class ReadAloudControls(
 
     /** 用户从浮条关闭听书后显示「听」重开按钮。 */
     private var launcherVisible = false
+    /** 当前浮条形态：长条 / 「听」圆球；形态互换时轻淡入，避免尺寸跳变硬切。 */
+    private enum class BarMode { NONE, BAR, BALL }
+    private var barMode = BarMode.NONE
     /** 已加载封面，避免重复设置造成闪烁。 */
     private var coverKey: String? = null
     private var dragging = false
@@ -132,18 +135,19 @@ class ReadAloudControls(
         }
         val visible = READER_ALOUD_CONTROLS_VISIBLE &&
             ReadAloudBarVisibility.shouldShow(isRun, chromeVisible)
-        bar.isVisible = visible
+        // 浮条用 x/y 绝对定位（会改写 translationY），显隐只做透明度淡入淡出，不叠位移
+        if (visible) switchBarMode(BarMode.BAR)
+        ReadMotion.fadeVisible(bar, visible)
         if (!visible) return
 
-        binding.llAloudBar.isVisible = true
-        binding.llAloudBallGroup.isVisible = false
         val showPause = prefs.getBoolean(PreferKey.readAloudControlsPause, true)
         binding.ivAloudCover.isVisible = true
         binding.ivPauseAloud.isVisible = showPause
         binding.ivAloudSettings.isVisible = true
         // 关闭键与暂停开关解耦：任何状态下都能一步停止听书
         binding.ivAloudClose.isVisible = true
-        binding.ivPauseAloud.setImageResource(
+        ReadMotion.switchIcon(
+            binding.ivPauseAloud,
             if (BaseReadAloudService.pause) R.drawable.ic_play_24dp else R.drawable.ic_pause_24dp,
         )
         binding.ivPauseAloud.contentDescription = context.getString(
@@ -180,11 +184,11 @@ class ReadAloudControls(
     /** 「听」入口复用同一个封面圆球，随阅读菜单出现，不做常驻。 */
     private fun updateLauncher(chromeVisible: Boolean) {
         if (!launcherVisible || !chromeVisible) {
-            bar.isVisible = false
+            barMode = BarMode.NONE
+            ReadMotion.fadeVisible(bar, false)
             return
         }
-        binding.llAloudBar.isVisible = false
-        binding.llAloudBallGroup.isVisible = true
+        switchBarMode(BarMode.BALL)
         binding.ivAloudBall.setOnClickListener { onStartReadAloud() }
         val size = BALL_SIZE_DP.dpToPx()
         bar.updateLayoutParams<FrameLayout.LayoutParams> {
@@ -203,13 +207,24 @@ class ReadAloudControls(
         )
         bar.x = right.toFloat()
         bar.y = top.toFloat()
-        bar.isVisible = true
+        ReadMotion.fadeVisible(bar, true)
         // 尺寸从长条切到 48dp 会重排布局，等布局完成后再按新的左边界重新定位
         bar.doOnLayout {
             if (launcherVisible && !BaseReadAloudService.isRun && bar.isVisible) {
                 bar.x = right.toFloat()
                 bar.y = top.toFloat()
             }
+        }
+    }
+
+    /** 长条与「听」球互换时轻淡入，避免尺寸跳变硬切；淡入由调用方的 fadeVisible 统一启动。 */
+    private fun switchBarMode(mode: BarMode) {
+        if (barMode == mode) return
+        barMode = mode
+        binding.llAloudBar.isVisible = mode == BarMode.BAR
+        binding.llAloudBallGroup.isVisible = mode == BarMode.BALL
+        if (bar.isVisible) {
+            bar.alpha = 0f
         }
     }
 

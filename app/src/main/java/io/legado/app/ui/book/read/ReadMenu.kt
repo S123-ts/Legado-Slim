@@ -77,7 +77,8 @@ class ReadMenu @JvmOverloads constructor(
     private val binding = ViewReadMenuBinding.inflate(LayoutInflater.from(context), this, true)
     private val chapterNameTextSize = binding.tvChapterName.textSize
     private var confirmSkipToChapter: Boolean = false
-    private var isMenuOutAnimating = false
+    /** 收起动画进行中；Activity 用它避免朗读浮条在菜单滑出途中被状态事件重新显示。 */
+    var isMenuOutAnimating = false
     private val menuTopIn: Animation by lazy {
         loadAnimation(context, R.anim.anim_readbook_top_in)
     }
@@ -110,10 +111,10 @@ class ReadMenu @JvmOverloads constructor(
         .setPressedColor(ColorUtils.darkenColor(bgColor))
         .create()
     private var onMenuOutEnd: (() -> Unit)? = null
-    private val showBrightnessView
+    private val showFloatingButton
         get() = context.getPrefBoolean(
-            PreferKey.showBrightnessView,
-            true
+            PreferKey.showFloatingButton,
+            false
         )
     private val menuInListener = object : Animation.AnimationListener {
         override fun onAnimationStart(animation: Animation) {
@@ -126,7 +127,7 @@ class ReadMenu @JvmOverloads constructor(
                 }
             }
             callBack.upSystemUiVisibility()
-            binding.llBrightness.visible(showBrightnessView)
+            binding.llFloatingButton.visible(showFloatingButton)
         }
 
         @SuppressLint("RtlHardcoded")
@@ -155,6 +156,7 @@ class ReadMenu @JvmOverloads constructor(
             isMenuOutAnimating = false
             onMenuOutEnd?.invoke()
             callBack.upSystemUiVisibility()
+            callBack.onMenuHideEnd()
         }
 
         override fun onAnimationRepeat(animation: Animation) = Unit
@@ -284,6 +286,18 @@ class ReadMenu @JvmOverloads constructor(
         setScreenBrightness(AppConfig.readBrightness.toFloat())
     }
 
+    fun upFloatingButtonState() {
+        binding.llFloatingButton.visible(showFloatingButton)
+    }
+
+    /** 手机与网页阅读位置不一致时，在菜单顶部显示「同步网页进度」入口（含「不提示」） */
+    fun upWebSyncBadge(show: Boolean, label: String? = null) {
+        if (show && !label.isNullOrBlank()) {
+            binding.tvWebSyncBadge.text = label
+        }
+        ReadMotion.fadeVisible(binding.llWebSyncBadge, show, offsetDp = -4f)
+    }
+
     /**
      * 系统亮度监听，在高阳光亮度时启用
      */
@@ -396,11 +410,13 @@ class ReadMenu @JvmOverloads constructor(
     }
 
     private fun brightnessAuto(): Boolean {
-        return context.getPrefBoolean("brightnessAuto", true) || !showBrightnessView
+        return context.getPrefBoolean("brightnessAuto", true)
     }
 
     private fun bindEvent() = binding.run {
         vwMenuBg.setOnClickListener { runMenuOut() }
+        tvWebSyncBadge.setOnClickListener { callBack.syncToWebProgress() }
+        tvWebSyncDismiss.setOnClickListener { callBack.dismissWebSyncProgress() }
         titleBar.toolbar.setOnClickListener {
             callBack.openBookInfoActivity()
         }
@@ -693,10 +709,10 @@ class ReadMenu @JvmOverloads constructor(
 
     fun setAutoPage(autoPage: Boolean) = binding.run {
         if (autoPage) {
-            fabAutoPage.setImageResource(R.drawable.ic_auto_page_stop)
+            ReadMotion.switchIcon(fabAutoPage, R.drawable.ic_auto_page_stop)
             fabAutoPage.contentDescription = context.getString(R.string.auto_next_page_stop)
         } else {
-            fabAutoPage.setImageResource(R.drawable.ic_auto_page)
+            ReadMotion.switchIcon(fabAutoPage, R.drawable.ic_auto_page)
             fabAutoPage.contentDescription = context.getString(R.string.auto_next_page)
         }
         fabAutoPage.setColorFilter(textColor)
@@ -734,10 +750,15 @@ class ReadMenu @JvmOverloads constructor(
         fun payAction()
         fun disableSource()
         fun skipToChapter(index: Int)
+        fun syncToWebProgress()
+        /** 忽略本次同步提示：不同步，等网页端位置变化后再提示 */
+        fun dismissWebSyncProgress()
         fun onMenuShow()
         fun onMenuHide()
         /** 入场动画结束、底栏已完成布局。用于依赖底栏高度的浮层重新定位。 */
         fun onMenuShowEnd()
+        /** 收起动画结束、菜单已不可见。用于底部浮层回落到屏幕底部。 */
+        fun onMenuHideEnd()
     }
 
 }
