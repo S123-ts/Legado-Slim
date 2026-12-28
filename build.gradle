@@ -32,3 +32,16 @@ plugins {
 tasks.register('clean', Delete) {
     delete rootProject.layout.buildDirectory
 }
+
+// 校验扩展目录的共享样式副本与内置页唯一源逐字节一致（改 app/src/main/assets/readerweb/reader-shared.css 后须重拷）
+tasks.register('verifySharedCss') {
+    group = 'verification'
+    description = 'Checks readerweb-extension/reader-shared.css matches the assets source'
+    doLast {
+        def src = rootProject.file('app/src/main/assets/readerweb/reader-shared.css')
+        def copy = rootProject.file('readerweb-extension/reader-shared.css')
+        if (!src.exists() || !copy.exists() || !java.util.Arrays.equals(src.bytes, copy.bytes)) {
+            throw new GradleException('readerweb-extension/reader-shared.css 与 app/src/main/assets/readerweb/reader-shared.css 不一致，请重新复制')
+        }
+    }
+}
