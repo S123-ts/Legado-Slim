@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web看书</title>
+<link rel="stylesheet" href="reader-shared.css">
 <link rel="stylesheet" href="reader.css">
 </head>
 <body>
@@ -56,28 +57,37 @@
   </article>
 </main>
 
-<nav id="pager" hidden>
+<nav id="pager" aria-label="翻页与朗读" hidden>
+  <div class="pager-aux">
+    <button id="btnPrevChapter" type="button">上一章</button>
+    <button id="btnNextChapter" type="button">下一章</button>
+    <button id="btnPageMode" type="button" title="切换翻页方式"></button>
+  </div>
   <div id="aloudBar" hidden>
     <div class="aloud-bar-inner">
-      <button id="aloudHere" class="aloud-extra" type="button" title="让手机从本页开始朗读" hidden>本页开始</button>
-      <button id="aloudBack" class="aloud-extra" type="button" title="回到手机当前朗读位置" hidden>原进度</button>
+      <button id="aloudHere" class="aloud-extra" type="button" title="让手机从本页开始朗读">本页开始</button>
+      <button id="aloudBack" class="aloud-extra" type="button" title="回到手机当前朗读位置">原进度</button>
       <button id="aloudToggle" type="button" title="暂停 / 继续">暂停</button>
+      <button id="aloudStop" type="button" title="停止手机朗读">停止</button>
     </div>
   </div>
-  <button id="btnPrevChapter" type="button">上一章</button>
-  <button id="btnPrevPage" type="button">上一页</button>
-  <button id="btnPagerSync" class="pager-sync" type="button" title="同步手机进度" hidden>同步</button>
-  <button id="btnPagerListen" class="pager-sync" type="button" title="开始听书" hidden>听</button>
-  <button id="btnNextPage" type="button">下一页</button>
-  <button id="btnNextChapter" type="button">下一章</button>
+  <div class="pager-main">
+    <button id="btnPrevPage" type="button">上一页</button>
+    <button id="btnPagerSync" class="pager-sync" type="button" title="同步手机进度" hidden>同步</button>
+    <button id="btnPagerListen" class="pager-sync" type="button" title="开始听书" hidden>听</button>
+    <button id="btnNextPage" class="pager-next" type="button">下一页</button>
+  </div>
 </nav>
+
+<div id="pagePadMask" hidden aria-hidden="true"></div>
+<div id="dimMask" aria-hidden="true"></div>
 
 <div id="pinOverlay" class="pin-overlay" hidden>
   <button id="btnUnpin" type="button">取消锁定</button>
 </div>
 
 
-<aside class="panel" id="tocPanel" hidden>
+<aside class="panel" id="tocPanel" role="dialog" aria-modal="true" aria-label="目录" tabindex="-1" hidden>
   <div class="panel-head">
     <span>目录</span>
     <button id="btnTocClose" type="button">关闭</button>
@@ -85,7 +95,7 @@
   <div class="panel-list" id="tocList"></div>
 </aside>
 
-<aside class="panel" id="posPanel" hidden>
+<aside class="panel" id="posPanel" role="dialog" aria-modal="true" aria-label="阅读位置" tabindex="-1" hidden>
   <div class="panel-head">
     <span>阅读位置</span>
     <button id="btnPosClose" type="button">关闭</button>
@@ -102,18 +112,26 @@
   </div>
 </aside>
 
-<aside class="panel" id="settingsPanel" hidden>
+<aside class="panel" id="settingsPanel" role="dialog" aria-modal="true" aria-label="阅读设置" tabindex="-1" hidden>
   <div class="panel-head">
     <span>阅读设置</span>
     <button id="btnSettingsClose" type="button">关闭</button>
   </div>
   <div class="panel-body">
     <div class="setting-group">
+      <div class="setting-label">翻页方式</div>
+      <div class="chip-row" id="pageModeChips">
+        <button class="chip" data-page-mode="vertical" type="button">上下翻页</button>
+        <button class="chip" data-page-mode="horizontal" type="button">左右翻页</button>
+      </div>
+    </div>
+    <div class="setting-group">
       <div class="setting-label">手机地址</div>
       <div class="server-row">
         <input id="serverInput" type="text" placeholder="192.168.1.5:11222" autocomplete="off" spellcheck="false">
-        <button id="serverSave" type="button">保存</button>
+        <button id="serverSave" type="button">添加</button>
       </div>
+      <div class="server-list" id="serverList"></div>
     </div>
     <div class="setting-group">
       <div class="setting-label">背景</div>
@@ -168,6 +186,24 @@
       </div>
       <span class="setting-value" id="pageWidthVal"></span>
     </div>
+    <div class="setting-group setting-slider">
+      <span class="setting-label">上下边距</span>
+      <div class="stepper">
+        <button class="step-btn" id="pagePaddingMinus" type="button">−</button>
+        <input type="range" id="pagePaddingRange" min="0" max="120" step="4">
+        <button class="step-btn" id="pagePaddingPlus" type="button">+</button>
+      </div>
+      <span class="setting-value" id="pagePaddingVal"></span>
+    </div>
+    <div class="setting-group setting-slider">
+      <span class="setting-label">亮度</span>
+      <div class="stepper">
+        <button class="step-btn" id="brightnessMinus" type="button">−</button>
+        <input type="range" id="brightnessRange" min="50" max="100" step="5">
+        <button class="step-btn" id="brightnessPlus" type="button">+</button>
+      </div>
+      <span class="setting-value" id="brightnessVal"></span>
+    </div>
     <button class="reset-btn" id="btnResetPrefs" type="button">恢复默认</button>
   </div>
 </aside>
@@ -192,7 +228,7 @@
   </form>
 </div>
 
-<div id="toast" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="reader.js"></script>
 </body>

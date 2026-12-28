@@ -117,12 +117,34 @@
     }
   }
 
+  // 后台不可用时的退化开窗：沿用上次记住的窗口大小
+  function createFallbackWindow() {
+    try {
+      chrome.storage.local.get('reader_window_size', function (res) {
+        var s = res && res.reader_window_size;
+        var width = 1280;
+        var height = 900;
+        if (s && typeof s.width === 'number' && typeof s.height === 'number'
+            && isFinite(s.width) && isFinite(s.height)) {
+          width = Math.max(420, Math.round(s.width));
+          height = Math.max(360, Math.round(s.height));
+        }
+        chrome.windows.create({ url: chrome.runtime.getURL('reader.html'), type: 'popup', width: width, height: height });
+        window.close();
+      });
+    } catch (e) {
+      chrome.windows.create({ url: chrome.runtime.getURL('reader.html'), type: 'popup', width: 1280, height: 900 });
+      window.close();
+    }
+  }
+
   function openReader() {
-    // 优先让后台在独立窗口打开并复用；后台不可用时退回新标签页
+    // 优先让后台在独立窗口打开并复用；后台不可用时退回新窗口
     try {
       chrome.runtime.sendMessage({ type: 'open-reader' }, function () {
         if (chrome.runtime.lastError) {
-          chrome.windows.create({ url: chrome.runtime.getURL('reader.html'), type: 'popup', width: 1280, height: 900 });
+          createFallbackWindow();
+          return;
         }
         window.close();
       });
