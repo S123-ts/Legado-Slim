@@ -83,9 +83,4 @@ class HighlightStyleDialogTest {
         assertTrue(FontSelectDialog.shouldSelectSystemTypeface(callback(true)))
         assertFalse(FontSelectDialog.shouldSelectSystemTypeface(callback(false)))
     }
-
-    private fun projectFile(pathInApp: String): File =
-        sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .firstOrNull(File::isFile)
-            ?: error("Missing project file: $pathInApp")
 }

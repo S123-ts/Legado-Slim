@@ -55,10 +55,4 @@ class ReadAloudManualPagePolicyTest {
         )
     }
 
-    private fun readProjectFile(pathInApp: String): String {
-        val file = sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .firstOrNull(File::isFile)
-        requireNotNull(file) { "Project file not found: $pathInApp" }
-        return file.readText()
-    }
 }

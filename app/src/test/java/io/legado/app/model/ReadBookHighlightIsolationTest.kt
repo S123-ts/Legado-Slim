@@ -77,11 +77,4 @@ class ReadBookHighlightIsolationTest {
         assertFalse(chapter.isForBook(Book(bookUrl = "other-url")))
         assertFalse(chapter.isForBook(null))
     }
-
-    private fun projectFile(pathInApp: String): File =
-        sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .first(File::isFile)
-
-    private fun String.countOccurrences(value: String): Int =
-        split(value).size - 1
 }

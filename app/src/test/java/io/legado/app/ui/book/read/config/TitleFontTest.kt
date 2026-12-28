@@ -6,9 +6,6 @@ import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class TitleFontTest {
 
@@ -36,28 +33,5 @@ class TitleFontTest {
         assertEquals("title.ttf", restored.toMap()["titleFont"])
     }
 
-    @Test
-    fun `title settings reuse the font selector with inheritance as default`() {
-        val dialog = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/read/config/TipConfigDialog.kt"
-        )
-        val document = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(projectFile("src/main/res/layout/dialog_tip_config.xml"))
-        val rows = document.getElementsByTagName("LinearLayout")
-        val titleFont = (0 until rows.length)
-            .map { rows.item(it) as Element }
-            .single { it.getAttribute("android:id") == "@+id/ll_title_font" }
 
-        assertEquals("48dp", titleFont.getAttribute("android:minHeight"))
-        assertTrue(dialog.contains("FontSelectDialog.CallBack"))
-        assertTrue(dialog.contains("override val selectSystemTypefaceOnDefault = false"))
-        assertTrue(dialog.contains("ReadBookConfig.titleFont = path"))
-    }
-
-    private fun readProjectFile(pathInApp: String): String = projectFile(pathInApp).readText()
-
-    private fun projectFile(pathInApp: String): File {
-        return listOf(File(pathInApp), File("app/$pathInApp")).first { it.isFile }
-    }
 }

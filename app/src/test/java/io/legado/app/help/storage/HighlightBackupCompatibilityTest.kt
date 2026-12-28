@@ -66,8 +66,4 @@ class HighlightBackupCompatibilityTest {
             .map(HighlightRule::normalizeForRestore)
         assertEquals(legacy.map { it.uuid }, restored.map { it.uuid })
     }
-
-    private fun projectFile(pathInApp: String): File =
-        sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .first(File::isFile)
 }

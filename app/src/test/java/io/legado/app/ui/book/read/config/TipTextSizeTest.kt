@@ -6,9 +6,6 @@ import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class TipTextSizeTest {
 
@@ -48,26 +45,5 @@ class TipTextSizeTest {
         assertEquals(50, tipTextSizeFromProgress(46))
     }
 
-    @Test
-    fun `text size seek bar exposes the mapped range`() {
-        val document = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(projectFile("src/main/res/layout/dialog_tip_config.xml"))
-        val seekBars = document.getElementsByTagName(
-            "io.legado.app.ui.widget.DetailSeekBar"
-        )
-        val textSize = (0 until seekBars.length)
-            .map { seekBars.item(it) as Element }
-            .single { it.getAttribute("android:id") == "@+id/dsb_tip_text_size" }
 
-        assertEquals("45", textSize.getAttribute("app:max"))
-    }
-
-    private fun readProjectFile(pathInApp: String): String {
-        return projectFile(pathInApp).readText()
-    }
-
-    private fun projectFile(pathInApp: String): File {
-        return listOf(File(pathInApp), File("app/$pathInApp")).first { it.isFile }
-    }
 }

@@ -42,9 +42,4 @@ class BookshelfGroupSwipeTest {
         assertEquals(0, horizontalSwipeDirection(100, 100, 70, 140, 20))
     }
 
-    private fun projectFile(pathInApp: String): File {
-        return sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .firstOrNull(File::isFile)
-            ?: error("Project file not found: $pathInApp")
-    }
 }

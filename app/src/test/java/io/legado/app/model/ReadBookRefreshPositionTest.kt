@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class ReadBookRefreshPositionTest {
 
@@ -27,19 +26,5 @@ class ReadBookRefreshPositionTest {
         assertNull(resolveLayoutBodyPosition("one\ntwo", 4, "one\nextra\ntwo"))
     }
 
-    private fun assertOrder(source: String, vararg expected: String) {
-        var position = -1
-        expected.forEach { text ->
-            val next = source.indexOf(text)
-            assertTrue("Missing or out of order: $text", next > position)
-            position = next
-        }
-    }
 
-    private fun source(path: String): String {
-        val userDir = requireNotNull(System.getProperty("user.dir"))
-        val root = generateSequence(File(userDir)) { it.parentFile }
-            .first { File(it, "app/src/main").isDirectory }
-        return File(root, path).readText().replace("\r\n", "\n")
-    }
 }

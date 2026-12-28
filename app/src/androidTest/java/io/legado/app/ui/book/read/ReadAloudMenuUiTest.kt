@@ -51,6 +51,7 @@ import io.legado.app.model.ReadBook
 import io.legado.app.model.localBook.TextFile
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.service.TTSReadAloudService
+import io.legado.app.ui.book.read.config.AloudConfigFragment
 import io.legado.app.ui.book.read.config.ClickActionConfigDialog
 import io.legado.app.ui.book.read.config.ReadAloudControlsDialog
 import io.legado.app.ui.book.read.config.ReadAloudConfigDialog
@@ -419,8 +420,7 @@ class ReadAloudMenuUiTest {
         scenario!!.onActivity { activity ->
             val dialog = activity.supportFragmentManager.findFragmentByTag("aloud-start-config") as ReadAloudConfigDialog
             dialog.childFragmentManager.executePendingTransactions()
-            val fragment = dialog.childFragmentManager.fragments.single() as
-                ReadAloudConfigDialog.ReadAloudPreferenceFragment
+            val fragment = dialog.childFragmentManager.fragments.single() as AloudConfigFragment
             val screen = fragment.preferenceScreen
             val category = screen.getPreference(0) as androidx.preference.PreferenceGroup
             for (index in 0 until category.preferenceCount) {
@@ -462,7 +462,7 @@ class ReadAloudMenuUiTest {
             scenario!!.onActivity { activity ->
                 val dialog = activity.supportFragmentManager.findFragmentByTag("aloud-start-restored") as ReadAloudConfigDialog
                 dialog.childFragmentManager.executePendingTransactions()
-                val fragment = dialog.childFragmentManager.fragments.single() as ReadAloudConfigDialog.ReadAloudPreferenceFragment
+                val fragment = dialog.childFragmentManager.fragments.single() as AloudConfigFragment
                 val preference = fragment.findPreference<androidx.preference.ListPreference>(PreferKey.readAloudStart)!!
                 assertEquals("page", preference.value)
                 fragment.scrollToPreference("readAloudControls")

@@ -9,7 +9,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class TocUpdateRequestsTest {
 
@@ -184,13 +183,4 @@ class TocUpdateRequestsTest {
         assertNull(requests.poll())
     }
 
-    private fun source(relativePath: String): String {
-        return File(repositoryRoot(), relativePath).readText()
-    }
-
-    private fun repositoryRoot(): File {
-        val userDir = requireNotNull(System.getProperty("user.dir"))
-        return generateSequence(File(userDir)) { it.parentFile }
-            .first { File(it, "app/src/main").isDirectory }
-    }
 }

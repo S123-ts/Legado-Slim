@@ -3,7 +3,6 @@ package io.legado.app.ui.book.info
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class BookIntroIndentTest {
 
@@ -27,9 +26,4 @@ class BookIntroIndentTest {
         )
     }
 
-    private val repositoryRoot: File by lazy {
-        val userDir = requireNotNull(System.getProperty("user.dir"))
-        generateSequence(File(userDir)) { it.parentFile }
-            .first { File(it, "app/src/main").isDirectory }
-    }
 }

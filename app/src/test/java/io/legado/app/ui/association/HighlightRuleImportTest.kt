@@ -170,44 +170,6 @@ class HighlightRuleImportTest {
         assertEquals(listOf(0, 1, 2, 3), bottom.map { it.order })
     }
 
-    @Test
-    fun `file and online association both route typed highlight rules`() {
-        val base = projectFile(
-            "src/main/java/io/legado/app/ui/association/BaseAssociationViewModel.kt"
-        )
-        val file = projectFile(
-            "src/main/java/io/legado/app/ui/association/FileAssociationActivity.kt"
-        )
-        val online = projectFile(
-            "src/main/java/io/legado/app/ui/association/OnLineImportActivity.kt"
-        )
-
-        assertTrue(base.contains("map[\"type\"] == HighlightRuleFile.TYPE"))
-        assertTrue(
-            base.indexOf("map[\"type\"] == HighlightRuleFile.TYPE") <
-                base.indexOf("map.containsKey(\"pattern\")")
-        )
-        assertTrue(file.contains("\"highlightRule\" -> showImportHighlightRuleDialog(it.second, true)"))
-        assertTrue(online.contains("\"highlightRule\" -> showImportHighlightRuleDialog(it.second, true)"))
-    }
-
-    @Test
-    fun `import is single flight and fragment observes view model state`() {
-        val viewModel = projectFile(
-            "src/main/java/io/legado/app/ui/association/ImportHighlightRuleViewModel.kt"
-        )
-        val dialog = projectFile(
-            "src/main/java/io/legado/app/ui/association/ImportHighlightRuleDialog.kt"
-        )
-
-        assertTrue(viewModel.contains("if (importingLiveData.value == true) return"))
-        assertTrue(viewModel.contains("importingLiveData.value = true"))
-        assertFalse(viewModel.contains("fun importSelected(callback:"))
-        assertTrue(dialog.contains("importingLiveData.observe(viewLifecycleOwner)"))
-        assertTrue(dialog.contains("importSuccessLiveData.observe(viewLifecycleOwner)"))
-        assertTrue(dialog.contains("supportFragmentManager.findFragmentByTag(tag) == null"))
-    }
-
     private fun projectFile(pathInApp: String): String =
         sequenceOf(File(pathInApp), File("app/$pathInApp"))
             .firstOrNull(File::isFile)

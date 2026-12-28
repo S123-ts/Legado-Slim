@@ -28,6 +28,7 @@ import io.legado.app.model.ReadBook
 import io.legado.app.model.localBook.TextFile
 import io.legado.app.ui.book.read.config.ClickActionConfigDialog
 import io.legado.app.ui.book.read.config.MoreConfigDialog
+import io.legado.app.ui.book.read.config.ReadConfigFragment
 import io.legado.app.ui.book.read.page.ContentTextView
 import io.legado.app.ui.book.read.page.ReadView
 import io.legado.app.utils.defaultSharedPreferences
@@ -266,10 +267,10 @@ class MouseWheelScrollTest {
         return index
     }
 
-    private fun preferenceFragment(activity: ReadBookActivity): MoreConfigDialog.ReadPreferenceFragment? =
+    private fun preferenceFragment(activity: ReadBookActivity): ReadConfigFragment? =
         (activity.supportFragmentManager.findFragmentByTag("mouse-wheel-settings") as? MoreConfigDialog)
             ?.childFragmentManager?.findFragmentByTag("readPreferenceFragment")
-            as? MoreConfigDialog.ReadPreferenceFragment
+            as? ReadConfigFragment
 
     @SuppressLint("RestrictedApi")
     private fun speedSeekBar(activity: ReadBookActivity): SeekBar? {

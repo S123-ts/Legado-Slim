@@ -78,11 +78,6 @@ class AudioPlayBookResolverTest {
         assertNull(result)
     }
 
-    private fun projectFile(pathInApp: String): File {
-        return sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .firstOrNull(File::isFile)
-            ?: error("Project file not found: $pathInApp")
-    }
 
     private data class TestBook(val bookUrl: String)
 }

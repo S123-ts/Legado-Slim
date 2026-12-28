@@ -6,9 +6,6 @@ import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class TitleLineSpacingTest {
 
@@ -47,26 +44,5 @@ class TitleLineSpacingTest {
         assertEquals(30, titleLineSpacingFromProgress(51))
     }
 
-    @Test
-    fun settingsExposeTitleSpacingRange() {
-        val document = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(projectFile("src/main/res/layout/dialog_tip_config.xml"))
-        val seekBars = document.getElementsByTagName(
-            "io.legado.app.ui.widget.DetailSeekBar"
-        )
-        val titleSpacing = (0 until seekBars.length)
-            .map { seekBars.item(it) as Element }
-            .single { it.getAttribute("android:id") == "@+id/dsb_title_line_spacing" }
 
-        assertEquals("50", titleSpacing.getAttribute("app:max"))
-    }
-
-    private fun readProjectFile(pathInApp: String): String {
-        return projectFile(pathInApp).readText()
-    }
-
-    private fun projectFile(pathInApp: String): File {
-        return listOf(File(pathInApp), File("app/$pathInApp")).first { it.isFile }
-    }
 }

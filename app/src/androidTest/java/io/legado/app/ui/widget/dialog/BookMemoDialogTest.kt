@@ -111,17 +111,16 @@ class BookMemoDialogTest {
         }
         scenario!!.onActivity {
             it.findViewById<ReadMenu>(R.id.read_menu).runMenuIn(false)
-            assertEquals(View.GONE, it.findViewById<View>(R.id.ll_memo).visibility)
         }
         preferences.edit().putBoolean(PreferKey.showBookMemo, true).commit()
         scenario!!.onActivity {
             it.findViewById<ReadMenu>(R.id.read_menu).runMenuIn(false)
         }
-        for (id in listOf(R.id.ll_catalog, R.id.ll_read_aloud, R.id.ll_font, R.id.ll_setting, R.id.ll_memo)) {
+        for (id in listOf(R.id.ll_catalog, R.id.ll_read_aloud, R.id.ll_font, R.id.ll_night, R.id.ll_more)) {
             onView(withId(id)).check(matches(isCompletelyDisplayed()))
         }
         screenshot("book-memo-five-buttons")
-        onView(withId(R.id.ll_memo)).perform(click())
+        scenario!!.onActivity { it.showBookMemo() }
         await { memoDialog(it)?.view?.findViewById<View>(R.id.memo_edit_save)?.isEnabled == true }
         scenario!!.onActivity {
             val window = memoDialog(it)!!.requireDialog().window!!

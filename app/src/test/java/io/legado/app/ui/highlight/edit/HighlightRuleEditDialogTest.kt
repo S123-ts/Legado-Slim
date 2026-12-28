@@ -58,8 +58,4 @@ class HighlightRuleEditDialogTest {
 
         assertEquals(sourceStyle, HighlightRuleEditDialog.initialStyle(sourceStyle))
     }
-
-    private fun projectFile(pathInApp: String): File =
-        sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .first(File::isFile)
 }

@@ -26,12 +26,21 @@ class ReaderWebServerTest {
     }
 
     @Test
-    fun `root and index pages redirect to book keeping query`() {
-        assertEquals("/book", readerWebPageRedirectTarget("/", ""))
-        assertEquals("/book?token=abc", readerWebPageRedirectTarget("/", "token=abc"))
-        assertEquals("/book?token=abc", readerWebPageRedirectTarget("/index.html", "token=abc"))
-        assertEquals(null, readerWebPageRedirectTarget("/book", "token=abc"))
-        assertEquals(null, readerWebPageRedirectTarget("/api/books", ""))
+    fun `root and index pages redirect to book`() {
+        assertEquals("/book", readerWebPageRedirectTarget("/"))
+        assertEquals("/book", readerWebPageRedirectTarget("/index.html"))
+        assertEquals(null, readerWebPageRedirectTarget("/book"))
+        assertEquals(null, readerWebPageRedirectTarget("/api/books"))
+    }
+
+    @Test
+    fun `shared css path matches root and book relative forms only`() {
+        assertTrue(isReaderWebSharedCssPath("/reader-shared.css"))
+        assertTrue(isReaderWebSharedCssPath("/book/reader-shared.css"))
+        assertFalse(isReaderWebSharedCssPath("/book"))
+        assertFalse(isReaderWebSharedCssPath("/book/"))
+        assertFalse(isReaderWebSharedCssPath("/reader-shared.css/extra"))
+        assertFalse(isReaderWebSharedCssPath("/api/books"))
     }
 
     @Test
@@ -173,6 +182,15 @@ class ReaderWebServerTest {
         ReaderWebState.updateAloud("book-b", 1, 50)
         assertEquals(50, ReaderWebState.currentAloud(now)?.chapterStart)
         assertEquals(null, ReaderWebState.currentAloud(now + 20_000L))
+        // 播放中心跳续期：长段落无进度回调时不应过期
+        ReaderWebState.updateAloud("book-b", 1, 50)
+        ReaderWebState.touchAloud(now + 9_000L)
+        assertEquals(50, ReaderWebState.currentAloud(now + 15_000L)?.chapterStart)
+        assertEquals(null, ReaderWebState.currentAloud(now + 20_000L))
+        // 心跳按书校验：手机在别的书朗读时不续期旧游标
+        ReaderWebState.updateAloud("book-b", 1, 50)
+        ReaderWebState.touchAloud(now + 9_000L, bookUrl = "book-other")
+        assertEquals(null, ReaderWebState.currentAloud(now + 20_000L))
         ReaderWebState.clearAloud()
     }
 
@@ -255,9 +273,12 @@ class ReaderWebServerTest {
                 fontSize = 99,
                 lineHeight = 9.0,
                 pageWidth = 100,
+                pagePaddingY = 999,
+                brightness = 999,
+                brightnessTouched = true,
+                pageMode = " Horizontal ",
                 customBg = " #FFF5F1E8 ",
                 customFg = "bad",
-                customAccent = "#ABC",
                 focusMode = false,
             )
         )
@@ -266,14 +287,21 @@ class ReaderWebServerTest {
         assertEquals(32, prefs.fontSize)
         assertEquals(2.8, prefs.lineHeight!!, 1e-9)
         assertEquals(560, prefs.pageWidth)
+        assertEquals(120, prefs.pagePaddingY)
+        assertEquals(100, prefs.brightness)
+        assertEquals(true, prefs.brightnessTouched)
+        assertEquals("horizontal", prefs.pageMode)
         assertEquals("#F5F1E8", prefs.customBg)
         assertEquals(null, prefs.customFg)
-        assertEquals("#AABBCC", prefs.customAccent)
         assertEquals(false, prefs.focusMode)
-        val unknown = normalizeWebPrefs(ReaderWebPrefs(theme = "warm", font = "comic", lineHeight = Double.NaN))
+        val unknown = normalizeWebPrefs(ReaderWebPrefs(theme = "warm", font = "comic", pageMode = "sideways", lineHeight = Double.NaN, pagePaddingY = -5, brightness = 5))
         assertEquals(null, unknown.theme)
         assertEquals(null, unknown.font)
+        assertEquals(null, unknown.pageMode)
         assertEquals(null, unknown.lineHeight)
+        assertEquals(0, unknown.pagePaddingY)
+        assertEquals(50, unknown.brightness)
+        assertEquals(null, unknown.brightnessTouched)
     }
 
 }

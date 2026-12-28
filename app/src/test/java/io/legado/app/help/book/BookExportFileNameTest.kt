@@ -7,7 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class BookExportFileNameTest {
 
@@ -79,13 +78,5 @@ class BookExportFileNameTest {
         assertTrue(tryParesExportFileName("name + ' ' + author"))
     }
 
-    private fun String.countOccurrences(value: String): Int {
-        return split(value).size - 1
-    }
 
-    private val repositoryRoot: File by lazy {
-        val userDir = requireNotNull(System.getProperty("user.dir"))
-        generateSequence(File(userDir)) { it.parentFile }
-            .first { File(it, "app/src/main").isDirectory }
-    }
 }

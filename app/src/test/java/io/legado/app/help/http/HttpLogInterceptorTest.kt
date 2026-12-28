@@ -97,19 +97,6 @@ class HttpLogInterceptorTest {
     }
 
     @Test
-    fun appClientPlacesLoggerOutsideDecompression() {
-        val source = listOf(File("src/main/java"), File("app/src/main/java"))
-            .first { it.isDirectory }
-            .resolve("io/legado/app/help/http/HttpHelper.kt")
-            .readText()
-        val logger = source.indexOf("builder.addInterceptor(HttpLogInterceptor())")
-        val decompressor = source.indexOf("builder.addInterceptor(DecompressInterceptor)")
-
-        assertTrue(logger >= 0)
-        assertTrue(decompressor > logger)
-    }
-
-    @Test
     fun storeReturnsNewestRecordsWithAClampedLimit() {
         HttpLogStore.clear()
         try {

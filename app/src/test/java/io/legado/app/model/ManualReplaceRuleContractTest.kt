@@ -6,7 +6,6 @@ import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class ManualReplaceRuleContractTest {
 
@@ -21,10 +20,4 @@ class ManualReplaceRuleContractTest {
         assertTrue(restoredLegacy.manualReplaceRuleIds.isEmpty())
     }
 
-    private fun source(relativePath: String): String {
-        val userDir = requireNotNull(System.getProperty("user.dir"))
-        val root = generateSequence(File(userDir)) { it.parentFile }
-            .first { File(it, "app/src/main").isDirectory }
-        return File(root, relativePath).readText().replace("\r\n", "\n")
-    }
 }

@@ -64,8 +64,4 @@ class BookIntroCollapseTest {
         collapsedContentHeight = collapsedContentHeight,
     )
 
-    private fun readProjectFile(pathInApp: String): String {
-        val candidates = listOf(File(pathInApp), File("app/$pathInApp"))
-        return candidates.first { it.isFile }.readText()
-    }
 }

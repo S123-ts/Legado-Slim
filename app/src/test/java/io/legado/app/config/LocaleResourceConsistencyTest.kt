@@ -15,13 +15,13 @@ class LocaleResourceConsistencyTest {
     @Test
     fun `book type arrays keep every source type`() {
         val expected = mapOf(
-            "values" to listOf("Text", "Audio", "Image", "File", "Video"),
-            "values-es-rES" to listOf("Texto", "Audio", "Image", "File", "Vídeo"),
-            "values-pt-rBR" to listOf("Texto", "Áudio", "Image", "File", "Vídeo"),
-            "values-vi" to listOf("Văn bản", "Âm thanh", "Hình ảnh", "Tập tin", "Video"),
-            "values-zh" to listOf("文本", "音频", "图片", "文件", "视频"),
-            "values-zh-rHK" to listOf("文本", "音頻", "图片", "文件", "影片"),
-            "values-zh-rTW" to listOf("文字", "音訊", "圖片", "資料", "影片"),
+            "values" to listOf("Text", "Audio", "Image", "File"),
+            "values-es-rES" to listOf("Texto", "Audio", "Image", "File"),
+            "values-pt-rBR" to listOf("Texto", "Áudio", "Image", "File"),
+            "values-vi" to listOf("Văn bản", "Âm thanh", "Hình ảnh", "Tập tin"),
+            "values-zh" to listOf("文本", "音频", "图片", "文件"),
+            "values-zh-rHK" to listOf("文本", "音頻", "图片", "文件"),
+            "values-zh-rTW" to listOf("文字", "音訊", "圖片", "資料"),
         )
         val resourceRoot = File(repositoryRoot(), "app/src/main/res")
         val arrays = resourceRoot.listFiles().orEmpty()

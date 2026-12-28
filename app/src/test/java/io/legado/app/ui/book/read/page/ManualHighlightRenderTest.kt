@@ -62,9 +62,4 @@ class ManualHighlightRenderTest {
         assertEquals(1f, HighlightDraw.textAdvanceScale(Float.NaN, 20f), 0f)
     }
 
-    private fun readProjectFile(pathInApp: String): String {
-        return sequenceOf(File(pathInApp), File("app/$pathInApp"))
-            .first(File::isFile)
-            .readText()
-    }
 }

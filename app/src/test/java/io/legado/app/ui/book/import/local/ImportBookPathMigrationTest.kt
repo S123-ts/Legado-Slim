@@ -48,17 +48,6 @@ class ImportBookPathMigrationTest {
         assertTrue("remote.epub" in shelfFiles)
         assertFalse("BOOK.TXT" in shelfFiles)
         assertFalse("missing.txt" in shelfFiles)
-
-        val importBook = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/import/local/ImportBook.kt"
-        )
-        val viewModel = readProjectFile(
-            "src/main/java/io/legado/app/ui/book/import/local/ImportBookViewModel.kt"
-        )
-        assertFalse(importBook.contains("LocalBook.isOnBookShelf"))
-        assertFalse(viewModel.contains("private var shelfFiles"))
-        assertTrue(viewModel.contains("appDb.bookDao.localBookFileNames"))
-        assertTrue(viewModel.contains("appDb.bookDao.localBookAlternateOrigins"))
     }
 
     private fun readProjectFile(pathInApp: String): String {

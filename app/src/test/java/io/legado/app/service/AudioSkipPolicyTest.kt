@@ -32,9 +32,4 @@ class AudioSkipPolicyTest {
         )
     }
 
-    private fun projectFile(pathInApp: String): File {
-        return listOf(File(pathInApp), File("app/$pathInApp"))
-            .firstOrNull { it.isFile }
-            ?: error("Missing project file: $pathInApp")
-    }
 }

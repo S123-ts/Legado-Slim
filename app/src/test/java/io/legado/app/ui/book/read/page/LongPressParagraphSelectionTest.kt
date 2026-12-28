@@ -31,13 +31,4 @@ class LongPressParagraphSelectionTest {
         assertEquals(0, indexOf())
     }
 
-    private fun source(relativePath: String): String {
-        var current = File(System.getProperty("user.dir") ?: ".").canonicalFile
-        repeat(8) {
-            val candidate = File(current, relativePath)
-            if (candidate.isFile) return candidate.readText()
-            current = current.parentFile ?: return@repeat
-        }
-        error("Project file not found: $relativePath")
-    }
 }

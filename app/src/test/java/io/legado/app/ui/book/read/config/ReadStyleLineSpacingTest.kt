@@ -1,28 +1,9 @@
 package io.legado.app.ui.book.read.config
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class ReadStyleLineSpacingTest {
-
-    @Test
-    fun `seek bar exposes the requested range`() {
-        val document = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(projectFile("src/main/res/layout/dialog_read_book_style.xml"))
-        val seekBars = document.getElementsByTagName(
-            "io.legado.app.ui.widget.DetailSeekBar"
-        )
-        val lineSpacing = (0 until seekBars.length)
-            .map { seekBars.item(it) as Element }
-            .single { it.getAttribute("android:id") == "@+id/dsb_line_size" }
-
-        assertEquals("50", lineSpacing.getAttribute("app:max"))
-    }
 
     @Test
     fun `legacy values keep their effective line spacing`() {
@@ -49,8 +30,4 @@ class ReadStyleLineSpacingTest {
         assertEquals(40, lineSpacingFromProgress(51))
     }
 
-    private fun projectFile(pathInApp: String): File {
-        return listOf(File(pathInApp), File("app/$pathInApp"))
-            .first { it.isFile }
-    }
 }

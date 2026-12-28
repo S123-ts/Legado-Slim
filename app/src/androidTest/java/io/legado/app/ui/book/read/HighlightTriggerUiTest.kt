@@ -39,6 +39,7 @@ import io.legado.app.help.storage.BackupConfig
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.association.OpenUrlConfirmActivity
 import io.legado.app.ui.book.read.config.MoreConfigDialog
+import io.legado.app.ui.book.read.config.ReadConfigFragment
 import io.legado.app.ui.book.read.page.ReadView
 import io.legado.app.ui.book.read.page.entities.column.BaseColumn
 import io.legado.app.ui.book.read.page.entities.column.ImageColumn
@@ -137,7 +138,7 @@ class HighlightTriggerUiTest {
         instrumentation.waitForIdleSync()
         scenario!!.onActivity {
             val dialog = it.supportFragmentManager.findFragmentByTag("highlight-settings") as MoreConfigDialog
-            (dialog.childFragmentManager.fragments.single() as MoreConfigDialog.ReadPreferenceFragment)
+            (dialog.childFragmentManager.fragments.single() as ReadConfigFragment)
                 .scrollToPreference(PreferKey.highlightActionTrigger)
         }
         onView(withText(R.string.highlight_action_trigger)).inRoot(isDialog()).perform(click())

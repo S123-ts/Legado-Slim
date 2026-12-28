@@ -56,9 +56,4 @@ class SpeechProgressSaveThrottleTest {
         assertFalse(shouldUpdateMediaProgress(now = 2_000L, last = 3_000L))
     }
 
-    private fun projectFile(pathInApp: String): String {
-        return listOf(File(pathInApp), File("app/$pathInApp"))
-            .first { it.isFile }
-            .readText()
-    }
 }

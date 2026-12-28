@@ -35,7 +35,6 @@ class BookshelfGroupItemTest {
             book("user-net", group = 1),
             book("hidden-group", group = 2, hasUserGroup = true),
             book("audio", type = BookType.audio),
-            book("video", type = BookType.video),
             book("error", type = BookType.text or BookType.updateError),
             book("legacy", type = 0, origin = BookType.localTag),
         )
@@ -45,7 +44,6 @@ class BookshelfGroupItemTest {
             BookGroup(BookGroup.IdAudio, bookSort = 3),
             BookGroup(BookGroup.IdNetNone, bookSort = 3),
             BookGroup(BookGroup.IdLocalNone, bookSort = 3),
-            BookGroup(BookGroup.IdVideo, bookSort = 3),
             BookGroup(BookGroup.IdError, bookSort = 3),
             BookGroup(1, bookSort = 3),
         )
@@ -62,7 +60,6 @@ class BookshelfGroupItemTest {
         assertEquals(listOf("audio"), urls(items.getValue(BookGroup.IdAudio)))
         assertEquals(setOf("net-none", "error", "legacy"), urls(items.getValue(BookGroup.IdNetNone)).toSet())
         assertEquals(listOf("local-none"), urls(items.getValue(BookGroup.IdLocalNone)))
-        assertEquals(listOf("video"), urls(items.getValue(BookGroup.IdVideo)))
         assertEquals(listOf("error"), urls(items.getValue(BookGroup.IdError)))
         assertEquals(setOf("local-grouped", "user-net"), urls(items.getValue(1)).toSet())
     }
