@@ -7,7 +7,6 @@
     <string name="tip_perm_request_storage">Legado needs storage access to find and read books. please go "App Settings" to allow "Storage permission".</string>
 
     <!--Other-->
-    <string name="menu_import_old">Import Legado data</string>
     <string name="backup_path">Backup to</string>
     <string name="select_backup_path">Please select a backup path.</string>
     <string name="menu_import_old_version">Import legacy data</string>
@@ -50,9 +49,6 @@
     <string name="action_download">Download</string>
     <string name="layout_list">List</string>
     <string name="layout_grid3">Grid-3</string>
-    <string name="layout_grid4">Grid-4</string>
-    <string name="layout_grid5">Grid-5</string>
-    <string name="layout_grid6">Grid-6</string>
     <string name="bookshelf_layout">Layout</string>
     <string name="view">View</string>
     <string name="book_local">Import books</string>
@@ -106,7 +102,6 @@
     <string name="toc_volume_tag_summary">%1$s · %2$s</string>
     <string name="toc_expand_volume">巻を展開</string>
     <string name="toc_collapse_volume">巻を折りたたむ</string>
-    <string name="interface_setting">Interface</string>
     <string name="brightness">Brightness</string>
     <string name="chapter_list">Chapters</string>
     <string name="next_chapter">Next</string>
@@ -134,7 +129,6 @@
     <string name="can_not_share">Share failed</string>
     <string name="add_url">Add url</string>
     <string name="add_book_url">Add book url</string>
-    <string name="background">Background</string>
     <string name="author">Author</string>
     <string name="author_show">Author: %s</string>
     <string name="aloud_stop">Speak Stopped</string>
@@ -196,13 +190,11 @@
     <string name="bookshelf_px_3">By sort manually</string>
     <string name="searchHistory">Search history</string>
     <string name="clear">Clear</string>
-    <string name="showTitle">Display book title on text</string>
     <string name="no_last_chapter">No latest chapter.</string>
     <string name="showLine">Display divider</string>
     <string name="dark_status_icon">Darken the status bar\'s icon color</string>
     <string name="content">Content</string>
     <string name="copy_text">Copy</string>
-    <string name="download_all">Download all</string>
     <string name="text_bg_style">Color and background (long tap to customize)</string>
     <string name="immersion_status_bar">Immersive status bar</string>
     <string name="loading">Loading…</string>
@@ -217,8 +209,6 @@
     <string name="text">Text</string>
     <string name="right">Right</string>
     <string name="left">Left</string>
-    <string name="bottom">Bottom</string>
-    <string name="top">Top</string>
     <string name="padding">Padding</string>
     <string name="padding_top">Padding top</string>
     <string name="padding_bottom">Padding bottom</string>
@@ -271,7 +261,6 @@
     <string name="go_to_top">Scroll to the top</string>
     <string name="go_to_bottom">Scroll to the bottom</string>
     <string name="read_y">Read: %s</string>
-    <string name="finish">Finished</string>
     <string name="local_book">Local books</string>
     <string name="status_bar_immersion">The status bar color becomes transparent</string>
     <string name="imm_navigation_bar">immersion navigation bar</string>
@@ -364,7 +353,6 @@
     <string name="import_by_qr_code">Import from QR code</string>
     <string name="share_selected_source">Share selected sources</string>
     <string name="scan_qr_code">Scan QR code</string>
-    <string name="theme">Theme</string>
     <string name="theme_mode">Theme mode</string>
     <string name="theme_mode_desc">Select a theme you want</string>
     <string name="discovery">Discovery</string>
@@ -390,7 +378,6 @@
     <string name="select_folder">Select a folder</string>
     <string name="select_file">Select a file</string>
     <string name="restore_default">Restore default</string>
-    <string name="black">Black</string>
     <string name="content_empty">No content</string>
     <string name="chapter_list_empty">Chapters is empty</string>
     <string name="text_letter_spacing">Word spacing</string>
@@ -442,7 +429,6 @@
     <string name="export">Export</string>
     <string name="load_toc">Load chapters</string>
     <string name="load_info">Load book detail</string>
-    <string name="tts">TTS</string>
     <string name="rss_source">Subscription source</string>
     <string name="rss_source_edit">Edit Subscription source</string>
     <string name="screen">Filter</string>
@@ -459,7 +445,6 @@
     <string name="book_type">Type:</string>
     <string name="to_backstage">Background</string>
     <string name="importing">Importing</string>
-    <string name="exporting">Exporting</string>
     <string name="custom_page_key">Set page-turning buttons</string>
     <string name="prev_page_key">Page up button</string>
     <string name="next_page_key">Page down button</string>
@@ -483,7 +468,6 @@
     <string name="chinese_converter">Simplified conversion</string>
     <string name="change_icon_error">The icon is a vector icon, which was not supported before Android 8.0</string>
     <string name="aloud_config">Speech settings</string>
-    <string name="main_activity">Start page</string>
     <string name="selectText">Long Tap to select text</string>
     <string name="header">Header</string>
     <string name="main_body">Content</string>
@@ -506,7 +490,6 @@
     <string name="title_left">Left</string>
     <string name="title_center">Center</string>
     <string name="title_hide">Hide</string>
-    <string name="add_to_group">Add to Group</string>
     <string name="change_group">Group settings</string>
     <string name="view_toc">View Chapters</string>
     <string name="bar_elevation">Navigation bar shadow</string>
@@ -644,12 +627,9 @@
     <string name="hide_when_status_bar_show">Hide when status bar show</string>
     <string name="reverse_toc">Reverse toc</string>
     <string name="show_discovery">显示发现</string>
-    <string name="style">样式</string>
-    <string name="group_style">分组样式</string>
     <string name="export_file_name">导出文件名</string>
     <string name="reset">重置</string>
     <string name="null_url">url为空</string>
-    <string name="dict">字典</string>
     <string name="unknown_error">未知错误</string>
     <string name="export_no_chapter_name">No export chapter names</string>
     <string name="end">end</string>
@@ -697,7 +677,6 @@
     <string name="full_screen">全屏</string>
     <string name="open_fun">打开方式</string>
     <string name="use_browser_open">是否使用外部浏览器打开?</string>
-    <string name="see">查看</string>
     <string name="open">打开</string>
     <string name="del_login_header">删除登录头</string>
     <string name="show_login_header">查看登录头</string>

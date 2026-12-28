@@ -19,6 +19,7 @@ import io.legado.app.utils.observeEvent
 import io.legado.app.utils.servicePendingIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import splitties.systemservices.notificationManager
@@ -30,6 +31,7 @@ class ReaderWebService : BaseService() {
 
     private var server: ReaderWebServer? = null
     private var startJob: Job? = null
+    private var aloudHeartbeatJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -47,6 +49,24 @@ class ReaderWebService : BaseService() {
                 Status.PLAY -> ReaderWebState.setAloudPlaying(true)
                 Status.PAUSE -> ReaderWebState.setAloudPlaying(false)
                 Status.STOP -> ReaderWebState.clearAloud()
+            }
+        }
+        startAloudHeartbeat()
+    }
+
+    /**
+     * 长段落播放时可能数十秒没有进度事件（在线 TTS 按页切点上报、无逐字回调引擎只报段/页首），
+     * 而网页朗读游标 10s 无更新即视为过期并清高亮；播放中定时续期，暂停/停止不续期。
+     */
+    private fun startAloudHeartbeat() {
+        aloudHeartbeatJob?.cancel()
+        aloudHeartbeatJob = lifecycleScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                delay(3000L)
+                if (BaseReadAloudService.isPlay()) {
+                    // 只续期当前正在朗读的书，避免手机切到别的书后旧游标被心跳续命
+                    ReaderWebState.touchAloud(bookUrl = BaseReadAloudService.currentSpeechBookUrl)
+                }
             }
         }
     }
@@ -135,6 +155,8 @@ class ReaderWebService : BaseService() {
     override fun onDestroy() {
         startJob?.cancel()
         startJob = null
+        aloudHeartbeatJob?.cancel()
+        aloudHeartbeatJob = null
         server?.stop()
         server = null
         if (ReaderWebState.status == ReaderWebState.Status.RUNNING ||

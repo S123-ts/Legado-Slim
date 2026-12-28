@@ -95,6 +95,18 @@ abstract class BaseActivity<VB : ViewBinding>(
         super.onCreate(savedInstanceState)
         if (!shouldCreateContentView()) return
         setupSystemBar()
+        // 主题切换/夜间模式切换会触发 recreate，重建后的窗口可能退回「内容位于状态栏下方」的布局（decorFits 状态异常），
+        // 在 decor 附着到窗口时重新声明 edge-to-edge 并刷新 insets，保证标题栏垫到状态栏下
+        window.decorView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                if (fullScreen && !isInMultiWindow) {
+                    fullScreen()
+                    v.requestApplyInsets()
+                }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
         setupPredictiveBack()
         setContentView(binding.root)
         upBackgroundImage()

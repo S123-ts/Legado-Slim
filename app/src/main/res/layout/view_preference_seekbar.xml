@@ -1,50 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:background="@drawable/bg_prefs_color"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:clickable="false"
     android:focusable="false"
     android:gravity="center_vertical"
-    android:minHeight="60dp"
+    android:minHeight="52dp"
     android:orientation="horizontal"
     android:paddingLeft="16dp"
-    android:paddingTop="10dp"
+    android:paddingTop="8dp"
     android:paddingRight="16dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="8dp">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/preference_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingRight="8dp">
+        android:maxWidth="220dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="@string/title"
+        android:textColor="@color/primaryText"
+        android:textSize="15sp" />
 
-        <TextView
-            android:id="@+id/preference_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:text="@string/title"
-            android:textColor="@color/primaryText"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/preference_desc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/default1"
-            android:textColor="@color/tv_text_summary"
-            android:textSize="14sp" />
-
-    </LinearLayout>
+    <TextView
+        android:id="@+id/preference_desc"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:maxWidth="200dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:gravity="end"
+        android:textAlignment="viewEnd"
+        android:textColor="@color/tv_text_summary"
+        android:textSize="13sp"
+        android:visibility="gone"
+        tools:ignore="RtlHardcoded" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1.0"
+        android:layout_marginLeft="8dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        tools:ignore="RtlHardcoded">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/iv_seek_reduce"
@@ -60,7 +63,7 @@
             android:layout_width="0dp"
             android:layout_height="25dp"
             android:layout_gravity="center_vertical"
-            android:layout_weight="1"
+            android:layout_weight="1.0"
             android:max="100" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -76,10 +79,11 @@
             android:id="@+id/tv_seek_value"
             android:layout_width="30dp"
             android:layout_height="wrap_content"
-            android:gravity="right"
+            android:gravity="end"
             android:singleLine="true"
             android:text="0"
-            android:textColor="@color/primaryText"
+            android:textColor="@color/tv_text_summary"
+            android:textSize="13sp"
             tools:ignore="HardcodedText,RtlHardcoded" />
 
     </LinearLayout>

@@ -208,6 +208,10 @@ class TitleBar @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attachToActivity()
+        if (fitStatusBar || fitNavigationBar) {
+            // 主题切换/夜间切换 recreate 后窗口不会自动重新分发 insets，主动请求一次，避免标题栏没垫到状态栏下露出底色
+            requestApplyInsets()
+        }
         if (automaticForeground) {
             post { applyForegroundColor() }
         }

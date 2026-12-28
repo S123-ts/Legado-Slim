@@ -20,7 +20,10 @@
             android:background="@drawable/shape_card_view"
             android:orientation="vertical"
             android:layout_margin="6dp"
-            android:padding="10dp">
+            android:paddingLeft="16dp"
+            android:paddingTop="8dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="8dp">
 
             <TextView
                 android:layout_width="wrap_content"

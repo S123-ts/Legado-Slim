@@ -11,16 +11,6 @@
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/menu_book_group"
-        android:icon="@drawable/ic_groups"
-        android:title="@string/group"
-        app:showAsAction="always">
-
-        <menu />
-
-    </item>
-
-    <item
         android:id="@+id/menu_export_all"
         android:title="@string/export_all"
         app:showAsAction="never" />

@@ -46,15 +46,10 @@ class AutoReadDialog : BaseDialogFragment(R.layout.dialog_auto_read) {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        (activity as ReadBookActivity).bottomDialog--
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) = binding.run {
-        val bottomDialog = (activity as ReadBookActivity).bottomDialog++
-        if (bottomDialog > 0) {
-            dismiss()
-            return@run
-        }
         val bg = requireContext().bottomBackground
         val isLight = ColorUtils.isColorLight(bg)
         val textColor = requireContext().getPrimaryTextColor(isLight)
@@ -101,8 +96,8 @@ class AutoReadDialog : BaseDialogFragment(R.layout.dialog_auto_read) {
             dismissAllowingStateLoss()
         }
         binding.llSetting.setOnClickListener {
-            (activity as BaseReadBookActivity).showPageAnimConfig {
-                (activity as ReadBookActivity).upPageAnim()
+            (activity as? BaseReadBookActivity)?.showPageAnimConfig {
+                (activity as? ReadBookActivity)?.upPageAnim()
                 ReadBook.loadContent(false)
             }
         }

@@ -9,14 +9,14 @@
     <View
         android:id="@+id/preference_divider_above"
         android:layout_width="match_parent"
-        android:layout_height="8dp" />
+        android:layout_height="6dp" />
 
     <TextView
         android:id="@+id/preference_title"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="6dp"
         android:background="@drawable/bg_prefs_color"
-        android:paddingLeft="16dp"
+        android:paddingLeft="22dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/accent"

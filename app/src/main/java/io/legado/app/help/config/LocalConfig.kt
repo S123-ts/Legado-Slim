@@ -84,6 +84,10 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         // 2026-12-22 提到 10：新增内置「番茄小说（优+）」（https://fq-book.netsite.cc），不提版本老设备不会触发补导入
         get() = !isLastVersion(10, "bookSourceVersion")
 
+    val needUpThemeConfigs: Boolean
+        // 2026-12-28 重做内置「典雅蓝 / 黑白 / A屏黑」配色，老用户升级时按主题名覆盖一次
+        get() = !isLastVersion(1, "themeConfigVersion")
+
     /**
      * 在线书源包已应用的版本。未设置时回退到内置版本戳，
      * 这样新装用户不会因为在线清单版本等于内置版本而被误提示更新。

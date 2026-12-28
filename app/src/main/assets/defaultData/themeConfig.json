@@ -10,25 +10,25 @@
   {
     "themeName": "典雅蓝",
     "isNightTheme": false,
-    "primaryColor": "#03A9F4",
-    "accentColor": "#AD1457",
-    "backgroundColor": "#F5F5F5",
-    "bottomBackground": "#EEEEEE"
+    "primaryColor": "#3F6FB5",
+    "accentColor": "#E8613C",
+    "backgroundColor": "#F4F6FA",
+    "bottomBackground": "#E9EDF4"
   },
   {
     "themeName": "黑白",
     "isNightTheme": true,
-    "primaryColor": "#303030",
-    "accentColor": "#E0E0E0",
-    "backgroundColor": "#424242",
-    "bottomBackground": "#424242"
+    "primaryColor": "#1B1B1B",
+    "accentColor": "#E6E6E6",
+    "backgroundColor": "#121212",
+    "bottomBackground": "#1B1B1B"
   },
   {
     "themeName": "A屏黑",
     "isNightTheme": true,
     "primaryColor": "#000000",
-    "accentColor": "#FFFFFF",
+    "accentColor": "#E8854D",
     "backgroundColor": "#000000",
-    "bottomBackground": "#000000"
+    "bottomBackground": "#0A0A0A"
   }
 ]

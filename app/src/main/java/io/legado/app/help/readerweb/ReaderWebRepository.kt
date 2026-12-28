@@ -70,6 +70,26 @@ data class ReaderWebContentResponse(
     val totalChapters: Int,
 )
 
+/** 预加载返回的单章正文（已按与 /api/content 相同的替换规则处理，偏移口径一致）。 */
+data class ReaderWebPreloadChapter(
+    val index: Int,
+    val title: String,
+    val content: String,
+)
+
+/** GET /api/preload 响应：围绕 index 的已缓存章节正文 + 仍在后台预下载的章节号。 */
+data class ReaderWebPreloadResponse(
+    val bookUrl: String,
+    val index: Int,
+    val totalChapters: Int,
+    val radius: Int,
+    val chapters: List<ReaderWebPreloadChapter>,
+    val pending: List<Int> = emptyList(),
+)
+
+/** 单次预加载下发正文的总字符上限，防止一次响应过大占用网页内存。 */
+private const val MAX_PRELOAD_CHARS = 400_000
+
 data class ReaderWebProgressRequest(
     val bookUrl: String? = null,
     val durChapterIndex: Int? = null,
@@ -144,6 +164,11 @@ data class ReaderWebPrefs(
     val fontSize: Int? = null,
     val lineHeight: Double? = null,
     val pageWidth: Int? = null,
+    val pagePaddingY: Int? = null,
+    val brightness: Int? = null,
+    /** 用户是否手动调过亮度；false/null 时前端按默认 100 显示，旧版默认 90 不再生效 */
+    val brightnessTouched: Boolean? = null,
+    val pageMode: String? = null,
     val customBg: String? = null,
     val customFg: String? = null,
     val customAccent: String? = null,
@@ -161,14 +186,19 @@ private const val KEY_WEB_PREFS_JSON = "prefs"
 private const val KEY_WEB_PREFS_TIME = "updatedAt"
 private val WEB_PREFS_THEMES = setOf("phone", "auto", "light", "dark", "sepia", "green", "custom")
 private val WEB_PREFS_FONTS = setOf("sans", "serif", "kai", "hei")
+private val WEB_PREFS_PAGE_MODES = setOf("vertical", "horizontal")
 
-/** 校验并归一化前端提交的偏好；未知主题/字体或越界值丢弃对应字段，颜色统一成 #RRGGBB。 */
+/** 校验并归一化前端提交的偏好；未知主题/字体/翻页方式或越界值丢弃对应字段，颜色统一成 #RRGGBB。 */
 internal fun normalizeWebPrefs(input: ReaderWebPrefs): ReaderWebPrefs = ReaderWebPrefs(
     theme = input.theme?.trim()?.lowercase()?.takeIf { it in WEB_PREFS_THEMES },
     font = input.font?.trim()?.lowercase()?.takeIf { it in WEB_PREFS_FONTS },
     fontSize = input.fontSize?.coerceIn(14, 32),
     lineHeight = input.lineHeight?.takeIf { it.isFinite() }?.coerceIn(1.4, 2.8),
     pageWidth = input.pageWidth?.coerceIn(560, 1100),
+    pagePaddingY = input.pagePaddingY?.coerceIn(0, 120),
+    brightness = input.brightness?.coerceIn(50, 100),
+    brightnessTouched = input.brightnessTouched,
+    pageMode = input.pageMode?.trim()?.lowercase()?.takeIf { it in WEB_PREFS_PAGE_MODES },
     customBg = normalizeWebHexColor(input.customBg),
     customFg = normalizeWebHexColor(input.customFg),
     customAccent = normalizeWebHexColor(input.customAccent),
@@ -305,6 +335,8 @@ object ReaderWebRepository {
         // 与手机端排版共用同一条处理链（含手动替换规则），保证两端字符偏移口径一致
         val (title, bookContent) = ReadBook.processChapterContent(book, chapter, raw)
         val total = appDb.bookChapterDao.getChapterCount(bookUrl)
+        // 网页端读到这一章时，让手机按同一阅读位置预下载前后章节（与手机阅读页 preDownload 同口径）
+        ReaderWebPreloader.ensureAround(book, index)
         return ReaderWebContentResponse(
             bookUrl = bookUrl,
             index = index,
@@ -312,6 +344,66 @@ object ReaderWebRepository {
             content = bookContent.toString(),
             totalChapters = total,
         )
+    }
+
+    /**
+     * 围绕 [index] 预加载已缓存到本地的章节正文（只读本地缓存，不阻塞等待网络），
+     * 未缓存的章节交给 [ReaderWebPreloader] 在后台按设置项 preDownloadNum 下载，本次响应里列入 pending。
+     * 已缓存章节与 /api/content 走同一条处理链，保证标题/正文替换与字符偏移口径一致。
+     */
+    suspend fun preload(bookUrl: String, index: Int): ReaderWebPreloadResponse {
+        val book = appDb.bookDao.getBook(bookUrl)
+            ?: throw ReaderWebException(404, "书籍不存在")
+        if (book.isPdf) {
+            throw ReaderWebException(400, "暂不支持 PDF")
+        }
+        if (appDb.bookChapterDao.getChapterList(bookUrl).isEmpty()) {
+            refreshToc(book)
+        }
+        val total = appDb.bookChapterDao.getChapterCount(bookUrl)
+        if (index < 0 || (total > 0 && index >= total)) {
+            throw ReaderWebException(400, "index out of range")
+        }
+        val radius = ReaderWebPreloader.radius()
+        if (radius <= 0) {
+            return ReaderWebPreloadResponse(bookUrl, index, total, 0, emptyList())
+        }
+        val chapters = ArrayList<ReaderWebPreloadChapter>(radius * 2)
+        val pending = ArrayList<Int>(radius * 2)
+        var budget = MAX_PRELOAD_CHARS
+        val indexes = buildList {
+            for (d in 1..radius) {
+                val next = index + d
+                if (next < total) add(next)
+            }
+            for (d in 1..radius) {
+                val prev = index - d
+                if (prev >= 0) add(prev)
+            }
+        }
+        for (i in indexes) {
+            val chapter = appDb.bookChapterDao.getChapter(bookUrl, i) ?: continue
+            if (chapter.isVolume) continue
+            if (!BookHelp.hasContent(book, chapter)) {
+                pending.add(chapter.index)
+                continue
+            }
+            if (budget <= 0) continue
+            val raw = BookHelp.getContent(book, chapter) ?: continue
+            val (title, content) = ReadBook.processChapterContent(book, chapter, raw)
+            val text = content.toString()
+            if (text.length > budget) continue
+            budget -= text.length
+            chapters.add(
+                ReaderWebPreloadChapter(
+                    index = chapter.index,
+                    title = title.ifBlank { chapter.title },
+                    content = text,
+                )
+            )
+        }
+        ReaderWebPreloader.ensureAround(book, index)
+        return ReaderWebPreloadResponse(bookUrl, index, total, radius, chapters, pending)
     }
 
     private suspend fun rawContent(book: Book, chapter: BookChapter): String? {
@@ -588,6 +680,8 @@ object ReaderWebRepository {
                 ReadBook.webBookProgress = progress
                 postEvent(EventBus.WEB_PROGRESS_SYNC, progress)
             }
+            // 电脑端读到的位置也触发手机预下载前后章节，避免只有手机阅读页打开时才有预下载
+            ReaderWebPreloader.ensureAround(book, chapterIndex)
         }
         return ReaderWebProgressResponse(
             ReaderWebProgress(

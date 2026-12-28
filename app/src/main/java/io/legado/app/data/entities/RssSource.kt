@@ -87,7 +87,7 @@ data class RssSource(
     var lastUpdateTime: Long = 0,
     @ColumnInfo(defaultValue = "0")
     var customOrder: Int = 0,
-    /**类型 0网页，1图片，2视频**/
+    /**类型 0网页，1图片**/
     @ColumnInfo(defaultValue = "0")
     var type: Int = 0,
     @ColumnInfo(defaultValue = "0")

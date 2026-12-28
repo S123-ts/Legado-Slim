@@ -45,7 +45,6 @@ import io.legado.app.utils.FileDoc
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.checkWrite
 import io.legado.app.utils.defaultSharedPreferences
-import io.legado.app.utils.externalFiles
 import io.legado.app.utils.getPrefString
 import io.legado.app.utils.isContentScheme
 import io.legado.app.utils.launch
@@ -191,12 +190,13 @@ class BackupConfigFragment : PreferenceFragment(),
             PreferKey.restoreIgnore -> backupIgnore()
             "localPassword" -> alertLocalPassword()
             PreferKey.autoBackup -> configureAutoBackup()
+            "backupNow" -> backup()
+            "restoreNow" -> alertRestoreConfirm()
         }
         return super.onPreferenceTreeClick(preference)
     }
 
-    private fun defaultBackupPathSummary() =
-        "${getString(R.string.default_path)}\n${requireContext().externalFiles.absolutePath}"
+    private fun defaultBackupPathSummary() = getString(R.string.default_path)
 
     private fun updateAutoBackupSummary() {
         findPreference<Preference>(PreferKey.autoBackup)?.summary = if (AppConfig.autoBackup) {
@@ -232,6 +232,13 @@ class BackupConfigFragment : PreferenceFragment(),
                 }
                 show()
             }
+    }
+
+    private fun alertRestoreConfirm() {
+        alert(R.string.restore_confirmation, R.string.restore_message) {
+            okButton { restoreFromLocal() }
+            cancelButton()
+        }
     }
 
     private fun alertLocalPassword() {

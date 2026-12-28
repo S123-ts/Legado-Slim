@@ -1,138 +1,29 @@
 package io.legado.app.ui.book.read.config
 
-import android.content.SharedPreferences
+import android.content.DialogInterface
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import androidx.preference.ListPreference
-import androidx.preference.Preference
 import io.legado.app.R
-import io.legado.app.base.BasePrefDialogFragment
-import io.legado.app.constant.EventBus
-import io.legado.app.constant.PreferKey
-import io.legado.app.help.IntentHelp
-import io.legado.app.help.config.AppConfig
-import io.legado.app.lib.prefs.SwitchPreference
-import io.legado.app.lib.prefs.fragment.PreferenceFragment
-import io.legado.app.lib.theme.backgroundColor
-import io.legado.app.lib.theme.primaryColor
-import io.legado.app.model.ReadAloud
-import io.legado.app.service.BaseReadAloudService
-import io.legado.app.utils.postEvent
-import io.legado.app.utils.setEdgeEffectColor
-import io.legado.app.utils.setLayout
-import io.legado.app.utils.showDialogFragment
+import io.legado.app.ui.book.read.BaseReadBookActivity
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 
-class ReadAloudConfigDialog : BasePrefDialogFragment() {
+/**
+ * 朗读设置底部面板：通用 BottomSheet 壳内嵌 [AloudConfigFragment]。
+ */
+class ReadAloudConfigDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_pref_sheet) {
     private val readAloudPreferTag = "readAloudPreferTag"
 
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            setBackgroundDrawableResource(R.color.transparent)
-            setLayout(0.9f, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        val view = LinearLayout(requireContext())
-        view.setBackgroundColor(requireContext().backgroundColor)
-        view.id = R.id.tag1
-        container?.addView(view)
-        return view
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         var preferenceFragment = childFragmentManager.findFragmentByTag(readAloudPreferTag)
-        if (preferenceFragment == null) preferenceFragment = ReadAloudPreferenceFragment()
+        if (preferenceFragment == null) preferenceFragment = AloudConfigFragment()
         childFragmentManager.beginTransaction()
-            .replace(view.id, preferenceFragment, readAloudPreferTag)
+            .replace(R.id.pref_container, preferenceFragment, readAloudPreferTag)
             .commit()
     }
 
-    class ReadAloudPreferenceFragment : PreferenceFragment(),
-        SpeakEngineDialog.CallBack,
-        SharedPreferences.OnSharedPreferenceChangeListener {
-
-        private val speakEngineSummary: String
-            get() = ReadAloud.getEngineName(requireContext())
-
-        override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-            addPreferencesFromResource(R.xml.pref_config_aloud)
-            upSpeakEngineSummary()
-            findPreference<SwitchPreference>(PreferKey.pauseReadAloudWhilePhoneCalls)?.let {
-                it.isEnabled = AppConfig.ignoreAudioFocus
-            }
-        }
-
-        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-            super.onViewCreated(view, savedInstanceState)
-            listView.setEdgeEffectColor(primaryColor)
-        }
-
-        override fun onResume() {
-            super.onResume()
-            preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-        }
-
-        override fun onPause() {
-            preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-            super.onPause()
-        }
-
-        override fun onPreferenceTreeClick(preference: Preference): Boolean {
-            when (preference.key) {
-                PreferKey.ttsEngine -> showDialogFragment(SpeakEngineDialog())
-                "sysTtsConfig" -> IntentHelp.openTTSSetting()
-                "readAloudControls" -> showDialogFragment(ReadAloudControlsDialog())
-            }
-            return super.onPreferenceTreeClick(preference)
-        }
-
-        override fun onSharedPreferenceChanged(
-            sharedPreferences: SharedPreferences?,
-            key: String?
-        ) {
-            when (key) {
-                PreferKey.readAloudByPage, PreferKey.streamReadAloudAudio -> {
-                    if (BaseReadAloudService.isRun) {
-                        postEvent(EventBus.MEDIA_BUTTON, false)
-                    }
-                }
-
-                PreferKey.ignoreAudioFocus -> {
-                    findPreference<SwitchPreference>(PreferKey.pauseReadAloudWhilePhoneCalls)?.let {
-                        it.isEnabled = AppConfig.ignoreAudioFocus
-                    }
-                }
-            }
-        }
-
-        private fun upPreferenceSummary(preference: Preference?, value: String) {
-            when (preference) {
-                is ListPreference -> {
-                    val index = preference.findIndexOfValue(value)
-                    preference.summary = if (index >= 0) preference.entries[index] else null
-                }
-
-                else -> {
-                    preference?.summary = value
-                }
-            }
-        }
-
-        override fun upSpeakEngineSummary() {
-            upPreferenceSummary(
-                findPreference(PreferKey.ttsEngine),
-                speakEngineSummary
-            )
-        }
+    override fun onDismiss(dialog: DialogInterface) {
+        super.onDismiss(dialog)
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
+
 }

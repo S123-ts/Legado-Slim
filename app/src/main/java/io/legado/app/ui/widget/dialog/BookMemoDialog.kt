@@ -57,7 +57,7 @@ class BookMemoDialog : BaseDialogFragment(R.layout.dialog_book_memo) {
     }
 
     override fun onDismiss(dialog: DialogInterface) {
-        readerActivity?.let { it.bottomDialog-- }
+        readerActivity?.closeReaderPanel(this)
         readerActivity = null
         super.onDismiss(dialog)
     }
@@ -84,7 +84,6 @@ class BookMemoDialog : BaseDialogFragment(R.layout.dialog_book_memo) {
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         readerActivity = activity as? ReadBookActivity
-        readerActivity?.let { it.bottomDialog++ }
         val textColor = ThemeStore.textColorPrimary(requireContext())
         binding.memoTitle.setTextColor(textColor)
         binding.memoContent.setTextColor(textColor)

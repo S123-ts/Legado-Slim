@@ -89,6 +89,9 @@ class SearchMenu @JvmOverloads constructor(
 
 
     fun runMenuIn() {
+        // 收起动画被入场打断（或外部直接 invisible）时取消挂起的收起回调并清动画标记
+        onMenuOutEnd = null
+        isMenuOutAnimating = false
         this.visible()
         binding.llBottomMenu.visible()
         binding.vwMenuBg.visible()
@@ -96,13 +99,28 @@ class SearchMenu @JvmOverloads constructor(
     }
 
     fun runMenuOut(onMenuOutEnd: (() -> Unit)? = null) {
+        if (onMenuOutEnd != null) {
+            // 收起动画进行中再次调用不能丢掉本次回调：与挂起回调串行合并，动画结束统一执行
+            val pending = this.onMenuOutEnd
+            this.onMenuOutEnd = if (pending == null) onMenuOutEnd else {
+                { pending(); onMenuOutEnd() }
+            }
+        }
         if (isMenuOutAnimating) {
             return
         }
-        this.onMenuOutEnd = onMenuOutEnd
         if (this.isVisible) {
             binding.llBottomMenu.startAnimation(menuBottomOut)
+        } else {
+            // 菜单本就不可见：没有动画收尾可挂，立即消费回调，避免泄漏到下一次收起
+            dispatchMenuOutEnd()
         }
+    }
+
+    private fun dispatchMenuOutEnd() {
+        val callback = onMenuOutEnd
+        onMenuOutEnd = null
+        callback?.invoke()
     }
 
     @SuppressLint("SetTextI18n")
@@ -205,7 +223,7 @@ class SearchMenu @JvmOverloads constructor(
                 binding.vwMenuBg.invisible()
                 binding.vwMenuBg.setOnClickListener { runMenuOut() }
 
-                onMenuOutEnd?.invoke()
+                dispatchMenuOutEnd()
                 callBack.upSystemUiVisibility()
             }
 
@@ -216,7 +234,6 @@ class SearchMenu @JvmOverloads constructor(
     interface CallBack {
         var isShowingSearchResult: Boolean
         fun openSearchActivity(searchWord: String?)
-        fun showSearchSetting()
         fun upSystemUiVisibility()
         fun exitSearchMenu()
         fun showMenuBar()

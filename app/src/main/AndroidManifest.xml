@@ -284,11 +284,12 @@
             android:name=".ui.book.source.debug.BookSourceDebugActivity"
             android:launchMode="singleTop"
             android:screenOrientation="behind" />
-        <!-- 目录 -->
+        <!-- 目录：阅读页抽屉需要透明窗口承载（drawerMode），全屏模式由 initTheme 覆写为正常不透明主题 -->
         <activity
             android:name=".ui.book.toc.TocActivity"
             android:launchMode="singleTop"
-            android:screenOrientation="behind" />
+            android:screenOrientation="behind"
+            android:theme="@style/AppTheme.Transparent" />
         <!-- 正文搜索 -->
         <activity
             android:name=".ui.book.searchContent.SearchContentActivity"

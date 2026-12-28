@@ -171,24 +171,27 @@ class PageView(context: Context) : FrameLayout(context) {
             ViewCompat.setOnApplyWindowInsetsListener(binding.vwRoot, null)
             return
         }
-        if (AppConfig.paddingDisplayCutouts) {
-            binding.vwRoot.setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        binding.vwRoot.setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
+            val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            // 窗口固定 SHORT_EDGES（内容延伸进刘海）；readBodyToLh 与 paddingDisplayCutouts 两个旧开关
+            // 在此合并为一次文字避让计算：任一要求避让即按刘海留白，vwStatusBar/vwNavigationBar 各自占位，不二次叠加
+            val avoidCutout = !ReadBookConfig.readBodyToLh || AppConfig.paddingDisplayCutouts
+            if (avoidCutout) {
                 binding.vwRoot.setPadding(
-                    insets.left,
-                    if (binding.vwStatusBar.isGone) insets.top else 0,
-                    insets.right,
-                    insets.bottom
+                    cutout.left,
+                    if (binding.vwStatusBar.isGone) cutout.top else 0,
+                    cutout.right,
+                    cutout.bottom
                 )
-                if (isMainView) {
-                    readBookActivity?.upBookmarkIndicator()
-                }
-                windowInsets
+            } else {
+                binding.vwRoot.setPadding(0, 0, 0, 0)
             }
-        } else {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.vwRoot, null)
-            binding.vwRoot.setPadding(0, 0, 0, 0)
+            if (isMainView) {
+                readBookActivity?.upBookmarkIndicator()
+            }
+            windowInsets
         }
+        binding.vwRoot.requestApplyInsets()
     }
 
     private fun upTipStyle() = binding.run {

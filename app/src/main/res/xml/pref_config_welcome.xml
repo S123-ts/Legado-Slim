@@ -6,7 +6,6 @@
         android:clickable="false"
         android:defaultValue="500"
         android:key="welcomeShowTime"
-        android:summary="@string/welcome_show_time_summary"
         android:title="@string/welcome_show_time"
         app:MaxValue="800"
         app:MinValue="0"
@@ -18,7 +17,6 @@
     <io.legado.app.lib.prefs.SwitchPreference
         android:defaultValue="false"
         android:key="customWelcome"
-        android:summary="@string/custom_welcome_summary"
         android:title="@string/custom_welcome"
         app:allowDividerAbove="false"
         app:allowDividerBelow="false"
@@ -42,7 +40,6 @@
         <io.legado.app.lib.prefs.SwitchPreference
             android:defaultValue="true"
             android:key="welcomeShowText"
-            android:summary="@string/welcome_text"
             android:title="@string/show_welcome_text"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false"
@@ -51,7 +48,6 @@
         <io.legado.app.lib.prefs.SwitchPreference
             android:defaultValue="true"
             android:key="welcomeShowIcon"
-            android:summary="@string/show_default_book_icon"
             android:title="@string/show_icon"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false"
@@ -77,7 +73,6 @@
         <io.legado.app.lib.prefs.SwitchPreference
             android:defaultValue="true"
             android:key="welcomeShowTextDark"
-            android:summary="@string/welcome_text"
             android:title="@string/show_welcome_text"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false"
@@ -86,7 +81,6 @@
         <io.legado.app.lib.prefs.SwitchPreference
             android:defaultValue="true"
             android:key="welcomeShowIconDark"
-            android:summary="@string/show_default_book_icon"
             android:title="@string/show_icon"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false"

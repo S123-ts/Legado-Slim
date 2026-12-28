@@ -111,6 +111,18 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
                 return true
             }
             when (preference.key) {
+                "readConfig" -> startActivity<ConfigActivity> {
+                    putExtra("configTag", ConfigTag.READ_CONFIG)
+                }
+
+                "aloudConfig" -> startActivity<ConfigActivity> {
+                    putExtra("configTag", ConfigTag.ALOUD_CONFIG)
+                }
+
+                "backup_restore" -> startActivity<ConfigActivity> {
+                    putExtra("configTag", ConfigTag.BACKUP_CONFIG)
+                }
+
                 "bookSourceManage" -> startActivity<BookSourceActivity>()
                 "replaceManage" -> startActivity<ReplaceRuleActivity>()
                 "txtTocRuleManage" -> startActivity<TxtTocRuleActivity>()

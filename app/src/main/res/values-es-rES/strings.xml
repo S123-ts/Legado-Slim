@@ -7,7 +7,6 @@
     <string name="tip_perm_request_storage">Legado necesita de acceso de almacenamineto para buscar y leer libros. Por favor, diríjase a los "Ajustes de la aplicación" para conceder el "Permiso de almacenamineto".</string>
 
     <!--Other-->
-    <string name="menu_import_old">Importar datos de Legado</string>
     <string name="backup_path">Respaldar para</string>
     <string name="select_backup_path">Por favor, seleccione una carpeta de respaldo.</string>
     <string name="menu_import_old_version">Importar desde legado</string>
@@ -50,9 +49,6 @@
     <string name="action_download">Descargar</string>
     <string name="layout_list">Lista</string>
     <string name="layout_grid3">Grid-3</string>
-    <string name="layout_grid4">Grid-4</string>
-    <string name="layout_grid5">Grid-5</string>
-    <string name="layout_grid6">Grid-6</string>
     <string name="bookshelf_layout">Layout</string>
     <string name="view">Vista</string>
     <string name="book_local">Importar libros</string>
@@ -104,7 +100,6 @@
     <string name="toc_volume_tag_summary">%1$s · %2$s</string>
     <string name="toc_expand_volume">Expandir volumen</string>
     <string name="toc_collapse_volume">Contraer volumen</string>
-    <string name="interface_setting">Interfaz</string>
     <string name="brightness">Brillo</string>
     <string name="chapter_list">Capítulos</string>
     <string name="next_chapter">Próximo</string>
@@ -132,7 +127,6 @@
     <string name="can_not_share">Error al compartir</string>
     <string name="add_url">Añadir Url</string>
     <string name="add_book_url">Añadir Url de libro</string>
-    <string name="background">Segundo plano</string>
     <string name="author">Autor</string>
     <string name="author_show">Autor: %s</string>
     <string name="aloud_stop">Voz detelendia</string>
@@ -194,13 +188,11 @@
     <string name="bookshelf_px_3">Ordenar manualmente</string>
     <string name="searchHistory">Historial de búsqueda</string>
     <string name="clear">Limpiar</string>
-    <string name="showTitle">Mostrar título de libro en texto</string>
     <string name="no_last_chapter">Sin último capítulo.</string>
     <string name="showLine">Divisor de pantalla</string>
     <string name="dark_status_icon">Oscurecer ícono de barra de estado</string>
     <string name="content">Contenido</string>
     <string name="copy_text">Copiar</string>
-    <string name="download_all">Bajar todo</string>
     <string name="text_bg_style">Color de fondo (mantén pulsado para personalizar)</string>
     <string name="immersion_status_bar">Barra de estado inmersiva</string>
     <string name="loading">Cargando…</string>
@@ -215,8 +207,6 @@
     <string name="text">Texto</string>
     <string name="right">Derecha</string>
     <string name="left">Izquierda</string>
-    <string name="bottom">Parte inferior</string>
-    <string name="top">Parte superior</string>
     <string name="padding">Espaciado</string>
     <string name="padding_top">Espacio superior</string>
     <string name="padding_bottom">Espacio inferior</string>
@@ -269,7 +259,6 @@
     <string name="go_to_top">Ir al principio</string>
     <string name="go_to_bottom">Ir al final</string>
     <string name="read_y">Leído: %s</string>
-    <string name="finish">Listo</string>
     <string name="local_book">Libros locales</string>
     <string name="status_bar_immersion">El color de la barra de estado se vuelve transparente</string>
     <string name="imm_navigation_bar">barra de navegación de inmersión</string>
@@ -362,7 +351,6 @@
     <string name="import_by_qr_code">Importar desde código QR</string>
     <string name="share_selected_source">Compartir fuentes seleccionadas</string>
     <string name="scan_qr_code">Escanear código QR</string>
-    <string name="theme">Tema</string>
     <string name="theme_mode">Tipo de tema</string>
     <string name="theme_mode_desc">Seleccione el tema que prefiera</string>
     <string name="discovery">Descubrir</string>
@@ -388,7 +376,6 @@
     <string name="select_folder">Seleccione una carpeta</string>
     <string name="select_file">Seleccione un archivo</string>
     <string name="restore_default">Restaurar valores predeterminados</string>
-    <string name="black">Negro</string>
     <string name="content_empty">Sin contenido</string>
     <string name="chapter_list_empty">Capítulos sin contenido</string>
     <string name="text_letter_spacing">Espaciado de palabras</string>
@@ -440,7 +427,6 @@
     <string name="export">Exportar</string>
     <string name="load_toc">Cargar capítulos</string>
     <string name="load_info">Cargar detalles del libro</string>
-    <string name="tts">TTS</string>
     <string name="rss_source">Fuente de suscripción</string>
     <string name="rss_source_edit">Editar fuente de suscripción</string>
     <string name="screen">Filtro</string>
@@ -457,7 +443,6 @@
     <string name="book_type">Tipo:</string>
     <string name="to_backstage">Fondo</string>
     <string name="importing">Importando</string>
-    <string name="exporting">Exportando</string>
     <string name="custom_page_key">Defina qué botones pasan de página</string>
     <string name="prev_page_key">Botón de página anterior</string>
     <string name="next_page_key">Botón de página siguiente</string>
@@ -481,7 +466,6 @@
     <string name="chinese_converter">Conversión a simplificada</string>
     <string name="change_icon_error">El ícono es un ícono vectorial, que no era compatible antes de Android 8.0</string>
     <string name="aloud_config">Speech settings</string>
-    <string name="main_activity">Start page</string>
     <string name="selectText">Long Tap to select text</string>
     <string name="header">Header</string>
     <string name="main_body">Content</string>
@@ -504,7 +488,6 @@
     <string name="title_left">Left</string>
     <string name="title_center">Center</string>
     <string name="title_hide">Hide</string>
-    <string name="add_to_group">Add to Group</string>
     <string name="change_group">Group settings</string>
     <string name="view_toc">View Chapters</string>
     <string name="bar_elevation">Navigation bar shadow</string>
@@ -643,12 +626,9 @@
     <string name="hide_when_status_bar_show">Ocultar cuando se muestra la barra de estado</string>
     <string name="reverse_toc">TOC inverso</string>
     <string name="show_discovery">Mostrar</string>
-    <string name="style">Formato</string>
-    <string name="group_style">Formato de grupo</string>
     <string name="export_file_name">Exportar nombre de archivo</string>
     <string name="reset">Restablecer</string>
     <string name="null_url">URL nula</string>
-    <string name="dict">字典</string>
     <string name="unknown_error">未知错误</string>
     <string name="end">end</string>
     <string name="custom_group_summary">关闭替换分组/开启添加分组</string>
@@ -696,7 +676,6 @@
     <string name="full_screen">全屏</string>
     <string name="open_fun">打开方式</string>
     <string name="use_browser_open">是否使用外部浏览器打开?</string>
-    <string name="see">查看</string>
     <string name="open">打开</string>
     <string name="del_login_header">删除登录头</string>
     <string name="show_login_header">查看登录头</string>

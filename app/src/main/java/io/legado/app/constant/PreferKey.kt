@@ -260,6 +260,7 @@ object PreferKey {
     const val showReadTitleChapterNameOnly = "showReadTitleChapterNameOnly"
     const val readBarStyleFollowPage = "readBarStyleFollowPage"
     const val showBookMemo = "showBookMemo"
+    const val followSystemBrightness = "followSystemBrightness"
     const val wallpaperColorBackup = "wallpaperColorBackup"
     const val contentSelectSpeakMod = "contentReadAloudMod"
     const val highlightLastStyle = "highlightLastStyle"

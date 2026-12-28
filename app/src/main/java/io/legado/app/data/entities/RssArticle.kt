@@ -25,7 +25,7 @@ data class RssArticle(
     var group: String = "默认分组",
     var read: Boolean = false,
     override var variable: String? = null,
-    /**类型 0网页，1图片，2视频**/
+    /**类型 0网页，1图片**/
     @ColumnInfo(defaultValue = "0")
     var type: Int = 0,
     /**阅读进度**/

@@ -4,19 +4,24 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginLeft="6dp"
+    android:layout_marginTop="2dp"
+    android:layout_marginRight="6dp"
+    android:layout_marginBottom="2dp"
     android:gravity="center"
     android:orientation="vertical"
     android:focusable="true"
-    android:background="@drawable/bg_item_focused_on_tv">
+    android:background="@drawable/bg_item_focused_on_tv"
+    tools:ignore="RtlHardcoded">
 
     <LinearLayout
         android:id="@+id/ll_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingLeft="10dp"
-        android:paddingRight="10dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:background="@drawable/bg_find_book_group"
         android:orientation="horizontal"
         android:gravity="center_vertical">

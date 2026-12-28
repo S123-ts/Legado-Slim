@@ -19,6 +19,8 @@ import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookCollection
+import io.legado.app.data.entities.BookCollectionBook
 import io.legado.app.data.entities.BookGroup
 import io.legado.app.data.entities.BookSource
 import io.legado.app.databinding.ActivityArrangeBookBinding
@@ -32,8 +34,6 @@ import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.model.AutoTask
-import io.legado.app.ui.book.group.GroupManageDialog
-import io.legado.app.ui.book.group.GroupSelectDialog
 import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.main.filterBooksForTocUpdate
@@ -57,6 +57,7 @@ import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -72,19 +73,15 @@ class BookshelfManageActivity :
     PopupMenu.OnMenuItemClickListener,
     SelectActionBar.CallBack,
     BookAdapter.CallBack,
-    SourcePickerDialog.Callback,
-    GroupSelectDialog.CallBack {
+    SourcePickerDialog.Callback {
 
     override val binding by viewBinding(ActivityArrangeBookBinding::inflate)
     override val viewModel by viewModels<BookshelfManageViewModel>()
-    override val groupList: ArrayList<BookGroup> = arrayListOf()
-    private val groupRequestCode = 22
-    private val addToGroupRequestCode = 34
-    private val removeToGroupRequestCode = 42
+    private var collections: List<BookCollection> = emptyList()
+    private var collectionLinks: List<BookCollectionBook> = emptyList()
     private val adapter by lazy { BookAdapter(this, this) }
     private val itemTouchCallback by lazy { ItemTouchCallback(adapter) }
     private var booksFlowJob: Job? = null
-    private var menu: Menu? = null
     private val searchView: SearchView by lazy {
         binding.titleBar.findViewById(R.id.search_view)
     }
@@ -109,18 +106,18 @@ class BookshelfManageActivity :
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
-        viewModel.groupId = intent.getLongExtra("groupId", -1)
+        viewModel.groupId = intent.getLongExtra("groupId", BookGroup.IdAll)
         lifecycleScope.launch {
             viewModel.groupName = withContext(IO) {
                 appDb.bookGroupDao.getByID(viewModel.groupId)?.groupName
-                    ?: getString(R.string.no_group)
+                    ?: getString(R.string.all)
             }
             upTitle()
         }
         initSearchView()
         initRecyclerView()
         initOtherView()
-        initGroupData()
+        initCollectionData()
         upBookDataByGroupId()
     }
 
@@ -155,10 +152,8 @@ class BookshelfManageActivity :
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        this.menu = menu
         menu.findItem(R.id.menu_open_book_info_by_click_title)?.isChecked =
             AppConfig.openBookInfoByClickTitle
-        upMenu()
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -171,7 +166,7 @@ class BookshelfManageActivity :
     }
 
     override fun onClickSelectBarMainAction() {
-        selectGroup(groupRequestCode, 0)
+        showAddToCollectionPicker(adapter.selection)
     }
 
     private fun upTitle() {
@@ -209,7 +204,7 @@ class BookshelfManageActivity :
     }
 
     private fun initOtherView() {
-        binding.selectActionBar.setMainActionText(R.string.move_to_group)
+        binding.selectActionBar.setMainActionText(R.string.add_to_collection)
         binding.selectActionBar.inflateMenu(R.menu.bookshelf_menage_sel)
         binding.selectActionBar.setOnMenuItemClickListener(this)
         binding.selectActionBar.setCallBack(this)
@@ -220,15 +215,17 @@ class BookshelfManageActivity :
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    private fun initGroupData() {
+    private fun initCollectionData() {
         lifecycleScope.launch {
-            appDb.bookGroupDao.flowAll().catch {
-                AppLog.put("书架管理界面获取分组数据失败\n${it.localizedMessage}", it)
-            }.flowOn(IO).conflate().collect {
-                groupList.clear()
-                groupList.addAll(it)
+            combine(
+                appDb.bookCollectionDao.flowAll(),
+                appDb.bookCollectionDao.flowAllLinks(),
+            ) { cols, links -> cols to links }.catch {
+                AppLog.put("书架管理界面获取书组数据失败\n${it.localizedMessage}", it)
+            }.flowOn(IO).conflate().collect { (cols, links) ->
+                collections = cols
+                collectionLinks = links
                 adapter.notifyDataSetChanged()
-                upMenu()
             }
         }
     }
@@ -287,7 +284,6 @@ class BookshelfManageActivity :
 
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
             R.id.menu_open_book_info_by_click_title -> {
                 AppConfig.openBookInfoByClickTitle = !item.isChecked
                 adapter.notifyItemRangeChanged(0, adapter.itemCount)
@@ -303,14 +299,6 @@ class BookshelfManageActivity :
                     )
                 }
             }
-
-            else -> if (item.groupId == R.id.menu_group) {
-                viewModel.groupName = item.title.toString()
-                upTitle()
-                viewModel.groupId =
-                    appDb.bookGroupDao.getByName(item.title.toString())?.groupId ?: 0
-                upBookDataByGroupId()
-            }
         }
         return super.onCompatOptionsItemSelected(item)
     }
@@ -324,8 +312,8 @@ class BookshelfManageActivity :
             R.id.menu_update_disable ->
                 viewModel.upCanUpdate(adapter.selection, false)
 
-            R.id.menu_add_to_group -> selectGroup(addToGroupRequestCode, 0)
-            R.id.menu_remove_to_group -> selectGroup(removeToGroupRequestCode, 0)
+            R.id.menu_add_to_collection -> showAddToCollectionPicker(adapter.selection)
+            R.id.menu_remove_from_collection -> showRemoveFromCollectionPicker(adapter.selection)
             R.id.menu_change_source -> showDialogFragment<SourcePickerDialog>()
             R.id.menu_clear_cache -> viewModel.clearCache(adapter.selection)
             R.id.menu_persist_covers -> viewModel.persistNetworkCovers(adapter.selection)
@@ -407,15 +395,6 @@ class BookshelfManageActivity :
         toastOnUi(getString(R.string.update_book_info_toc_submitted, books.size))
     }
 
-    private fun upMenu() {
-        menu?.findItem(R.id.menu_book_group)?.subMenu?.let { subMenu ->
-            subMenu.removeGroup(R.id.menu_group)
-            groupList.forEach { bookGroup ->
-                subMenu.add(R.id.menu_group, bookGroup.order, Menu.NONE, bookGroup.groupName)
-            }
-        }
-    }
-
     private fun alertDelSelection() {
         alert(titleResource = R.string.draw, messageResource = R.string.sure_del) {
             val checkBox = CheckBox(this@BookshelfManageActivity).apply {
@@ -435,42 +414,106 @@ class BookshelfManageActivity :
         }
     }
 
-    override fun selectGroup(requestCode: Int, groupId: Long) {
-        showDialogFragment(
-            GroupSelectDialog(groupId, requestCode)
-        )
+    override fun getCollectionNames(bookUrl: String): String {
+        val ids = collectionLinks
+            .filter { it.bookUrl == bookUrl }
+            .mapTo(HashSet()) { it.collectionId }
+        return collections.filter { it.id in ids }.joinToString(",") { it.name }
     }
 
-    override fun upGroup(requestCode: Int, groupId: Long) {
-        when (requestCode) {
-            groupRequestCode -> adapter.selection.let { books ->
-                val array = Array(books.size) {
-                    books[it].copy(group = groupId)
-                }
-                viewModel.updateBook(*array)
-            }
+    override fun selectCollection(book: Book) {
+        showAddToCollectionPicker(listOf(book))
+    }
 
-            adapter.groupRequestCode -> {
-                adapter.actionItem?.let {
-                    viewModel.updateBook(it.copy(group = groupId))
+    private fun showAddToCollectionPicker(books: List<Book>) {
+        if (books.isEmpty()) return
+        val options = collections.map { it.name } + getString(R.string.create_collection)
+        alert(titleResource = R.string.add_to_collection) {
+            items(options) { dialog, _, index ->
+                dialog.dismiss()
+                if (index == collections.size) {
+                    showCreateCollectionDialog(books)
+                } else {
+                    val collection = collections[index]
+                    lifecycleScope.launch {
+                        withContext(IO) {
+                            appDb.bookCollectionDao.addBooks(
+                                collection.id,
+                                books.map { it.bookUrl }
+                            )
+                        }
+                        toastOnUi(R.string.success)
+                    }
                 }
             }
+            cancelButton()
+        }
+    }
 
-            addToGroupRequestCode -> adapter.selection.let { books ->
-                val array = Array(books.size) { index ->
-                    val book = books[index]
-                    book.copy(group = book.group or groupId)
-                }
-                viewModel.updateBook(*array)
+    private fun showRemoveFromCollectionPicker(books: List<Book>) {
+        if (books.isEmpty()) return
+        if (collections.isEmpty()) {
+            toastOnUi(R.string.collection_empty_list)
+            return
+        }
+        val selectedUrls = books.mapTo(HashSet()) { it.bookUrl }
+        val candidates = collections.filter { collection ->
+            collectionLinks.any {
+                it.collectionId == collection.id && it.bookUrl in selectedUrls
             }
+        }
+        if (candidates.isEmpty()) {
+            toastOnUi(R.string.collection_not_in_any)
+            return
+        }
+        val options = candidates.map { it.name }
+        alert(titleResource = R.string.remove_from_collection) {
+            items(options) { dialog, _, index ->
+                dialog.dismiss()
+                val collection = candidates[index]
+                lifecycleScope.launch {
+                    withContext(IO) {
+                        appDb.bookCollectionDao.removeBooks(
+                            collection.id,
+                            books.map { it.bookUrl }
+                        )
+                    }
+                    toastOnUi(R.string.success)
+                }
+            }
+            cancelButton()
+        }
+    }
 
-            removeToGroupRequestCode -> adapter.selection.let { books ->
-                val array = Array(books.size) { index ->
-                    val book = books[index]
-                    book.copy(group = book.group and groupId.inv())
+    private fun showCreateCollectionDialog(books: List<Book>) {
+        val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
+            editView.hint = getString(R.string.collection_name)
+        }
+        alert(titleResource = R.string.create_collection) {
+            customView { alertBinding.root }
+            okButton {
+                val name = alertBinding.editView.text?.toString()?.trim().orEmpty()
+                if (name.isEmpty()) {
+                    toastOnUi(R.string.collection_name_empty)
+                    return@okButton
                 }
-                viewModel.updateBook(*array)
+                lifecycleScope.launch {
+                    withContext(IO) {
+                        val collectionId = appDb.bookCollectionDao.insert(
+                            BookCollection(
+                                name = name,
+                                order = appDb.bookCollectionDao.maxOrder() + 1,
+                            )
+                        )
+                        appDb.bookCollectionDao.addBooks(
+                            collectionId,
+                            books.map { it.bookUrl }
+                        )
+                    }
+                    toastOnUi(R.string.success)
+                }
             }
+            cancelButton()
         }
     }
 

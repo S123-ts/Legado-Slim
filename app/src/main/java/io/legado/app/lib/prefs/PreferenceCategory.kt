@@ -1,6 +1,7 @@
 package io.legado.app.lib.prefs
 
 import android.content.Context
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.widget.TextView
@@ -28,7 +29,14 @@ class PreferenceCategory(context: Context, attrs: AttributeSet) :
         if (view is TextView) {
             view.text = title
             if (view.isInEditMode) return
-            view.setTextColor(context.accentColor)
+            // 只用字号/字重/颜色区分层级：顶层分类加粗强调，嵌套子分类略小、降透明度，不插额外行
+            val nested = parent is PreferenceCategory
+            view.setTextColor(
+                if (nested) ColorUtils.withAlpha(context.accentColor, 0.78f)
+                else context.accentColor,
+            )
+            view.textSize = if (nested) 13f else 14f
+            view.setTypeface(null, if (nested) Typeface.NORMAL else Typeface.BOLD)
             view.isVisible = !title.isNullOrEmpty()
 
             val da = holder.findViewById(R.id.preference_divider_above)
@@ -45,7 +53,7 @@ class PreferenceCategory(context: Context, attrs: AttributeSet) :
             }
             if (da is View) {
                 da.setBackgroundColor(dividerColor)
-                da.isVisible = holder.isDividerAllowedAbove
+                da.isVisible = holder.isDividerAllowedAbove && !nested
             }
             val db = holder.findViewById(R.id.preference_divider_below)
             if (db is View) {

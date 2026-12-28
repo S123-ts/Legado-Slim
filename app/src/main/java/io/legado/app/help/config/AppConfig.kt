@@ -343,10 +343,17 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             )
         }
 
+    /**
+     * 书架排列方式：0 列表，3 网格三列。
+     * 兼容旧配置：旧的紧凑列表(1)归为列表，旧的网格 2/3/4/5/6 统一归为网格三列(3)。
+     */
     var bookshelfLayout: Int
-        get() = appCtx.getPrefInt(PreferKey.bookshelfLayout, 0)
+        get() {
+            val raw = appCtx.getPrefInt(PreferKey.bookshelfLayout, 0)
+            return if (raw == 0 || raw == 1) 0 else 3
+        }
         set(value) {
-            appCtx.putPrefInt(PreferKey.bookshelfLayout, value)
+            appCtx.putPrefInt(PreferKey.bookshelfLayout, if (value == 0) 0 else 3)
         }
 
     var saveTabPosition: Int

@@ -20,6 +20,7 @@ import io.legado.app.constant.AppLog
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.disableAutoFill
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.setBackgroundKeepPadding
@@ -85,7 +86,11 @@ abstract class BaseDialogFragment(
             view.findViewById<View>(R.id.vw_bg)?.setOnClickListener(null)
             view.setOnClickListener { dismiss() }
         } else if (!AppConfig.isEInkMode) {
-            view.setBackgroundColor(ThemeStore.backgroundColor())
+            val bgColor = ThemeStore.backgroundColor()
+            // 夜间纯黑/极暗主题下弹窗与页面同色会失去边界，弹窗改用夜间卡片色
+            view.setBackgroundColor(
+                if (AppConfig.isNightTheme) ColorUtils.nightCardColor(bgColor) else bgColor
+            )
         }
         onFragmentCreated(view, savedInstanceState)
         observeLiveBus()

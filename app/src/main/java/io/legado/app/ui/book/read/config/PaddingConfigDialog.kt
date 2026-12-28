@@ -19,7 +19,7 @@ import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
-import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.postEvent
@@ -75,7 +75,6 @@ class PaddingConfigDialog : BaseDialogFragment(R.layout.dialog_read_padding) {
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        (activity as ReadBookActivity).bottomDialog++
         initView()
         bindRegion(Region.BODY)
     }
@@ -92,7 +91,7 @@ class PaddingConfigDialog : BaseDialogFragment(R.layout.dialog_read_padding) {
     override fun onDismiss(dialog: DialogInterface) {
         finishPendingBodyEdit()
         ReadBookConfig.save()
-        (activity as ReadBookActivity).bottomDialog--
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
         super.onDismiss(dialog)
     }
 

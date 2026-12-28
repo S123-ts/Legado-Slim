@@ -8,13 +8,15 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
-import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.activity.viewModels
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppConst.charsets
@@ -50,7 +52,6 @@ import io.legado.app.utils.isTv
 import io.legado.app.utils.setLightStatusBar
 import io.legado.app.utils.setNavigationBarColorAuto
 import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
-import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -91,13 +92,52 @@ abstract class BaseReadBookActivity :
     protected val menuLayoutIsVisible
         get() = bottomDialog > 0 || binding.readMenu.isVisible || binding.searchMenu.bottomMenuVisible
 
-    var bottomDialog = 0
-        set(value) {
-            if (field != value) {
-                field = value
+    /** 当前阅读页底部面板凭证：统一托管 bottomDialog，弹窗不再自行增删计数 */
+    var activeReaderPanel: DialogFragment? = null
+        private set
+
+    val bottomDialog: Int
+        get() = if (activeReaderPanel != null) 1 else 0
+
+    /**
+     * 统一打开阅读页底部面板：先移交凭证再关闭旧面板，旧面板迟到的 onDismiss 不会清掉新引用。
+     */
+    fun openReaderPanel(panel: DialogFragment) {
+        val old = activeReaderPanel
+        activeReaderPanel = panel
+        if (old != null && old !== panel) {
+            old.dismissAllowingStateLoss()
+        }
+        panel.show(supportFragmentManager, panel::class.java.simpleName)
+        onBottomDialogChange()
+    }
+
+    /** 面板关闭时由弹窗回调：只有仍是当前凭证才清空并通知 */
+    fun closeReaderPanel(panel: DialogFragment) {
+        if (activeReaderPanel === panel) {
+            activeReaderPanel = null
+            if (!isFinishing && !isDestroyed) {
                 onBottomDialogChange()
             }
         }
+    }
+
+    /**
+     * 查找阅读面板下最顶层仍在展示的子 DialogFragment（字体选择、提示、引擎选择等三级弹窗
+     * 走父面板的 childFragmentManager，不在 [activeReaderPanel] 凭证内）。
+     * 返回键应先关闭它们，避免父面板先被关闭导致层级错乱或子弹窗残留。
+     */
+    fun findTopChildDialog(panel: Fragment): DialogFragment? {
+        val children = panel.childFragmentManager.fragments
+        for (i in children.indices.reversed()) {
+            val child = children[i]
+            if (!child.isAdded) continue
+            findTopChildDialog(child)?.let { return it }
+            if (child is DialogFragment && child.dialog?.isShowing == true) return child
+        }
+        return null
+    }
+
     private val selectBookFolderResult = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             ReadBook.book?.let { book ->
@@ -117,6 +157,8 @@ abstract class BaseReadBookActivity :
         setOrientation()
         upLayoutInDisplayCutoutMode()
         super.onCreate(savedInstanceState)
+        // 阅读页内容延伸进系统栏，由 PageView / 浮层自行按 insets 避让（覆盖 BaseActivity.setupSystemBar 的 fit 设置）
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding.navigationBar.setOnApplyWindowInsetsListenerCompat { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updateLayoutParams {
@@ -124,6 +166,12 @@ abstract class BaseReadBookActivity :
             }
             windowInsets
         }
+    }
+
+    override fun setupSystemBar() {
+        super.setupSystemBar()
+        // 配置变化 / 多窗口切换时 BaseActivity 会重新调用 setupSystemBar，这里保持阅读页始终 edge-to-edge
+        WindowCompat.setDecorFitsSystemWindows(window, false)
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -160,15 +208,15 @@ abstract class BaseReadBookActivity :
     }
 
     fun showPaddingConfig() {
-        showDialogFragment<PaddingConfigDialog>()
+        openReaderPanel(PaddingConfigDialog())
     }
 
     fun showBgTextConfig() {
-        showDialogFragment<BgTextConfigDialog>()
+        openReaderPanel(BgTextConfigDialog())
     }
 
     fun showClickRegionalConfig() {
-        showDialogFragment<ClickActionConfigDialog>()
+        openReaderPanel(ClickActionConfigDialog())
     }
 
     private fun showCustomPageKeyConfig() {
@@ -192,21 +240,19 @@ abstract class BaseReadBookActivity :
         toolBarHide: Boolean = true,
         useBgMeanColor: Boolean = false
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.run {
-                if (toolBarHide && ReadBookConfig.hideNavigationBar) {
-                    hide(WindowInsets.Type.navigationBars())
-                } else {
-                    show(WindowInsets.Type.navigationBars())
-                }
-                if (toolBarHide && ReadBookConfig.hideStatusBar) {
-                    hide(WindowInsets.Type.statusBars())
-                } else {
-                    show(WindowInsets.Type.statusBars())
-                }
-            }
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (toolBarHide && ReadBookConfig.hideNavigationBar) {
+            controller.hide(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.navigationBars())
         }
-        upSystemUiVisibilityO(isInMultiWindow, toolBarHide)
+        if (toolBarHide && ReadBookConfig.hideStatusBar) {
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        }
         if (toolBarHide) {
             setLightStatusBar(ReadBookConfig.durConfig.curStatusIconDark())
         } else {
@@ -221,29 +267,6 @@ abstract class BaseReadBookActivity :
                 }
             setLightStatusBar(ColorUtils.isColorLight(statusBarColor))
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun upSystemUiVisibilityO(
-        isInMultiWindow: Boolean,
-        toolBarHide: Boolean = true
-    ) {
-        var flag = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_IMMERSIVE
-                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
-        if (!isInMultiWindow) {
-            flag = flag or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-        }
-        if (ReadBookConfig.hideNavigationBar) {
-            flag = flag or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            if (toolBarHide) {
-                flag = flag or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            }
-        }
-        if (ReadBookConfig.hideStatusBar && toolBarHide) {
-            flag = flag or View.SYSTEM_UI_FLAG_FULLSCREEN
-        }
-        window.decorView.systemUiVisibility = flag
     }
 
     override fun upNavigationBarColor() {
@@ -276,11 +299,9 @@ abstract class BaseReadBookActivity :
     private fun upLayoutInDisplayCutoutMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = if (ReadBookConfig.readBodyToLh) {
+                // 窗口固定延伸进刘海（SHORT_EDGES），是否让正文避开刘海由 PageView 按旧开关合并计算
+                layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                } else {
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-                }
             }
         }
     }

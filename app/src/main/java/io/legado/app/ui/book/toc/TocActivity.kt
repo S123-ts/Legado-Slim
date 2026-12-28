@@ -3,10 +3,19 @@
 package io.legado.app.ui.book.toc
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
 import androidx.activity.viewModels
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentPagerAdapter
 import com.google.android.material.tabs.TabLayout
@@ -19,6 +28,7 @@ import io.legado.app.help.book.isPdf
 import io.legado.app.help.book.isLocalTxt
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.about.AppLogDialog
@@ -26,6 +36,7 @@ import io.legado.app.ui.book.toc.rule.TxtTocRuleDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.widget.dialog.WaitDialog
 import io.legado.app.utils.applyTint
+import io.legado.app.utils.dpToPx
 import io.legado.app.utils.gone
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -40,6 +51,11 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
     private lateinit var tabLayout: TabLayout
     private var menu: Menu? = null
     private var searchView: SearchView? = null
+    private var drawerClosing = false
+    private var drawerWidth = 0
+    internal val drawerMode by lazy {
+        intent.getBooleanExtra(EXTRA_DRAWER_MODE, false)
+    }
     private val waitDialog by lazy { WaitDialog(this) }
     private val exportDir = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
@@ -48,6 +64,51 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
                 2 -> viewModel.saveBookmarkMd(uri)
             }
         }
+    }
+
+    override fun shouldShowWindowBackground(): Boolean {
+        return if (drawerMode) false else super.shouldShowWindowBackground()
+    }
+
+    /** 抽屉窗口须保持透明，背景图会铺满整个窗口盖住下层阅读页。 */
+    override fun upBackgroundImage() {
+        if (drawerMode) return
+        super.upBackgroundImage()
+    }
+
+    /**
+     * 抽屉模式使用透明主题（清单里 TocActivity 已声明 AppTheme.Transparent，ActivityRecord 才按半透明处理、
+     * 下层阅读页不会被隐藏）；全屏模式仍走基类正常主题与不透明底色，行为不变。
+     */
+    override fun initTheme() {
+        if (drawerMode) {
+            setTheme(R.style.AppTheme_Transparent)
+        } else {
+            super.initTheme()
+        }
+    }
+
+    /** 抽屉模式沿用阅读页沉浸式：隐藏系统栏，避免打开抽屉时状态栏/导航栏弹出压住内容。 */
+    override fun setupSystemBar() {
+        if (!drawerMode) {
+            super.setupSystemBar()
+            return
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideDrawerSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // 首次 hide 在窗口 attach 前可能不生效，获得焦点后再隐藏一次
+        if (hasFocus && drawerMode) hideDrawerSystemBars()
+    }
+
+    private fun hideDrawerSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -72,6 +133,65 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
         intent.getStringExtra("bookUrl")?.let {
             viewModel.initBook(it)
         }
+        if (drawerMode) setupDrawerMode()
+    }
+
+    /** 阅读页目录抽屉：透明窗口 + 左对齐定宽内容 + 右侧 scrim，240ms 滑入滑出。 */
+    private fun setupDrawerMode() {
+        drawerWidth = minOf(340.dpToPx(), (resources.displayMetrics.widthPixels * 0.82f).toInt())
+        binding.llTocContent.setBackgroundColor(backgroundColor)
+        binding.llTocContent.updateLayoutParams<FrameLayout.LayoutParams> {
+            width = drawerWidth
+            gravity = Gravity.START or Gravity.TOP
+        }
+        binding.vDrawerScrim.visible()
+        binding.vDrawerScrim.alpha = 0f
+        binding.vDrawerScrim.setOnClickListener { closeDrawer() }
+        // 横屏挖孔/刘海避让：抽屉内容只让出左侧 cutout，不改变窗口其余区域
+        ViewCompat.setOnApplyWindowInsetsListener(binding.llTocContent) { view, insets ->
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(cutout.left, cutout.top, 0, 0)
+            insets
+        }
+        window.setWindowAnimations(0)
+        binding.llTocContent.doOnPreDraw {
+            binding.llTocContent.translationX = -drawerWidth.toFloat()
+            binding.llTocContent.animate().translationX(0f)
+                .setDuration(DRAWER_ANIM_DURATION)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+            binding.vDrawerScrim.animate().alpha(1f)
+                .setDuration(DRAWER_ANIM_DURATION)
+                .start()
+        }
+    }
+
+    private fun closeDrawer() {
+        setResult(RESULT_CANCELED)
+        finish()
+    }
+
+    override fun finish() {
+        if (!drawerMode || drawerClosing || isFinishing) {
+            super.finish()
+            return
+        }
+        drawerClosing = true
+        val content = binding.llTocContent
+        content.animate().translationX(-content.width.coerceAtLeast(1).toFloat())
+            .setDuration(DRAWER_ANIM_DURATION)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction { finishDrawerNow() }
+            .start()
+        binding.vDrawerScrim.animate().alpha(0f)
+            .setDuration(DRAWER_ANIM_DURATION)
+            .start()
+    }
+
+    private fun finishDrawerNow() {
+        super.finish()
+        // 须在 finish 之后调用才生效，避免系统默认转场盖掉抽屉滑出后的透明收尾
+        overridePendingTransition(0, 0)
     }
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
@@ -80,7 +200,12 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
         val search = menu.findItem(R.id.menu_search)
         searchView = (search.actionView as SearchView).apply {
             applyTint(primaryTextColor)
-            maxWidth = resources.displayMetrics.widthPixels
+            // 抽屉模式下搜索框不能超出抽屉宽度，否则会被内容容器裁掉
+            maxWidth = if (drawerMode && drawerWidth > 0) {
+                drawerWidth
+            } else {
+                resources.displayMetrics.widthPixels
+            }
             onActionViewCollapsed()
             setOnCloseListener {
                 tabLayout.visible()
@@ -249,6 +374,11 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
             }
         }
 
+    }
+
+    companion object {
+        const val EXTRA_DRAWER_MODE = "drawerMode"
+        private const val DRAWER_ANIM_DURATION = 240L
     }
 
 }

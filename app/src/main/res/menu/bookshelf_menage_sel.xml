@@ -14,12 +14,12 @@
         android:title="@string/disable_update" />
 
     <item
-        android:id="@+id/menu_add_to_group"
-        android:title="@string/add_to_group" />
+        android:id="@+id/menu_add_to_collection"
+        android:title="@string/add_to_collection" />
 
     <item
-        android:id="@+id/menu_remove_to_group"
-        android:title="@string/remove_group" />
+        android:id="@+id/menu_remove_from_collection"
+        android:title="@string/remove_from_collection" />
 
     <item
         android:id="@+id/menu_change_source"

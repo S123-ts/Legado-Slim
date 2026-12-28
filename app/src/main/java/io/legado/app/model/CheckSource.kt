@@ -77,17 +77,18 @@ object CheckSource {
     }
 
     private fun upSummary(): String {
-        var checkItem = ""
-        if (checkDomain) checkItem = "$checkItem ${appCtx.getString(R.string.domain)}"
-        if (checkSearch) checkItem = "$checkItem ${appCtx.getString(R.string.search)}"
-        if (checkDiscovery) checkItem = "$checkItem ${appCtx.getString(R.string.discovery)}"
-        if (checkInfo) checkItem = "$checkItem ${appCtx.getString(R.string.source_tab_info)}"
-        if (checkCategory) checkItem = "$checkItem ${appCtx.getString(R.string.chapter_list)}"
-        if (checkContent) checkItem = "$checkItem ${appCtx.getString(R.string.main_body)}"
+        val items = listOf(
+            checkDomain to R.string.domain,
+            checkSearch to R.string.search,
+            checkDiscovery to R.string.discovery,
+            checkInfo to R.string.source_tab_info,
+            checkCategory to R.string.chapter_list,
+            checkContent to R.string.main_body
+        )
         return appCtx.getString(
             R.string.check_source_config_summary,
             (timeout / 1000).toString(),
-            checkItem
+            items.count { it.first }
         )
     }
 }

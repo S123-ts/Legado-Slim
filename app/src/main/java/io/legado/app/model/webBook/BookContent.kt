@@ -29,7 +29,6 @@ import org.apache.commons.text.StringEscapeUtils
 import splitties.init.appCtx
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isOnLineTxt
-import io.legado.app.help.book.isVideo
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
@@ -234,7 +233,7 @@ object BookContent {
         analyzeRule.setChapter(chapter)
         //获取正文
         var content = analyzeRule.getString(contentRule.content, unescape = false)
-        if (!book.isAudio && !book.isVideo) { //音频和视频获取的是链接，不需要html格式化
+        if (!book.isAudio) { //音频获取的是链接，不需要html格式化
             val useHtmlMap = mutableMapOf<String, String>()
             if (AppConfig.adaptSpecialStyle) {
                 content = AppPattern.useHtmlRegex.replace(content) { matchResult ->

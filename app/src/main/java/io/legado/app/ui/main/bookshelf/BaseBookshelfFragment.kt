@@ -28,7 +28,6 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.ui.about.AppLogDialog
 import io.legado.app.ui.book.cache.CacheActivity
-import io.legado.app.ui.book.group.GroupManageDialog
 import io.legado.app.ui.book.import.local.ImportBookActivity
 import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.book.manage.BookshelfManageActivity
@@ -209,7 +208,6 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             R.id.menu_reader_web -> showDialogFragment<ReaderWebDialog>()
             R.id.menu_update_toc -> activityViewModel.upToc(books, onlyUpdateRead)
             R.id.menu_bookshelf_layout -> configBookshelf()
-            R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
             R.id.menu_add_local -> startActivity<ImportBookActivity>()
             R.id.menu_add_url -> showAddBookByUrlAlert()
             R.id.menu_bookshelf_manage -> startActivity<BookshelfManageActivity> {
@@ -284,13 +282,6 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             val alertBinding =
                 DialogBookshelfConfigBinding.inflate(layoutInflater)
                     .apply {
-                        if (AppConfig.bookGroupStyle !in 0..<spGroupStyle.count) {
-                            AppConfig.bookGroupStyle = 0
-                        }
-                        if (bookshelfLayout !in rgLayout.indices) {
-                            bookshelfLayout = 0
-                            AppConfig.bookshelfLayout = 0
-                        }
                         if (bookshelfSort !in rgSort.indices) {
                             bookshelfSort = 0
                             AppConfig.bookshelfSort = 0
@@ -303,7 +294,6 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
                             readProgressMode = 1
                             AppConfig.bookshelfReadProgressMode = readProgressMode
                         }
-                        spGroupStyle.setSelection(AppConfig.bookGroupStyle)
                         spReadProgress.setSelection(readProgressMode)
                         swShowUnread.isChecked = AppConfig.showUnread
                         swShowLastUpdateTime.isChecked = AppConfig.showLastUpdateTime
@@ -311,14 +301,14 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
                         swShowBookshelfFastScroller.isChecked = AppConfig.showBookshelfFastScroller
                         swShowRecentReading.isChecked = AppConfig.showBookshelfRecentReading
                         swShowBookshelfStats.isChecked = AppConfig.showBookshelfStats
-                        rgLayout.checkByIndex(bookshelfLayout)
+                        rgLayout.checkByIndex(if (bookshelfLayout >= 2) 1 else 0)
                         rgbLayout.checkByIndex(showBookname)
                         if (bookshelfLayout < 2) {
                             bookNameChoice.visibility = View.GONE
                         }
                         rgLayout.setOnCheckedChangeListener { group, checkedId ->
                             val index = group.getCheckedIndex()
-                            bookNameChoice.visibility = if (index > 1) View.VISIBLE else View.GONE
+                            bookNameChoice.visibility = if (index > 0) View.VISIBLE else View.GONE
                         }
                         rgSort.checkByIndex(bookshelfSort)
                         margin.progress = AppConfig.bookshelfMargin
@@ -326,12 +316,7 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             customView { alertBinding.root }
             okButton {
                 alertBinding.apply {
-                    var notifyMain = false
                     var recreate = false
-                    if (AppConfig.bookGroupStyle != spGroupStyle.selectedItemPosition) {
-                        AppConfig.bookGroupStyle = spGroupStyle.selectedItemPosition
-                        notifyMain = true
-                    }
                     if (showBookname != rgbLayout.getCheckedIndex()) {
                         AppConfig.showBookname = rgbLayout.getCheckedIndex()
                         recreate = true
@@ -372,9 +357,10 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
                         AppConfig.bookshelfSort = rgSort.getCheckedIndex()
                         upSort()
                     }
-                    if (bookshelfLayout != rgLayout.getCheckedIndex()) {
-                        AppConfig.bookshelfLayout = rgLayout.getCheckedIndex()
-                        if (AppConfig.bookshelfLayout < 2) {
+                    val newLayout = if (rgLayout.getCheckedIndex() == 0) 0 else 3
+                    if (bookshelfLayout != newLayout) {
+                        AppConfig.bookshelfLayout = newLayout
+                        if (newLayout < 2) {
                             activityViewModel.booksGridRecycledViewPool.clear()
                         } else {
                             activityViewModel.booksListRecycledViewPool.clear()
@@ -383,8 +369,6 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
                     }
                     if (recreate) {
                         postEvent(EventBus.RECREATE, "")
-                    } else if (notifyMain) {
-                        postEvent(EventBus.NOTIFY_MAIN, false)
                     }
                 }
             }

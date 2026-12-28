@@ -6,7 +6,6 @@
     <string name="tip_perm_request_storage">閲讀需要訪問存儲卡權限，請前往「設定」—「應用程式權限」—開啟所需要的權限</string>
 
     <!--Other-->
-    <string name="menu_import_old">導入閲讀數據</string>
     <string name="backup_path">備份路徑</string>
     <string name="menu_import_old_version">導入舊版數據</string>
     <string name="menu_replace_rule">替換管理</string>
@@ -42,9 +41,6 @@
     <string name="action_download">下載</string>
     <string name="layout_list">列表</string>
     <string name="layout_grid3">網格三列</string>
-    <string name="layout_grid4">網格四列</string>
-    <string name="layout_grid5">網格五列</string>
-    <string name="layout_grid6">網格六列</string>
     <string name="bookshelf_layout">書架佈局</string>
     <string name="view">視圖</string>
     <string name="book_local">添加本地</string>
@@ -54,7 +50,7 @@
     <string name="setting">設定</string>
     <string name="theme_setting">主題設定</string>
     <string name="theme_setting_s">同主題/顏色相關的一些設定</string>
-    <string name="other_setting">其它設定</string>
+    <string name="other_setting">其他設定</string>
     <string name="other_setting_s">與功能相關的一些設定</string>
     <string name="about">關於</string>
     <string name="exit">退出</string>
@@ -98,7 +94,6 @@
     <string name="toc_volume_tag_summary">%1$s · %2$s</string>
     <string name="toc_expand_volume">展開分卷</string>
     <string name="toc_collapse_volume">收合分卷</string>
-    <string name="interface_setting">介面</string>
     <string name="brightness">亮度</string>
     <string name="chapter_list">目錄</string>
     <string name="next_chapter">下一章</string>
@@ -127,7 +122,6 @@
     <string name="can_not_share">分享失敗</string>
     <string name="add_url">添加網址</string>
     <string name="add_book_url">添加書輯網址</string>
-    <string name="background">背景</string>
     <string name="author">作者</string>
     <string name="author_show">作者: %s</string>
     <string name="aloud_stop">朗讀停止</string>
@@ -198,13 +192,11 @@
     <string name="bookshelf_px_3">手動排序</string>
     <string name="searchHistory">搜索歷史</string>
     <string name="clear">清除</string>
-    <string name="showTitle">正文顯示標題</string>
     <string name="no_last_chapter">無最新章節信息</string>
     <string name="showLine">顯示分隔線</string>
     <string name="dark_status_icon">深色狀態欄圖標</string>
     <string name="content">內容</string>
     <string name="copy_text">拷貝內容</string>
-    <string name="download_all">一鍵緩存</string>
     <string name="text_bg_style">文字顏色和背景(長按自定義)</string>
     <string name="immersion_status_bar">沉浸式狀態欄</string>
     <string name="loading">加載中…</string>
@@ -219,8 +211,6 @@
     <string name="text">文字</string>
     <string name="right">右</string>
     <string name="left">左</string>
-    <string name="bottom">下</string>
-    <string name="top">上</string>
     <string name="padding">邊距</string>
     <string name="padding_top">上邊距</string>
     <string name="padding_bottom">下邊距</string>
@@ -244,7 +234,7 @@
     <string name="selection_to_top">置頂所選</string>
     <string name="to_bottom">置底</string>
     <string name="selection_to_bottom">置底所選</string>
-    <string name="threads_num">當前線程數 %s</string>
+    <string name="threads_num">%s</string>
     <string name="read_aloud_speed">朗讀語速</string>
     <string name="auto_next_page">自動翻頁</string>
     <string name="auto_next_page_stop">停止自動翻頁</string>
@@ -273,7 +263,6 @@
     <string name="go_to_top">滾動到頂部</string>
     <string name="go_to_bottom">滾動到底部</string>
     <string name="read_y">已讀: %s</string>
-    <string name="finish">完結</string>
     <string name="local_book">本地書籍</string>
     <string name="status_bar_immersion">狀態欄顏色透明</string>
     <string name="imm_navigation_bar">沉浸式导航栏</string>
@@ -366,7 +355,6 @@
     <string name="debug_source">調試源</string>
     <string name="import_by_qr_code">二維碼導入</string>
     <string name="scan_qr_code">掃描二維碼</string>
-    <string name="theme">主題</string>
     <string name="theme_mode">主題模式</string>
     <string name="theme_mode_desc">選擇主題模式</string>
     <string name="discovery">發現</string>
@@ -394,7 +382,6 @@
     <string name="restore_default">恢復默認</string>
     <string name="reset_region_padding_confirm">確定恢復%s的預設邊距嗎？</string>
     <string name="lock_left_right_padding">左右邊距聯動</string>
-    <string name="black">黑色</string>
     <string name="content_empty">文章內容為空</string>
     <string name="chapter_list_empty">目錄列表為空</string>
     <string name="text_letter_spacing">字距</string>
@@ -446,7 +433,6 @@
     <string name="export">導出</string>
     <string name="load_toc">加載目錄</string>
     <string name="load_info">加載詳情頁</string>
-    <string name="tts">TTS</string>
     <string name="rss_source">訂閲源</string>
     <string name="rss_source_edit">編輯訂閲源</string>
     <string name="screen">篩選</string>
@@ -463,7 +449,6 @@
     <string name="book_type">類型: </string>
     <string name="to_backstage">後台</string>
     <string name="importing">正在導入</string>
-    <string name="exporting">正在導出</string>
     <string name="custom_page_key">自定義翻頁按鍵</string>
     <string name="prev_page_key">上一頁按鍵</string>
     <string name="next_page_key">下一頁按鍵</string>
@@ -487,7 +472,6 @@
     <string name="chinese_converter">中文簡繁體轉換</string>
     <string name="change_icon_error">圖標為矢量圖標，Android8.0 以前不支持</string>
     <string name="aloud_config">朗讀設置</string>
-    <string name="main_activity">主界面</string>
     <string name="selectText">長按選擇文本</string>
     <string name="long_press_select_paragraph">長按選擇整段</string>
     <string name="long_press_select_paragraph_summary">長按時選擇目前頁面內可見的段落片段</string>
@@ -512,16 +496,16 @@
     <string name="system_typeface">系統內置字體樣式</string>
     <string name="delete_book_file">刪除源文件</string>
     <string name="text_default">默认</string>
+    <string name="custom">自訂</string>
     <string name="default1">預設一</string>
     <string name="title">標題</string>
     <string name="title_left">靠左</string>
     <string name="title_center">居中</string>
     <string name="title_hide">隱藏</string>
-    <string name="add_to_group">加入分組</string>
     <string name="change_group">設置分組</string>
     <string name="view_toc">查看目錄</string>
     <string name="bar_elevation">導航欄陰影</string>
-    <string name="bar_elevation_s">當前陰影大小 (elevation): %s</string>
+    <string name="bar_elevation_s">%s</string>
     <string name="btn_default_s">默認</string>
     <string name="main_menu">主菜單</string>
     <string name="read_body_to_lh">擴展到劉海</string>
@@ -575,10 +559,11 @@
     <string name="contributors_summary">gedoor,Invinciblelee,Xwite等,詳情請在github中查看</string>
     <string name="clear_cache_summary">清除已下載書籍和字體緩存</string>
     <string name="default_cover">默認封面</string>
-    <string name="restore_ignore">恢復忽略列表</string>
+    <string name="backup_now">立即備份</string>
+    <string name="restore_ignore">恢復時忽略</string>
     <string name="restore_ignore_summary">恢復時忽略一些內容不恢復,方便不同手機配置不同</string>
     <string name="backup_content">備份內容</string>
-    <string name="backup_content_summary">Select the data and media included in the local backup</string>
+    <string name="backup_content_summary">選擇本地備份包含的數據與媒體</string>
     <string name="backup_content_bookshelf">書架與分組</string>
     <string name="backup_content_annotations">書籤與標註</string>
     <string name="backup_content_sources">書源與訂閱</string>
@@ -660,6 +645,8 @@
     <string name="pre_download_s">預先下載%s章正文</string>
     <string name="is_enabled">係咪啟用</string>
     <string name="background_image">背景圖片</string>
+    <string name="background_image_day">白天背景圖</string>
+    <string name="background_image_night">夜間背景圖</string>
     <string name="background_image_blurring">背景圖片虛化</string>
     <string name="background_image_hint">0為停用，啓用範圍1~25\n半徑數值越大，虛化效果越高</string>
     <string name="export_folder">導出資料夾</string>
@@ -699,17 +686,14 @@
     <string name="reverse_toc">反轉目錄</string>
     <string name="expand_toc">目錄展開</string>
     <string name="show_discovery">顯示發現</string>
-    <string name="style">樣式</string>
-    <string name="group_style">分組樣式</string>
     <string name="export_file_name">導出文件名</string>
     <string name="reset">重置</string>
     <string name="null_url">url為空</string>
-    <string name="dict">字典</string>
     <string name="unknown_error">未知錯誤</string>
     <string name="export_no_chapter_name">TXT不導出章節名</string>
     <string name="end">end</string>
     <string name="custom_group_summary">關閉替換分組/開啟添加分組</string>
-    <string name="pref_media_button_per_next">媒體按鈕•上一首|下一首</string>
+    <string name="pref_media_button_per_next">媒體鍵切換章節</string>
     <string name="pref_media_button_per_next_summary">上一段|下一段/上一章|下一章</string>
     <string name="read_aloud_by_page_summary">及時翻頁,翻頁時會停頓一下</string>
     <string name="need_login">需登錄</string>
@@ -750,7 +734,6 @@
     <string name="full_screen">全屏</string>
     <string name="open_fun">打開方式</string>
     <string name="use_browser_open">是否使用外部瀏覽器打開?</string>
-    <string name="see">查看</string>
     <string name="search_content_size">搜索結果</string>
     <string name="search_content_empty">搜索内容为空，检查净化/简繁设置</string>
     <string name="open">打開</string>
@@ -763,7 +746,7 @@
     <string name="show_login_header">查看登錄頭</string>
     <string name="login_header">登錄頭</string>
     <string name="font_scale">字體大小</string>
-    <string name="font_scale_summary">當前字亂大小:%.1f</string>
+    <string name="font_scale_summary">%.1fx</string>
     <string name="tts_speech_reduce">語速减</string>
     <string name="tts_speech_add">語速加</string>
     <string name="open_sys_dir_picker_error">打开系统文件夹选择器出错,自动打开应用文件夹选择器</string>
@@ -780,7 +763,7 @@
     <string name="timeout">超时</string>
     <string name="seconds">秒</string>
     <string name="less_than">小于</string>
-    <string name="check_source_config_summary">校验超时: %1$s秒\n校验项目:%2$s</string>
+    <string name="check_source_config_summary">%1$s 秒 · %2$d 項</string>
     <string name="record_debug_log">记录调试日志</string>
     <string name="general">全局</string>
     <string name="use_replace">使用替换</string>
@@ -827,9 +810,9 @@
     <string name="auto_save_cookie">CookieJar</string>
     <string name="cookie">清除cookie</string>
     <string name="download_and_import_file">导入在线书籍文件</string>
-    <string name="bitmap_cache_size_summary">当前最大缓存 %1$s MB</string>
+    <string name="bitmap_cache_size_summary">%1$s MB</string>
     <string name="bitmap_cache_size">图片绘制缓存</string>
-    <string name="image_retain_number_summary">保留已讀章節數量 %s</string>
+    <string name="image_retain_number_summary">%s 章</string>
     <string name="image_retain_number">漫畫保留數量</string>
     <string name="export_pics_file">TXT导出图片</string>
     <!-- string end -->
@@ -843,9 +826,11 @@
     <string name="page_touch_slop_title">滑动翻页阈值</string>
     <string name="pull_bookmark_distance_title">下拉書籤閾值</string>
     <string name="pull_bookmark_distance_dialog_title">下拉書籤閾值（0 = 預設值）</string>
-    <string name="pull_bookmark_distance_summary">下拉多遠距離才會切換書籤（預設值 %s px）</string>
+    <string name="pull_bookmark_distance_summary">系統預設值 %s px</string>
     <string name="page_touch_slop_dialog_title">滑动翻页阈值（0 = 系统默认值）</string>
-    <string name="page_touch_slop_summary">滑动多长距离才会触发滑动翻页（系统默认值 %s px）</string>
+    <string name="page_touch_slop_summary">系統預設值 %s px</string>
+    <string name="page_touch_click_summary">系統預設值 %s px</string>
+    <string name="no_limit">無限制</string>
     <string name="example">示例</string>
     <string name="check_selected_interval">选中所选区间</string>
     <string name="show_add_to_shelf_alert_title">返回时提示放入书架</string>
@@ -869,7 +854,7 @@
     <string name="parallel_export_book">多线程导出</string>
     <string name="progress_bar_behavior">进度条行为</string>
     <string name="source_edit_text_max_line">源编辑框最大行数</string>
-    <string name="source_edit_max_line_summary">%s,设置行数小于屏幕可显示的最大行数可以更方便的滑动到其他的字段进行编辑</string>
+    <string name="source_edit_max_line_summary">%s</string>
     <string name="restore_last_book_process">是否恢复到跳转前的阅读进度？</string>
     <string name="search_scope">搜索范围</string>
     <string name="sure_clear_search_history">是否确认清除所有搜索历史记录</string>

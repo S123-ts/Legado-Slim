@@ -2,15 +2,12 @@ package io.legado.app.ui.book.read.config
 
 import android.annotation.SuppressLint
 import android.content.DialogInterface
+import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.SeekBar
 import androidx.appcompat.widget.TooltipCompat
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.DialogReadAloudBinding
 import io.legado.app.help.config.AppConfig
@@ -19,53 +16,33 @@ import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.service.BaseReadAloudService
-import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.service.TtsProgress
+import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.book.read.ReadMotion
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.ui.widget.dialog.SleepTimerDialog
 import io.legado.app.ui.widget.seekbar.SeekBarChangeListener
 import io.legado.app.utils.*
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 
-class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
+class ReadAloudDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_read_aloud),
     SpeakEngineDialog.CallBack,
     SleepTimerDialog.CallBack {
     private val callBack: CallBack? get() = activity as? CallBack
     private val binding by viewBinding(DialogReadAloudBinding::bind)
-
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setBackgroundDrawableResource(R.color.background)
-            decorView.setPadding(0, 0, 0, 0)
-            val attr = attributes
-            attr.dimAmount = 0.0f
-            attr.gravity = Gravity.BOTTOM
-            attributes = attr
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            if (!AppConfig.isEInkMode) {
-                setWindowAnimations(R.style.DialogAnimBottomSheet)
-            }
-        }
-    }
+    override val maxHeightRatio: Float = 0.75f
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        (activity as ReadBookActivity).bottomDialog--
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        val bottomDialog = (activity as ReadBookActivity).bottomDialog++
-        if (bottomDialog > 0) {
-            dismiss()
-            return
-        }
         val bg = requireContext().bottomBackground
         val isLight = ColorUtils.isColorLight(bg)
         val textColor = requireContext().getPrimaryTextColor(isLight)
         binding.run {
-            rootView.setBackgroundColor(bg)
             tvPre.setTextColor(textColor)
             tvNext.setTextColor(textColor)
             ivPlayPrev.setColorFilter(textColor)
@@ -78,12 +55,11 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
             tvTtsSpeed.setTextColor(textColor)
             tvTtsSpeedValue.setTextColor(textColor)
             ivTtsSpeechAdd.setColorFilter(textColor)
-            ivCatalog.setColorFilter(textColor)
-            tvCatalog.setTextColor(textColor)
             ivMainMenu.setColorFilter(textColor)
             tvMainMenu.setTextColor(textColor)
+            tvChapterName.setTextColor(textColor)
+            pbAloudProgress.progressTintList = ColorStateList.valueOf(textColor)
             ivToBackstage.setColorFilter(textColor)
-            tvToBackstage.setTextColor(textColor)
             ivSetting.setColorFilter(textColor)
             tvSetting.setTextColor(textColor)
             cbTtsFollowSys.setTextColor(textColor)
@@ -97,8 +73,10 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
 
     private fun initData() = binding.run {
         upPlayState()
+        upChapterName()
         upEngineName()
         upStopText()
+        upProgress(ReadAloud.readAloudChapterStart)
         cbTtsFollowSys.isChecked = requireContext().getPrefBoolean("ttsFollowSys", true)
         upTtsSpeechRateEnabled(!cbTtsFollowSys.isChecked)
         upSeekTimer()
@@ -110,7 +88,12 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
             dismissAllowingStateLoss()
         }
         llSetting.setOnClickListener {
-            ReadAloudConfigDialog().show(childFragmentManager, "readAloudConfigDialog")
+            val host = activity as? BaseReadBookActivity
+            if (host != null) {
+                host.openReaderPanel(ReadAloudConfigDialog())
+            } else {
+                ReadAloudConfigDialog().show(childFragmentManager, "readAloudConfigDialog")
+            }
         }
         llEngine.setOnClickListener {
             SpeakEngineDialog().show(childFragmentManager, "speakEngineDialog")
@@ -136,7 +119,6 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
         ivPlayPause.setOnClickListener { callBack?.onClickReadAloud() }
         ivPlayPrev.setOnClickListener { ReadAloud.prevParagraph(requireContext()) }
         ivPlayNext.setOnClickListener { ReadAloud.nextParagraph(requireContext()) }
-        llCatalog.setOnClickListener { callBack?.openChapterList() }
         llToBackstage.setOnClickListener { callBack?.finish() }
         cbTtsFollowSys.setOnCheckedChangeListener { _, isChecked ->
             AppConfig.ttsFlowSys = isChecked
@@ -270,6 +252,37 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
         binding.llEngine.contentDescription = "${getString(R.string.speak_engine)}: $engineName"
     }
 
+    private fun upChapterName() {
+        // 优先用朗读服务当前章节标题；脱离朗读翻页时阅读页章节名不是正在听的那一章
+        val aloudTitle = BaseReadAloudService.speechChapterTitle?.takeIf { it.isNotBlank() }
+        val title = aloudTitle
+            ?: ReadBook.book?.durChapterTitle?.takeIf { it.isNotBlank() }
+            ?: ReadBook.curTextChapter?.title
+            ?: ""
+        if (binding.tvChapterName.text.toString() != title) {
+            binding.tvChapterName.text = title
+        }
+    }
+
+    /** 章内朗读进度（仅视觉，不改任何朗读/进度状态）；朗读章节与当前阅读章节不一致时不显示进度。 */
+    private fun upProgress(chapterStart: Int) {
+        val chapter = ReadBook.curTextChapter
+        val aloudIndex = ReadAloud.readAloudChapterIndex
+        if (chapter == null || (aloudIndex >= 0 && chapter.chapter.index != aloudIndex)) {
+            if (binding.pbAloudProgress.progress != 0) binding.pbAloudProgress.progress = 0
+            return
+        }
+        val total = chapter.lastReadLength
+        if (total <= 0 || chapterStart < 0) {
+            if (binding.pbAloudProgress.progress != 0) binding.pbAloudProgress.progress = 0
+            return
+        }
+        val progress = (chapterStart * 1000L / total).toInt().coerceIn(0, 1000)
+        if (binding.pbAloudProgress.progress != progress) {
+            binding.pbAloudProgress.progress = progress
+        }
+    }
+
     override fun upSpeakEngineSummary() {
         upEngineName()
     }
@@ -283,7 +296,18 @@ class ReadAloudDialog : BaseDialogFragment(R.layout.dialog_read_aloud),
     }
 
     override fun observeLiveBus() {
-        observeEvent<Int>(EventBus.ALOUD_STATE) { upPlayState() }
+        observeEvent<Int>(EventBus.ALOUD_STATE) {
+            upPlayState()
+            upChapterName()
+            upProgress(ReadAloud.readAloudChapterStart)
+        }
+        observeEvent<TtsProgress>(EventBus.TTS_PROGRESS) { progress ->
+            val aloudIndex = ReadAloud.readAloudChapterIndex
+            if (progress.chapterIndex < 0 || aloudIndex < 0 || progress.chapterIndex == aloudIndex) {
+                upChapterName()
+                upProgress(progress.chapterStart)
+            }
+        }
         observeEvent<Int>(EventBus.READ_ALOUD_DS) {
             binding.seekTimer.progress = it
             upStopText()

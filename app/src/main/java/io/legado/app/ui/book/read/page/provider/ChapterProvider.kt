@@ -738,6 +738,15 @@ object ChapterProvider {
      * 更新绘制尺寸
      */
     fun upLayout() {
+        if (viewWidth <= 0 || viewHeight <= 0) {
+            // 无界面排版（Web 听书 / 媒体键启动朗读）时阅读页尚未测量，退回屏幕尺寸；
+            // 否则 visibleWidth/visibleHeight 为 0，排版得到空页并在 TextPage.upRenderHeight 抛 NoSuchElementException。
+            // 之后阅读页打开时 ContentTextView.onSizeChanged 会以真实尺寸覆盖并重新排版
+            val metrics = appCtx.resources.displayMetrics
+            if (metrics.widthPixels <= 0 || metrics.heightPixels <= 0) return
+            viewWidth = metrics.widthPixels
+            viewHeight = metrics.heightPixels
+        }
         when (AppConfig.doublePageHorizontal) {
             "0" -> doublePage = false
             "1" -> doublePage = true

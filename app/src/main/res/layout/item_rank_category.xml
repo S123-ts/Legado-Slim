@@ -3,7 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="5dp"
+    android:layout_marginLeft="6dp"
+    android:layout_marginTop="2dp"
+    android:layout_marginRight="6dp"
+    android:layout_marginBottom="2dp"
     android:background="@drawable/bg_rank_card"
     android:clickable="true"
     android:focusable="true"
@@ -13,8 +16,9 @@
     android:orientation="horizontal"
     android:paddingStart="16dp"
     android:paddingTop="8dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="8dp">
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
+    tools:ignore="RtlHardcoded">
 
     <TextView
         android:id="@+id/tv_name"

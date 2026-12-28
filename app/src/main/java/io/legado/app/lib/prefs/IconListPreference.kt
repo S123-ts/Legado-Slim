@@ -61,8 +61,8 @@ class IconListPreference(context: Context, attrs: AttributeSet) : ListPreference
             summary,
             widgetLayoutResource,
             R.id.preview,
-            50,
-            50
+            28,
+            28
         )
         if (v is ImageView) {
             val selectedIndex = findIndexOfValue(value)

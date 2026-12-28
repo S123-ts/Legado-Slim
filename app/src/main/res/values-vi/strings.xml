@@ -7,7 +7,6 @@
     <string name="tip_perm_request_storage">Legado cần quyền truy cập bộ nhớ để tìm và đọc sách. Vui lòng vào "Cài đặt ứng dụng" để cấp "Quyền truy cập bộ nhớ".</string>
 
     <!--Other-->
-    <string name="menu_import_old">Nhập dữ liệu Legado cũ</string>
     <string name="backup_path">Đường dẫn sao lưu</string>
     <string name="select_backup_path">Vui lòng chọn đường dẫn sao lưu.</string>
     <string name="menu_import_old_version">Nhập dữ liệu phiên bản cũ</string>
@@ -49,9 +48,6 @@
     <string name="action_download">Tải xuống</string>
     <string name="layout_list">Danh sách</string>
     <string name="layout_grid3">Lưới-3</string>
-    <string name="layout_grid4">Lưới-4</string>
-    <string name="layout_grid5">Lưới-5</string>
-    <string name="layout_grid6">Lưới-6</string>
     <string name="bookshelf_layout">Bố cục tủ sách</string>
     <string name="view">Chế độ xem</string>
     <string name="book_local">Nhập sách cục bộ</string>
@@ -103,7 +99,6 @@
     <string name="toc_volume_tag_summary">%1$s · %2$s</string>
     <string name="toc_expand_volume">Mở rộng tập</string>
     <string name="toc_collapse_volume">Thu gọn tập</string>
-    <string name="interface_setting">Giao diện</string>
     <string name="brightness">Độ sáng</string>
     <string name="chapter_list">Danh sách chương</string>
     <string name="next_chapter">Chương sau</string>
@@ -131,7 +126,6 @@
     <string name="can_not_share">Chia sẻ thất bại</string>
     <string name="add_url">Thêm URL</string>
     <string name="add_book_url">Thêm URL sách</string>
-    <string name="background">Nền</string>
     <string name="author">Tác giả</string>
     <string name="author_show">Tác giả: %s</string>
     <string name="aloud_stop">Dừng đọc</string>
@@ -193,13 +187,11 @@
     <string name="bookshelf_px_3">Sắp xếp thủ công</string>
     <string name="searchHistory">Lịch sử tìm kiếm</string>
     <string name="clear">Xóa</string>
-    <string name="showTitle">Hiển thị tiêu đề sách trong văn bản</string>
     <string name="no_last_chapter">Không có chương mới nhất.</string>
     <string name="showLine">Hiển thị dải phân cách</string>
     <string name="dark_status_icon">Làm tối màu biểu tượng thanh trạng thái</string>
     <string name="content">Nội dung</string>
     <string name="copy_text">Sao chép</string>
-    <string name="download_all">Tải tất cả</string>
     <string name="text_bg_style">Màu và nền (nhấn giữ để tùy chỉnh)</string>
     <string name="immersion_status_bar">Thanh trạng thái chìm</string>
     <string name="loading">Đang tải…</string>
@@ -214,8 +206,6 @@
     <string name="text">Văn bản</string>
     <string name="right">Phải</string>
     <string name="left">Trái</string>
-    <string name="bottom">Dưới</string>
-    <string name="top">Trên</string>
     <string name="padding">Đệm</string>
     <string name="padding_top">Đệm trên</string>
     <string name="padding_bottom">Đệm dưới</string>
@@ -269,7 +259,6 @@
     <string name="go_to_top">Cuộn lên đầu</string>
     <string name="go_to_bottom">Cuộn xuống cuối</string>
     <string name="read_y">Đã đọc: %s</string>
-    <string name="finish">Đã hoàn thành</string>
     <string name="local_book">Sách cục bộ</string>
     <string name="status_bar_immersion">Màu thanh trạng thái trở nên trong suốt</string>
     <string name="imm_navigation_bar">Thanh điều hướng chìm</string>
@@ -361,7 +350,6 @@
     <string name="import_by_qr_code">Nhập từ mã QR</string>
     <string name="share_selected_source">Chia sẻ nguồn đã chọn</string>
     <string name="scan_qr_code">Quét mã QR</string>
-    <string name="theme">Chủ đề</string>
     <string name="theme_mode">Chế độ chủ đề</string>
     <string name="theme_mode_desc">Chọn chủ đề bạn muốn</string>
     <string name="discovery">Khám phá</string>
@@ -387,7 +375,6 @@
     <string name="select_folder">Chọn một thư mục</string>
     <string name="select_file">Chọn một tệp</string>
     <string name="restore_default">Khôi phục mặc định</string>
-    <string name="black">Đen</string>
     <string name="content_empty">Không có nội dung</string>
     <string name="chapter_list_empty">Danh sách chương trống</string>
     <string name="text_letter_spacing">Khoảng cách chữ</string>
@@ -439,7 +426,6 @@
     <string name="export">Xuất</string>
     <string name="load_toc">Tải chương</string>
     <string name="load_info">Tải chi tiết sách</string>
-    <string name="tts">TTS</string>
     <string name="rss_source">Nguồn RSS</string>
     <string name="rss_source_edit">Sửa nguồn RSS</string>
     <string name="screen">Bộ lọc</string>
@@ -456,7 +442,6 @@
     <string name="book_type">Loại:</string>
     <string name="to_backstage">Nền</string>
     <string name="importing">Đang nhập</string>
-    <string name="exporting">Đang xuất</string>
     <string name="custom_page_key">Đặt nút lật trang</string>
     <string name="prev_page_key">Nút trang trước</string>
     <string name="next_page_key">Nút trang sau</string>
@@ -480,7 +465,6 @@
     <string name="chinese_converter">Chuyển đổi Giản thể</string>
     <string name="change_icon_error">Biểu tượng là biểu tượng vector, không được hỗ trợ trước Android 8.0</string>
     <string name="aloud_config">Cài đặt đọc</string>
-    <string name="main_activity">Trang bắt đầu</string>
     <string name="selectText">Nhấn giữ để chọn văn bản</string>
     <string name="header">Đầu trang</string>
     <string name="main_body">Nội dung</string>
@@ -504,7 +488,6 @@
     <string name="title_left">Trái</string>
     <string name="title_center">Giữa</string>
     <string name="title_hide">Ẩn</string>
-    <string name="add_to_group">Thêm vào nhóm</string>
     <string name="change_group">Cài đặt nhóm</string>
     <string name="view_toc">Xem chương</string>
     <string name="bar_elevation">Bóng thanh điều hướng</string>
@@ -645,12 +628,9 @@
     <string name="hide_when_status_bar_show">Ẩn khi thanh trạng thái hiển thị</string>
     <string name="reverse_toc">Đảo ngược mục lục</string>
     <string name="show_discovery">Hiển thị Khám phá</string>
-    <string name="style">Kiểu</string>
-    <string name="group_style">Kiểu nhóm</string>
     <string name="export_file_name">Xuất tên tệp</string>
     <string name="reset">Đặt lại</string>
     <string name="null_url">URL trống</string>
-    <string name="dict">Từ điển</string>
     <string name="unknown_error">lỗi không xác định</string>
     <string name="export_no_chapter_name">Không xuất tên chương</string>
     <string name="end">kết thúc</string>
@@ -695,7 +675,6 @@
     <string name="full_screen">toàn màn hình</string>
     <string name="open_fun">chức năng mở</string>
     <string name="use_browser_open">Có mở bằng trình duyệt bên ngoài không?</string>
-    <string name="see">xem</string>
     <string name="open">mở</string>
     <string name="del_login_header">xóa tiêu đề đăng nhập</string>
     <string name="show_login_header">hiển thị tiêu đề đăng nhập</string>

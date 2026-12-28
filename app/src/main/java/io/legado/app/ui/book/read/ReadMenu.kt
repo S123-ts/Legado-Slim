@@ -12,12 +12,12 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-import android.view.animation.Animation
 import android.widget.FrameLayout
 import android.widget.SeekBar
 import androidx.constraintlayout.widget.ConstraintSet
-import androidx.core.view.doOnLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import io.legado.app.R
@@ -53,7 +53,6 @@ import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.gone
 import io.legado.app.utils.invisible
-import io.legado.app.utils.loadAnimation
 import io.legado.app.utils.modifyBegin
 import io.legado.app.utils.openUrl
 import io.legado.app.utils.putPrefBoolean
@@ -79,18 +78,13 @@ class ReadMenu @JvmOverloads constructor(
     private var confirmSkipToChapter: Boolean = false
     /** 收起动画进行中；Activity 用它避免朗读浮条在菜单滑出途中被状态事件重新显示。 */
     var isMenuOutAnimating = false
-    private val menuTopIn: Animation by lazy {
-        loadAnimation(context, R.anim.anim_readbook_top_in)
-    }
-    private val menuTopOut: Animation by lazy {
-        loadAnimation(context, R.anim.anim_readbook_top_out)
-    }
-    private val menuBottomIn: Animation by lazy {
-        loadAnimation(context, R.anim.anim_readbook_bottom_in)
-    }
-    private val menuBottomOut: Animation by lazy {
-        loadAnimation(context, R.anim.anim_readbook_bottom_out)
-    }
+    /** 逻辑目标态：true=展开，false=收起。用于中途反向时从当前 translationY 接续。 */
+    private var menuTargetVisible = false
+    /** 动画代次：快速连点时过期回调不再置 INVISIBLE / 触发结束逻辑。 */
+    private var menuAnimToken = 0
+    private val menuInterpolator = ReadMotion.MENU_INTERPOLATOR
+    private val MENU_IN_DURATION = ReadMotion.DURATION_MENU_IN
+    private val MENU_OUT_DURATION = ReadMotion.DURATION_MENU_OUT
     private val immersiveMenu: Boolean
         get() = AppConfig.readBarStyleFollowPage && ReadBookConfig.durConfig.curBgType() == 0
     private var bgColor: Int = if (immersiveMenu) {
@@ -116,51 +110,6 @@ class ReadMenu @JvmOverloads constructor(
             PreferKey.showFloatingButton,
             false
         )
-    private val menuInListener = object : Animation.AnimationListener {
-        override fun onAnimationStart(animation: Animation) {
-            binding.tvSourceAction.text =
-                ReadBook.bookSource?.bookSourceName ?: context.getString(R.string.book_source)
-            binding.tvSourceAction.isGone = ReadBook.isLocalBook
-            ReadBook.bookSource?.let {
-                if (it.customButton) {
-                    binding.tvCustomBtn.visibility = VISIBLE
-                }
-            }
-            callBack.upSystemUiVisibility()
-            binding.llFloatingButton.visible(showFloatingButton)
-        }
-
-        @SuppressLint("RtlHardcoded")
-        override fun onAnimationEnd(animation: Animation) {
-            binding.vwMenuBg.setOnClickListener { runMenuOut() }
-            callBack.upSystemUiVisibility()
-            if (!LocalConfig.readMenuHelpVersionIsLast) {
-                callBack.showHelp()
-            }
-            callBack.onMenuShowEnd()
-        }
-
-        override fun onAnimationRepeat(animation: Animation) = Unit
-    }
-    private val menuOutListener = object : Animation.AnimationListener {
-        override fun onAnimationStart(animation: Animation) {
-            isMenuOutAnimating = true
-            binding.vwMenuBg.setOnClickListener(null)
-        }
-
-        override fun onAnimationEnd(animation: Animation) {
-            this@ReadMenu.invisible()
-            binding.titleBar.invisible()
-            binding.bottomMenu.invisible()
-            canShowMenu = false
-            isMenuOutAnimating = false
-            onMenuOutEnd?.invoke()
-            callBack.upSystemUiVisibility()
-            callBack.onMenuHideEnd()
-        }
-
-        override fun onAnimationRepeat(animation: Animation) = Unit
-    }
 
     init {
         initView()
@@ -169,12 +118,7 @@ class ReadMenu @JvmOverloads constructor(
     }
 
     private fun initView(reset: Boolean = false) = binding.run {
-        if (AppConfig.isNightTheme) {
-            fabNightTheme.setImageResource(R.drawable.ic_daytime)
-        } else {
-            fabNightTheme.setImageResource(R.drawable.ic_brightness)
-        }
-        initAnimation()
+        upNightIcon()
         tvCustomBtn.setColorFilter(context.accentColor)
         if (immersiveMenu) {
             val lightTextColor = ColorUtils.withAlpha(ColorUtils.lightenColor(textColor), 0.75f)
@@ -222,10 +166,10 @@ class ReadMenu @JvmOverloads constructor(
         tvReadAloud.setTextColor(textColor)
         ivFont.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
         tvFont.setTextColor(textColor)
-        ivSetting.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
-        tvSetting.setTextColor(textColor)
-        ivMemo.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
-        tvMemo.setTextColor(textColor)
+        ivNight.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
+        tvNight.setTextColor(textColor)
+        ivMore.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
+        tvMore.setTextColor(textColor)
         vwBrightnessPosAdjust.setColorFilter(textColor, PorterDuff.Mode.SRC_IN)
         seekBrightness.applyTint(context.accentColor)
         llBrightness.setOnClickListener(null)
@@ -276,7 +220,7 @@ class ReadMenu @JvmOverloads constructor(
     }
 
     fun upBrightnessState() {
-        if (brightnessAuto()) {
+        if (followSystemBrightness(context)) {
             binding.ivBrightnessAuto.setColorFilter(context.accentColor)
             binding.seekBrightness.isEnabled = false
         } else {
@@ -284,6 +228,13 @@ class ReadMenu @JvmOverloads constructor(
             binding.seekBrightness.isEnabled = true
         }
         setScreenBrightness(AppConfig.readBrightness.toFloat())
+    }
+
+    /** 夜间键与浮动夜间按钮按当前主题切换图标 */
+    private fun upNightIcon() = binding.run {
+        val res = if (AppConfig.isNightTheme) R.drawable.ic_daytime else R.drawable.ic_brightness
+        fabNightTheme.setImageResource(res)
+        ivNight.setImageResource(res)
     }
 
     fun upFloatingButtonState() {
@@ -310,7 +261,7 @@ class ReadMenu @JvmOverloads constructor(
                 window.attributes = params
             }
             val autoBrightness = BRIGHTNESS_OVERRIDE_NONE
-            if (brightnessAuto() || value == autoBrightness) {
+            if (followSystemBrightness(context) || value == autoBrightness) {
                 setBrightness(autoBrightness)
                 return
             }
@@ -376,41 +327,136 @@ class ReadMenu @JvmOverloads constructor(
     }
 
     fun runMenuIn(anim: Boolean = !AppConfig.isEInkMode) {
-        val showMemo = context.getPrefBoolean(PreferKey.showBookMemo, false)
-        binding.llMemo.isVisible = showMemo
-        binding.memoSpacer.isVisible = showMemo
-        callBack.onMenuShow()
+        // 收起动画被入场打断时取消挂起的收起回调并清动画标记，避免残留到下一次收起/永久吞掉收起
+        onMenuOutEnd = null
+        isMenuOutAnimating = false
+        val showAnim = anim && !AppConfig.isEInkMode
+        val token = ++menuAnimToken
+        val resumeFromHidden = !menuTargetVisible
+        menuTargetVisible = true
         this.visible()
         binding.titleBar.visible()
         binding.bottomMenu.visible()
-        if (anim) {
-            binding.titleBar.startAnimation(menuTopIn)
-            binding.bottomMenu.startAnimation(menuBottomIn)
-        } else {
-            menuInListener.onAnimationStart(menuBottomIn)
-            menuInListener.onAnimationEnd(menuBottomIn)
+        // 菜单已可见后再回调：onMenuShow 里的浮条/徽标按 isVisible 判断，提前回调会让浮条先淡出再淡入
+        callBack.onMenuShow()
+        binding.tvSourceAction.text =
+            ReadBook.bookSource?.bookSourceName ?: context.getString(R.string.book_source)
+        binding.tvSourceAction.isGone = ReadBook.isLocalBook
+        binding.tvCustomBtn.isVisible =
+            !ReadBook.isLocalBook && ReadBook.bookSource?.customButton == true
+        callBack.upSystemUiVisibility()
+        binding.llFloatingButton.visible(showFloatingButton)
+        binding.titleBar.animate().cancel()
+        binding.bottomMenu.animate().cancel()
+        if (!showAnim) {
+            finishMenuIn()
+            return
         }
+        if (resumeFromHidden) {
+            binding.titleBar.alpha = 0f
+            binding.bottomMenu.alpha = 0f
+        }
+        // 首帧 read_menu 可能为 gone，高度要在布局前取（doOnPreDraw）；高度为 0 时直接落终态
+        binding.root.doOnPreDraw {
+            if (menuAnimToken != token) return@doOnPreDraw
+            val titleHeight = binding.titleBar.height.toFloat()
+            val bottomHeight = binding.bottomMenu.height.toFloat()
+            if (titleHeight <= 0f && bottomHeight <= 0f) {
+                finishMenuIn()
+                return@doOnPreDraw
+            }
+            if (resumeFromHidden) {
+                binding.titleBar.translationY = -titleHeight
+                binding.bottomMenu.translationY = bottomHeight
+            }
+            binding.titleBar.animate().translationY(0f).alpha(1f)
+                .setDuration(MENU_IN_DURATION)
+                .setInterpolator(menuInterpolator)
+                .withEndAction {
+                    if (menuAnimToken == token) finishMenuIn()
+                }.start()
+            binding.bottomMenu.animate().translationY(0f).alpha(1f)
+                .setDuration(MENU_IN_DURATION)
+                .setInterpolator(menuInterpolator)
+                .start()
+        }
+    }
+
+    @SuppressLint("RtlHardcoded")
+    private fun finishMenuIn() {
+        binding.titleBar.translationY = 0f
+        binding.titleBar.alpha = 1f
+        binding.bottomMenu.translationY = 0f
+        binding.bottomMenu.alpha = 1f
+        binding.vwMenuBg.setOnClickListener { runMenuOut() }
+        callBack.upSystemUiVisibility()
+        if (!LocalConfig.readMenuHelpVersionIsLast) {
+            callBack.showHelp()
+        }
+        callBack.onMenuShowEnd()
     }
 
     fun runMenuOut(anim: Boolean = !AppConfig.isEInkMode, onMenuOutEnd: (() -> Unit)? = null) {
+        if (onMenuOutEnd != null) {
+            // 收起动画进行中再次调用不能丢掉本次回调：与挂起回调串行合并，动画结束统一执行
+            val pending = this.onMenuOutEnd
+            this.onMenuOutEnd = if (pending == null) onMenuOutEnd else {
+                { pending(); onMenuOutEnd() }
+            }
+        }
         if (isMenuOutAnimating) {
             return
         }
+        val showAnim = anim && !AppConfig.isEInkMode
+        val token = ++menuAnimToken
+        menuTargetVisible = false
         callBack.onMenuHide()
-        this.onMenuOutEnd = onMenuOutEnd
         if (this.isVisible) {
-            if (anim) {
-                binding.titleBar.startAnimation(menuTopOut)
-                binding.bottomMenu.startAnimation(menuBottomOut)
-            } else {
-                menuOutListener.onAnimationStart(menuBottomOut)
-                menuOutListener.onAnimationEnd(menuBottomOut)
+            isMenuOutAnimating = true
+            binding.vwMenuBg.setOnClickListener(null)
+            binding.titleBar.animate().cancel()
+            binding.bottomMenu.animate().cancel()
+            if (!showAnim) {
+                finishMenuOut()
+                return
             }
+            binding.titleBar.animate().translationY(-binding.titleBar.height.toFloat()).alpha(0f)
+                .setDuration(MENU_OUT_DURATION)
+                .setInterpolator(menuInterpolator)
+                .start()
+            binding.bottomMenu.animate().translationY(binding.bottomMenu.height.toFloat()).alpha(0f)
+                .setDuration(MENU_OUT_DURATION)
+                .setInterpolator(menuInterpolator)
+                .withEndAction {
+                    if (menuAnimToken == token) finishMenuOut()
+                }.start()
+        } else {
+            // 菜单本就不可见：没有动画收尾可挂，立即消费回调，避免泄漏到下一次收起
+            dispatchMenuOutEnd()
         }
     }
 
-    private fun brightnessAuto(): Boolean {
-        return context.getPrefBoolean("brightnessAuto", true)
+    private fun finishMenuOut() {
+        binding.titleBar.animate().cancel()
+        binding.bottomMenu.animate().cancel()
+        binding.titleBar.translationY = 0f
+        binding.titleBar.alpha = 1f
+        binding.bottomMenu.translationY = 0f
+        binding.bottomMenu.alpha = 1f
+        this.invisible()
+        binding.titleBar.invisible()
+        binding.bottomMenu.invisible()
+        canShowMenu = false
+        isMenuOutAnimating = false
+        dispatchMenuOutEnd()
+        callBack.upSystemUiVisibility()
+        callBack.onMenuHideEnd()
+    }
+
+    private fun dispatchMenuOutEnd() {
+        val callback = onMenuOutEnd
+        onMenuOutEnd = null
+        callback?.invoke()
     }
 
     private fun bindEvent() = binding.run {
@@ -508,7 +554,7 @@ class ReadMenu @JvmOverloads constructor(
             }
         }
         ivBrightnessAuto.setOnClickListener {
-            context.putPrefBoolean("brightnessAuto", !brightnessAuto())
+            context.putPrefBoolean(PreferKey.followSystemBrightness, !followSystemBrightness(context))
             upBrightnessState()
         }
         seekBrightness.setOnSeekBarChangeListener(object : SeekBarChangeListener {
@@ -575,10 +621,7 @@ class ReadMenu @JvmOverloads constructor(
 
         fabReplaceRule.setOnClickListener { callBack.openReplaceRule() }
 
-        fabNightTheme.setOnClickListener {
-            AppConfig.isNightTheme = !AppConfig.isNightTheme
-            ThemeConfig.applyDayNight(context)
-        }
+        fabNightTheme.setOnClickListener { toggleNightTheme() }
 
         tvPre.setOnClickListener { ReadBook.moveToPrevChapter(upContent = true, toLast = false) }
 
@@ -604,28 +647,22 @@ class ReadMenu @JvmOverloads constructor(
                 callBack.showReadAloudDialog()
             }
         }
-        //界面
+        // Aa 设置
         llFont.setOnClickListener {
             runMenuOut {
                 callBack.showReadStyle()
             }
         }
-
-        llSetting.setOnClickListener {
-            runMenuOut {
-                callBack.showMoreSetting()
-            }
-        }
-        llMemo.setOnClickListener {
-            runMenuOut {
-                callBack.showBookMemo()
-            }
-        }
+        // 夜间一键切换（主栏恢复；备忘与更多设置分别进溢出菜单 / Aa 面板）
+        llNight.setOnClickListener { toggleNightTheme() }
+        // 更多：直接复用现有溢出菜单（ReaderMenuConfig 配置项）
+        llMore.setOnClickListener { callBack.showReaderOverflowMenu(llMore) }
     }
 
-    private fun initAnimation() {
-        menuTopIn.setAnimationListener(menuInListener)
-        menuTopOut.setAnimationListener(menuOutListener)
+    private fun toggleNightTheme() {
+        AppConfig.isNightTheme = !AppConfig.isNightTheme
+        ThemeConfig.applyDayNight(context)
+        upNightIcon()
     }
 
     fun upBookView() {
@@ -672,16 +709,20 @@ class ReadMenu @JvmOverloads constructor(
             } else {
                 R.id.tv_chapter_url
             }
+            // 仅章节名时让名称上下贴满（wrap_content 居中），替代原先 doOnLayout 里的二次 translationY 居中
+            if (chapterNameOnly) {
+                connect(
+                    R.id.tv_chapter_name,
+                    ConstraintSet.BOTTOM,
+                    ConstraintSet.PARENT_ID,
+                    ConstraintSet.BOTTOM
+                )
+            } else {
+                clear(R.id.tv_chapter_name, ConstraintSet.BOTTOM)
+            }
             connect(R.id.tv_custom_btn, ConstraintSet.BOTTOM, bottomTarget, ConstraintSet.BOTTOM)
             connect(R.id.tv_source_action, ConstraintSet.BOTTOM, bottomTarget, ConstraintSet.BOTTOM)
             applyTo(titleBarAddition)
-        }
-        tvChapterName.translationY = 0f
-        if (chapterNameOnly && tvChapterName.isVisible) {
-            titleBarAddition.doOnLayout {
-                tvChapterName.translationY =
-                    (titleBarAddition.height - tvChapterName.height) / 2f - tvChapterName.top
-            }
         }
     }
 
@@ -740,8 +781,9 @@ class ReadMenu @JvmOverloads constructor(
         fun openSourceEditActivity()
         fun openBookInfoActivity()
         fun showReadStyle()
-        fun showMoreSetting()
         fun showBookMemo()
+        /** 弹出阅读溢出菜单（复用 Activity 的 showReaderOverflowMenu） */
+        fun showReaderOverflowMenu(anchor: View)
         fun showReadAloudDialog()
         fun upSystemUiVisibility()
         fun onClickReadAloud()
@@ -762,3 +804,10 @@ class ReadMenu @JvmOverloads constructor(
     }
 
 }
+
+/** 与 Aa 面板「随系统亮度」共用同一开关；旧 key 仅作未迁移时的回退默认 */
+internal fun followSystemBrightness(context: Context): Boolean =
+    context.getPrefBoolean(
+        PreferKey.followSystemBrightness,
+        context.getPrefBoolean("brightnessAuto", true)
+    )

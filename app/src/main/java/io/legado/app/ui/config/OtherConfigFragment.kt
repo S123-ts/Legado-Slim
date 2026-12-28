@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -36,6 +37,7 @@ import io.legado.app.ui.widget.code.addJsonPattern
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.utils.LogUtils
 import io.legado.app.utils.getPrefBoolean
+import io.legado.app.utils.getPrefString
 import io.legado.app.utils.isJsonObject
 import io.legado.app.utils.postEvent
 import io.legado.app.utils.putPrefBoolean
@@ -69,12 +71,10 @@ class OtherConfigFragment : PreferenceFragment(),
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         putPrefBoolean(PreferKey.processText, isProcessTextEnabled())
         addPreferencesFromResource(R.xml.pref_config_other)
-        upPreferenceSummary(PreferKey.userAgent, AppConfig.userAgent)
+        upUserAgentSummary()
         upPreferenceSummary(PreferKey.preDownloadNum, AppConfig.preDownloadNum.toString())
         upPreferenceSummary(PreferKey.threadCount, AppConfig.threadCount.toString())
-        AppConfig.defaultBookTreeUri?.let {
-            upPreferenceSummary(PreferKey.defaultBookTreeUri, it)
-        }
+        upPreferenceSummary(PreferKey.defaultBookTreeUri, AppConfig.defaultBookTreeUri)
         upPreferenceSummary(PreferKey.checkSource, CheckSource.summary)
         upPreferenceSummary(PreferKey.bitmapCacheSize, AppConfig.bitmapCacheSize.toString())
         upPreferenceSummary(PreferKey.imageRetainNum, AppConfig.imageRetainNum.toString())
@@ -209,7 +209,7 @@ class OtherConfigFragment : PreferenceFragment(),
             }
 
             PreferKey.userAgent -> listView.post {
-                upPreferenceSummary(PreferKey.userAgent, AppConfig.userAgent)
+                upUserAgentSummary()
             }
 
             PreferKey.checkSource -> listView.post {
@@ -277,7 +277,13 @@ class OtherConfigFragment : PreferenceFragment(),
                 getString(R.string.image_retain_number_summary, value)
 
             PreferKey.sourceEditMaxLine -> preference.summary =
-                getString(R.string.source_edit_max_line_summary, value)
+                if (AppConfig.sourceEditMaxLine == Int.MAX_VALUE) {
+                    getString(R.string.no_limit)
+                } else {
+                    getString(R.string.source_edit_max_line_summary, value)
+                }
+
+            PreferKey.defaultBookTreeUri -> preference.summary = treeUriLabel(value)
 
             else -> if (preference is ListPreference) {
                 val index = preference.findIndexOfValue(value)
@@ -287,6 +293,20 @@ class OtherConfigFragment : PreferenceFragment(),
                 preference.summary = value
             }
         }
+    }
+
+    /** 用户代理只显示「默认 / 自定义」，完整 UA 在弹窗内编辑 */
+    private fun upUserAgentSummary() {
+        val preference = findPreference<Preference>(PreferKey.userAgent) ?: return
+        val custom = !getPrefString(PreferKey.userAgent).isNullOrBlank()
+        preference.summary = getString(if (custom) R.string.custom else R.string.text_default)
+    }
+
+    /** 保存位置只显示末级目录名，避免长 URI 截断 */
+    private fun treeUriLabel(uri: String?): String {
+        if (uri.isNullOrBlank()) return getString(R.string.default_path)
+        val decoded = Uri.decode(uri)
+        return decoded.substringAfterLast('/').substringAfterLast(':').ifBlank { decoded }
     }
 
     @SuppressLint("InflateParams")

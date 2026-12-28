@@ -258,10 +258,10 @@ class RankFragment() : VMBaseFragment<RankViewModel>(R.layout.fragment_rank),
             ) {
                 val position = parent.getChildAdapterPosition(view)
                 if (position == RecyclerView.NO_POSITION) return
-                val side = 12.dpToPx()
-                val gap = 5.dpToPx()
-                val top = if (position == 0) gap + 5.dpToPx() else gap
-                val bottom = if (position == adapter.itemCount - 1) gap + 16.dpToPx() else gap
+                val side = 6.dpToPx()
+                val gap = 2.dpToPx()
+                val top = gap
+                val bottom = if (position == adapter.itemCount - 1) gap + 12.dpToPx() else gap
                 outRect.set(side, top, side, bottom)
             }
         })

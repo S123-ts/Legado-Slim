@@ -98,6 +98,9 @@ class BookshelfManageViewModel(application: Application) : BaseViewModel(applica
         execute {
             books.forEach { it.saveReadRecordSnapshot() }
             appDb.bookDao.delete(*books.toTypedArray())
+            if (books.isNotEmpty()) {
+                appDb.bookCollectionDao.deleteLinksByBookUrls(books.map { it.bookUrl })
+            }
             books.forEach {
                 if (it.isLocal) {
                     LocalBook.deleteBook(it, deleteOriginal)

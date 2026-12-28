@@ -24,6 +24,7 @@ import io.legado.app.utils.startActivity
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.launch
 import splitties.init.appCtx
+import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -142,6 +143,13 @@ class RankConfigFragment : PreferenceFragment(), SharedPreferences.OnSharedPrefe
         }
     }
 
+    /** 地址只显示主机名（含端口），单行不截断；解析失败不显示摘要 */
+    private fun urlSummary(url: String?): String? {
+        val uri = runCatching { URI(url?.trim().orEmpty()) }.getOrNull() ?: return null
+        val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
+        return if (uri.port > 0) "$host:${uri.port}" else host
+    }
+
     /** 只展示当前值（不写说明性文字） */
     private fun upValues() {
         findPreference<Preference>("rankSource")?.apply {
@@ -154,9 +162,11 @@ class RankConfigFragment : PreferenceFragment(), SharedPreferences.OnSharedPrefe
             getString(R.string.rank_categories_selected, RankRepository.selectedCategoryCount())
         findPreference<Preference>(PreferKey.rankFetchSize)?.summary =
             RankRepository.fetchSize().toString()
-        findPreference<Preference>("rankApiUrl")?.summary = RankRepository.rankApiUrl()
-        findPreference<Preference>("rankMetaApiUrl")?.summary = RankRepository.metaApiUrl()
-        findPreference<Preference>("rankDbSyncUrl")?.summary = RankRepository.dbSyncUrl()
+        findPreference<Preference>("rankApiUrl")?.summary = urlSummary(RankRepository.rankApiUrl())
+        findPreference<Preference>("rankMetaApiUrl")?.summary =
+            urlSummary(RankRepository.metaApiUrl())
+        findPreference<Preference>("rankDbSyncUrl")?.summary =
+            urlSummary(RankRepository.dbSyncUrl())
         upSyncStatus(RankRepository.syncing.value)
     }
 }

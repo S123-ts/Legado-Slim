@@ -1,9 +1,14 @@
 package io.legado.app.ui.config
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Menu
+import android.widget.ArrayAdapter
 import androidx.activity.viewModels
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -12,10 +17,10 @@ import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.ActivityConfigBinding
-import io.legado.app.lib.dialogs.selector
+import io.legado.app.ui.book.read.config.AloudConfigFragment
+import io.legado.app.ui.book.read.config.ReadConfigFragment
 import io.legado.app.ui.main.rank.RankModule
 import io.legado.app.utils.observeEvent
-import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() {
@@ -23,9 +28,38 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
     override val binding by viewBinding(ActivityConfigBinding::inflate)
     override val viewModel by viewModels<ConfigViewModel>()
 
+    private val searchHandler = Handler(Looper.getMainLooper())
+    private var searchRunnable: Runnable? = null
+    private var searchView: SearchView? = null
+    private lateinit var searchAdapter: ArrayAdapter<String>
+    private var searchResults: List<PreferenceSearchResult> = emptyList()
+
     override fun onActivityCreated(savedInstanceState: Bundle?) {
+        searchAdapter = ArrayAdapter(this, R.layout.item_config_search, mutableListOf<String>())
+        binding.searchResultList.adapter = searchAdapter
+        binding.searchResultList.setOnItemClickListener { _, _, position, _ ->
+            val result = searchResults.getOrNull(position) ?: return@setOnItemClickListener
+            val fragment = supportFragmentManager.findFragmentById(R.id.configFrameLayout)
+                as? PreferenceFragmentCompat
+            clearSearchResults()
+            searchView?.let {
+                it.setQuery("", false)
+                it.clearFocus()
+                it.isIconified = true
+            }
+            fragment?.scrollToPreference(result.preference)
+        }
+        // 二级页切换/返回后同步 intent 的 configTag（recreate 时恢复到当前页）并收起搜索结果
+        supportFragmentManager.addOnBackStackChangedListener {
+            supportFragmentManager.findFragmentById(R.id.configFrameLayout)?.tag?.let { tag ->
+                intent.putExtra("configTag", tag)
+            }
+            resetSearchOverlay()
+        }
         when (val configTag = intent.getStringExtra("configTag")) {
             ConfigTag.OTHER_CONFIG -> replaceFragment<OtherConfigFragment>(configTag)
+            ConfigTag.READ_CONFIG -> replaceFragment<ReadConfigFragment>(configTag)
+            ConfigTag.ALOUD_CONFIG -> replaceFragment<AloudConfigFragment>(configTag)
             ConfigTag.THEME_CONFIG -> replaceFragment<ThemeConfigFragment>(configTag)
             ConfigTag.BACKUP_CONFIG -> replaceFragment<BackupConfigFragment>(configTag)
             ConfigTag.COVER_CONFIG -> replaceFragment<CoverConfigFragment>(configTag)
@@ -43,18 +77,32 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.search_view, menu)
-        (menu.findItem(R.id.menu_search).actionView as SearchView).apply {
+        val sv = menu.findItem(R.id.menu_search).actionView as SearchView
+        searchView = sv
+        sv.apply {
             queryHint = getString(R.string.search)
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(query: String?): Boolean {
-                    showPreferenceSearchResults(query.orEmpty(), this@apply)
+                    scheduleSearch(query.orEmpty(), immediate = true)
                     return true
                 }
 
-                override fun onQueryTextChange(newText: String?): Boolean = false
+                override fun onQueryTextChange(newText: String?): Boolean {
+                    scheduleSearch(newText.orEmpty())
+                    return true
+                }
             })
+            setOnCloseListener {
+                clearSearchResults()
+                false
+            }
         }
         return super.onCompatCreateOptionsMenu(menu)
+    }
+
+    override fun onDestroy() {
+        searchHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     inline fun <reified T : Fragment> replaceFragment(configTag: String) {
@@ -63,12 +111,39 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
 
     fun replaceFragment(fragmentClass: Class<out Fragment>, configTag: String) {
         intent.putExtra("configTag", configTag)
+        val fragmentManager = supportFragmentManager
+        val existing = fragmentManager.findFragmentById(R.id.configFrameLayout)
         @Suppress("DEPRECATION")
-        val configFragment = supportFragmentManager.findFragmentByTag(configTag)
+        val configFragment = fragmentManager.findFragmentByTag(configTag)
             ?: fragmentClass.getDeclaredConstructor().newInstance()
-        supportFragmentManager.beginTransaction()
+        if (existing === configFragment) return
+        val transaction = fragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .setCustomAnimations(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out,
+                android.R.anim.fade_in,
+                android.R.anim.fade_out,
+            )
             .replace(R.id.configFrameLayout, configFragment, configTag)
-            .commit()
+        // 首次进入无上层页面不压栈，返回直接退出；同 Activity 内切换二级页才压栈逐级回退
+        if (existing != null) {
+            transaction.addToBackStack(configTag)
+            resetSearchOverlay()
+        }
+        transaction.commit()
+    }
+
+    /** 清空搜索结果并收起搜索框（切换二级页/返回上一级时调用）。 */
+    private fun resetSearchOverlay() {
+        clearSearchResults()
+        searchView?.let { view ->
+            if (view.query?.isNotEmpty() == true) {
+                view.setQuery("", false)
+            }
+            view.clearFocus()
+            view.isIconified = true
+        }
     }
 
     override fun observeLiveBus() {
@@ -78,22 +153,47 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
         }
     }
 
-    private fun showPreferenceSearchResults(query: String, searchView: SearchView) {
-        val normalizedQuery = query.trim()
-        if (normalizedQuery.isEmpty()) return
-        val fragment = supportFragmentManager.findFragmentById(R.id.configFrameLayout)
-            as? PreferenceFragmentCompat ?: return
-        val results = findPreferenceSearchResults(fragment.preferenceScreen, normalizedQuery)
-        if (results.isEmpty()) {
-            toastOnUi(R.string.config_search_empty)
+    /** 200ms 防抖实时过滤当前页全部分类子组，结果内嵌覆盖显示。 */
+    private fun scheduleSearch(query: String, immediate: Boolean = false) {
+        searchRunnable?.let { searchHandler.removeCallbacks(it) }
+        if (query.isBlank() && !immediate) {
+            clearSearchResults()
             return
         }
-        selector(R.string.search, results) { _, result, _ ->
-            searchView.setQuery("", false)
-            searchView.clearFocus()
-            searchView.isIconified = true
-            fragment.scrollToPreference(result.preference)
+        val runnable = Runnable { showPreferenceSearchResults(query) }
+        searchRunnable = runnable
+        if (immediate) {
+            runnable.run()
+        } else {
+            searchHandler.postDelayed(runnable, SEARCH_DEBOUNCE_MS)
         }
+    }
+
+    private fun showPreferenceSearchResults(query: String) {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isEmpty()) {
+            clearSearchResults()
+            return
+        }
+        val fragment = supportFragmentManager.findFragmentById(R.id.configFrameLayout)
+            as? PreferenceFragmentCompat
+        val results = fragment?.preferenceScreen?.let {
+            findPreferenceSearchResults(it, normalizedQuery)
+        }.orEmpty()
+        searchResults = results
+        searchAdapter.clear()
+        searchAdapter.addAll(results.map { it.label })
+        searchAdapter.notifyDataSetChanged()
+        binding.searchResultList.isVisible = results.isNotEmpty()
+        binding.tvSearchEmpty.isVisible = results.isEmpty()
+    }
+
+    private fun clearSearchResults() {
+        searchResults = emptyList()
+        searchAdapter.clear()
+        searchAdapter.notifyDataSetChanged()
+        binding.searchResultList.isGone = true
+        binding.tvSearchEmpty.isGone = true
     }
 
     private fun findPreferenceSearchResults(
@@ -138,6 +238,10 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
         val preference: Preference,
     ) {
         override fun toString(): String = label
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 200L
     }
 
 }

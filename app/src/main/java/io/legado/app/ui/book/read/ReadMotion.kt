@@ -4,6 +4,8 @@ import android.animation.ValueAnimator
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
+import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import java.util.WeakHashMap
@@ -13,6 +15,10 @@ import java.util.WeakHashMap
  * 同一视图反复触发时以最后一次调用为准，先取消未完成的动画，避免快速点击留下半透明残留。
  */
 object ReadMotion {
+    /** 阅读菜单统一动效规格：展开 240ms / 收起 180ms，FastOutSlowIn 曲线 */
+    const val DURATION_MENU_IN = 240L
+    const val DURATION_MENU_OUT = 180L
+    val MENU_INTERPOLATOR: Interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
     private const val DURATION_SHOW = 200L
     private const val DURATION_HIDE = 140L
     private const val DURATION_ICON_OUT = 70L

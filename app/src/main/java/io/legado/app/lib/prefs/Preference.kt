@@ -1,10 +1,14 @@
 package io.legado.app.lib.prefs
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -12,7 +16,9 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.preference.PreferenceViewHolder
 import io.legado.app.R
+import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.lib.theme.getSecondaryTextColor
@@ -67,9 +73,26 @@ open class Preference(context: Context, attrs: AttributeSet) :
             }
             val iconView = viewHolder.findViewById(R.id.preference_icon)
             if (iconView is ImageView) {
-                iconView.isVisible = icon != null
                 iconView.setImageDrawable(icon)
                 iconView.setColorFilter(context.accentColor)
+                val targetVisible = icon != null
+                if (iconView.isVisible != targetVisible) {
+                    iconView.animate().cancel()
+                    if (targetVisible) {
+                        iconView.visibility = View.VISIBLE
+                        iconView.alpha = 0f
+                        iconView.animate().alpha(1f).setDuration(ICON_FADE_MS).start()
+                    } else {
+                        iconView.animate().alpha(0f).setDuration(ICON_FADE_MS)
+                            .withEndAction { iconView.visibility = View.GONE }.start()
+                    }
+                } else if (targetVisible) {
+                    iconView.animate().cancel()
+                    iconView.alpha = 1f
+                }
+            }
+            if (!viewHolder.itemView.isInEditMode) {
+                applyCardBackground(context, viewHolder.itemView, isBottomBackground)
             }
 
             if (weightLayoutRes != null && weightLayoutRes != 0 && viewId != null && viewId != 0) {
@@ -104,6 +127,49 @@ open class Preference(context: Context, attrs: AttributeSet) :
             }
 
             return null
+        }
+
+        private const val ICON_FADE_MS = 120L
+        private const val CARD_RADIUS_DP = 12f
+        private const val CARD_MARGIN_H_DP = 6f
+        private const val CARD_MARGIN_V_DP = 2f
+
+        /** 统一设置项卡片圆角背景（主题色派生 + 水波纹），底部弹窗内按底部背景派生。 */
+        fun applyCardBackground(
+            context: Context,
+            itemView: View,
+            isBottomBackground: Boolean = false,
+        ) {
+            val density = context.resources.displayMetrics.density
+            val baseColor = if (isBottomBackground) {
+                context.bottomBackground
+            } else {
+                context.backgroundColor
+            }
+            val cardColor = if (AppConfig.isNightTheme) {
+                ColorUtils.nightCardColor(baseColor)
+            } else {
+                ColorUtils.shiftColor(baseColor, 0.97f)
+            }
+            val content = GradientDrawable().apply {
+                cornerRadius = CARD_RADIUS_DP * density
+                setColor(cardColor)
+            }
+            val ripple = ColorStateList.valueOf(
+                ColorUtils.withAlpha(context.accentColor, 0.12f),
+            )
+            itemView.background = RippleDrawable(ripple, content, null)
+            val lp = itemView.layoutParams
+            if (lp is ViewGroup.MarginLayoutParams) {
+                val h = (CARD_MARGIN_H_DP * density).toInt()
+                val v = (CARD_MARGIN_V_DP * density).toInt()
+                if (lp.marginStart != h || lp.marginEnd != h ||
+                    lp.topMargin != v || lp.bottomMargin != v
+                ) {
+                    lp.setMargins(h, v, h, v)
+                    itemView.layoutParams = lp
+                }
+            }
         }
 
     }

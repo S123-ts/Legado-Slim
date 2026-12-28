@@ -10,7 +10,6 @@ import io.legado.app.R
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.data.entities.Book
-import io.legado.app.data.entities.BookGroup
 import io.legado.app.databinding.ItemArrangeBookBinding
 import io.legado.app.help.book.isLocal
 import io.legado.app.help.config.AppConfig
@@ -23,9 +22,7 @@ class BookAdapter(context: Context, val callBack: CallBack) :
     RecyclerAdapter<Book, ItemArrangeBookBinding>(context),
 
     ItemTouchCallback.Callback {
-    val groupRequestCode = 12
     private val selectedBookUrls: HashSet<String> = hashSetOf()
-    var actionItem: Book? = null
 
     val selection: List<Book>
         get() {
@@ -53,7 +50,7 @@ class BookAdapter(context: Context, val callBack: CallBack) :
             tvName.text = item.name
             tvAuthor.text = item.author
             tvAuthor.visibility = if (item.author.isEmpty()) View.GONE else View.VISIBLE
-            tvGroupS.text = getGroupName(item.group)
+            tvGroupS.text = callBack.getCollectionNames(item.bookUrl)
             checkbox.isChecked = selectedBookUrls.contains(item.bookUrl)
             if (item.isLocal) {
                 tvOrigin.setText(R.string.local_book)
@@ -100,8 +97,7 @@ class BookAdapter(context: Context, val callBack: CallBack) :
             }
             tvGroup.setOnClickListener {
                 getItem(holder.layoutPosition)?.let {
-                    actionItem = it
-                    callBack.selectGroup(groupRequestCode, it.group)
+                    callBack.selectCollection(it)
                 }
             }
         }
@@ -153,24 +149,6 @@ class BookAdapter(context: Context, val callBack: CallBack) :
             putString("selected", null)
         })
         callBack.upSelectCount()
-    }
-
-    private fun getGroupList(groupId: Long): List<String> {
-        val groupNames = arrayListOf<String>()
-        callBack.groupList.forEach {
-            if (it.groupId > 0 && it.groupId and groupId > 0) {
-                groupNames.add(it.groupName)
-            }
-        }
-        return groupNames
-    }
-
-    private fun getGroupName(groupId: Long): String {
-        val groupNames = getGroupList(groupId)
-        if (groupNames.isEmpty()) {
-            return ""
-        }
-        return groupNames.joinToString(",")
     }
 
     private var isMoved = false
@@ -229,7 +207,7 @@ class BookAdapter(context: Context, val callBack: CallBack) :
         }
 
     interface CallBack {
-        val groupList: List<BookGroup>
+        fun getCollectionNames(bookUrl: String): String
 
         fun upSelectCount()
 
@@ -237,7 +215,7 @@ class BookAdapter(context: Context, val callBack: CallBack) :
 
         fun deleteBook(book: Book)
 
-        fun selectGroup(requestCode: Int, groupId: Long)
+        fun selectCollection(book: Book)
 
         fun openBook(book: Book)
     }

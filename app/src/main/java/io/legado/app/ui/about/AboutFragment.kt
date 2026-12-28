@@ -21,6 +21,7 @@ import io.legado.app.utils.createFileIfNotExist
 import io.legado.app.utils.createFolderIfNotExist
 import io.legado.app.utils.delete
 import io.legado.app.utils.externalCache
+import io.legado.app.utils.externalFiles
 import io.legado.app.utils.find
 import io.legado.app.utils.list
 import io.legado.app.utils.openInputStream
@@ -79,20 +80,28 @@ class AboutFragment : PreferenceFragmentCompat() {
         return false
     }
 
+    private fun logOutputDir(): FileDoc {
+        val backupPath = AppConfig.backupPath
+        return if (backupPath.isNullOrBlank()) {
+            FileDoc.fromFile(appCtx.externalFiles)
+        } else {
+            FileDoc.fromUri(Uri.parse(backupPath), true)
+        }
+    }
+
+    private fun logOutputLabel(): String =
+        if (AppConfig.backupPath.isNullOrBlank()) "已保存至应用外部文件目录" else "已保存至备份目录"
+
     private fun saveLog() {
         Coroutine.async {
-            val backupPath = AppConfig.backupPath ?: let {
-                appCtx.toastOnUi("未设置备份目录")
-                return@async
-            }
             if (!AppConfig.recordLog) {
                 appCtx.toastOnUi("未开启日志记录，请去其他设置里打开记录日志")
                 delay(3000)
             }
-            val doc = FileDoc.fromUri(Uri.parse(backupPath), true)
+            val doc = logOutputDir()
             copyLogs(doc)
             copyHeapDump(doc)
-            appCtx.toastOnUi("已保存至备份目录")
+            appCtx.toastOnUi(logOutputLabel())
         }.onError {
             AppLog.put("保存日志出错\n${it.localizedMessage}", it, true)
         }
@@ -145,10 +154,6 @@ class AboutFragment : PreferenceFragmentCompat() {
 
     private fun createHeapDump() {
         Coroutine.async {
-            val backupPath = AppConfig.backupPath ?: let {
-                appCtx.toastOnUi("未设置备份目录")
-                return@async
-            }
             if (!AppConfig.recordHeapDump) {
                 appCtx.toastOnUi("未开启堆转储记录，请去其他设置里打开记录堆转储")
                 delay(3000)
@@ -156,11 +161,11 @@ class AboutFragment : PreferenceFragmentCompat() {
             appCtx.toastOnUi("开始创建堆转储")
             System.gc()
             CrashHandler.doHeapDump(true)
-            val doc = FileDoc.fromUri(Uri.parse(backupPath), true)
+            val doc = logOutputDir()
             if (!copyHeapDump(doc)) {
                 appCtx.toastOnUi("未找到堆转储文件")
             } else {
-                appCtx.toastOnUi("已保存至备份目录")
+                appCtx.toastOnUi(logOutputLabel())
             }
         }.onError {
             AppLog.put("保存堆转储失败\n${it.localizedMessage}", it)

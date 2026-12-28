@@ -25,7 +25,7 @@ data class RssStar(
     @ColumnInfo(defaultValue = "默认分组")
     var group: String = "默认分组",
     override var variable: String? = null,
-    /**类型 0网页，1图片，2视频**/
+    /**类型 0网页，1图片**/
     @ColumnInfo(defaultValue = "0")
     var type: Int = 0,
     /**阅读进度**/

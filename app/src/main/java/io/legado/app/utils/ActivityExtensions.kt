@@ -76,10 +76,21 @@ val WindowManager.windowSize: DisplayMetrics
 @Suppress("DEPRECATION")
 fun Activity.fullScreen() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        window.setDecorFitsSystemWindows(true)
+        // R+ 用 setDecorFitsSystemWindows(false) 让内容延伸进系统栏（与 Android 15 强制 edge-to-edge 一致），
+        // 状态栏高度由 TitleBar 等控件通过 insets 自行垫开；传 true 在 recreate 后会让内容退回状态栏下方
+        window.setDecorFitsSystemWindows(false)
+    } else {
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
     }
-    window.decorView.systemUiVisibility =
-        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+    // 主题切换/夜间模式切换触发 recreate 后，DecorView 的内容根可能仍保留 fitsSystemWindows=true，
+    // 会把状态栏高度垫成自身 padding 并吞掉 insets，导致标题栏拿不到 insets、无法延伸到状态栏下
+    val contentRoot = (window.decorView as? ViewGroup)?.getChildAt(0)
+    if (contentRoot != null && contentRoot.fitsSystemWindows) {
+        contentRoot.fitsSystemWindows = false
+        contentRoot.setPadding(0, 0, 0, 0)
+        contentRoot.requestApplyInsets()
+    }
     window.clearFlags(
         WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
                 or WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
@@ -125,18 +136,17 @@ fun Activity.setLightStatusBar(isLightBar: Boolean) {
                 )
             }
         }
+        return
     }
     @Suppress("DEPRECATION")
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        val decorView = window.decorView
-        val systemUiVisibility = decorView.systemUiVisibility
-        if (isLightBar) {
-            decorView.systemUiVisibility =
-                systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        } else {
-            decorView.systemUiVisibility =
-                systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-        }
+    val decorView = window.decorView
+    val systemUiVisibility = decorView.systemUiVisibility
+    if (isLightBar) {
+        decorView.systemUiVisibility =
+            systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+    } else {
+        decorView.systemUiVisibility =
+            systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
     }
 }
 
@@ -164,6 +174,7 @@ fun Activity.setNavigationBarColorAuto(@ColorInt color: Int) {
                 )
             }
         }
+        return
     }
     @Suppress("DEPRECATION")
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

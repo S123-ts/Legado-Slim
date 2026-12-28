@@ -13,6 +13,7 @@ import io.legado.app.base.BasePrefDialogFragment
 import io.legado.app.constant.PreferKey
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.utils.setLayout
 
@@ -26,7 +27,6 @@ class ReadAloudControlsDialog : BasePrefDialogFragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
-        (activity as? ReadBookActivity)?.let { it.bottomDialog++ }
         return LinearLayout(requireContext()).apply {
             id = R.id.tag1
             setBackgroundColor(context.backgroundColor)
@@ -43,7 +43,7 @@ class ReadAloudControlsDialog : BasePrefDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        (activity as? ReadBookActivity)?.let { it.bottomDialog-- }
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
 
     class ControlsPreferenceFragment : PreferenceFragment() {

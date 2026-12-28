@@ -47,7 +47,6 @@ import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocal
 import io.legado.app.help.book.isLocalTxt
-import io.legado.app.help.book.isVideo
 import io.legado.app.help.book.isWebFile
 import io.legado.app.help.book.readProgress
 import io.legado.app.help.book.removeType
@@ -1189,7 +1188,7 @@ class BookInfoActivity :
     ) {
         viewModel.getBook(false)?.let { book ->
             val deferHighlightPosition = highlightLayoutTitleLength != null &&
-                !book.isAudio && !book.isVideo
+                !book.isAudio
             if (!deferHighlightPosition) {
                 book.durChapterIndex = index
                 book.durChapterPos = pos

@@ -4,9 +4,7 @@ import androidx.fragment.app.Fragment
 import io.legado.app.R
 import io.legado.app.help.config.AppConfig
 import io.legado.app.ui.main.bookshelf.BaseBookshelfFragment
-import io.legado.app.ui.main.bookshelf.style1.BookshelfFragment1
-import io.legado.app.ui.main.bookshelf.style2.BookshelfFragment2
-import io.legado.app.ui.main.bookshelf.style3.BookshelfFragment3
+import io.legado.app.ui.main.bookshelf.shelf.BookshelfFragment
 import io.legado.app.ui.main.explore.ExploreFragment
 import io.legado.app.ui.main.my.MyFragment
 import io.legado.app.ui.main.rss.RssFragment
@@ -15,7 +13,7 @@ class MainTab(
     val menuId: Int,                              // 底部菜单 item id
     val skinSlot: String,                         // 底栏皮肤槽位名
     val isVisible: () -> Boolean,                 // 动态可见性（showDiscovery / showRSS）
-    val fragmentId: () -> Int,                    // 稳定 fragment 标识（书架按分组样式 11/12/13）
+    val fragmentId: () -> Int,                    // 稳定 fragment 标识（书架固定 0）
     val createFragment: (Int) -> Fragment,        // 入参 position
     val matches: (Fragment, Int) -> Boolean,      // fragment 与当前 fragmentId 是否匹配
     val onReselect: ((Fragment?) -> Unit)? = null,
@@ -26,37 +24,16 @@ class MainTab(
 
 object MainTabRegistry {
     private const val ID_BOOKSHELF = 0
-    private const val ID_BOOKSHELF1 = 11
-    private const val ID_BOOKSHELF2 = 12
-    private const val ID_BOOKSHELF3 = 13
     private const val ID_EXPLORE = 1
     private const val ID_RSS = 2
     private const val ID_MY = 3
 
-    private fun bookshelfStyleId(): Int = when (AppConfig.bookGroupStyle) {
-        1 -> ID_BOOKSHELF2
-        2 -> ID_BOOKSHELF3
-        else -> ID_BOOKSHELF1
-    }
-
     private val bookshelfTab = MainTab(
         menuId = R.id.menu_bookshelf, skinSlot = "bookshelf",
         isVisible = { true },
-        fragmentId = { bookshelfStyleId() },
-        createFragment = { pos ->
-            when (bookshelfStyleId()) {
-                ID_BOOKSHELF2 -> BookshelfFragment2(pos)
-                ID_BOOKSHELF3 -> BookshelfFragment3(pos)
-                else -> BookshelfFragment1(pos)
-            }
-        },
-        matches = { f, fid ->
-            when (fid) {
-                ID_BOOKSHELF2 -> f is BookshelfFragment2
-                ID_BOOKSHELF3 -> f is BookshelfFragment3
-                else -> f is BookshelfFragment1
-            }
-        },
+        fragmentId = { ID_BOOKSHELF },
+        createFragment = { pos -> BookshelfFragment(pos) },
+        matches = { f, _ -> f is BookshelfFragment },
         onReselect = { f -> (f as? BaseBookshelfFragment)?.gotoTop() },
         onRecreate = { f -> (f as? BaseBookshelfFragment)?.upSort() },
     )

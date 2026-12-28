@@ -42,7 +42,10 @@ import io.legado.app.ui.book.read.page.provider.LayoutProgressListener
 import io.legado.app.ui.book.read.page.provider.TextPageFactory
 import io.legado.app.utils.activity
 import io.legado.app.utils.invisible
+import io.legado.app.utils.mandatoryGestureBottom
 import io.legado.app.utils.showDialogFragment
+import io.legado.app.utils.systemGestureLeft
+import io.legado.app.utils.systemGestureRight
 import io.legado.app.utils.throttle
 import java.text.BreakIterator
 import java.util.Locale
@@ -205,6 +208,10 @@ class ReadView(context: Context, attrs: AttributeSet) :
     private var pageSlopSquare: Int = slopSquare
     var pageSlopSquare2: Int = pageSlopSquare * pageSlopSquare
     private var pageTouchClick: Int = 0
+    // 系统手势安全区缓存（左右返回热区 + 底部强制手势区），尺寸/insets 变化时更新，不在每次触摸事件里取系统 insets
+    private var systemGestureBottom: Int = 0
+    private var systemGestureLeft: Int = 0
+    private var systemGestureRight: Int = 0
     private val tlRect = RectF()
     private val tcRect = RectF()
     private val trRect = RectF()
@@ -237,20 +244,40 @@ class ReadView(context: Context, attrs: AttributeSet) :
     }
 
     private fun setRect9x() {
-        tlRect.set(0f + pageTouchClick, 0f, width * 0.33f, height * 0.33f)
+        val leftEdge = maxOf(pageTouchClick, systemGestureLeft).toFloat()
+        val rightEdge = width - maxOf(pageTouchClick, systemGestureRight).toFloat()
+        tlRect.set(leftEdge, 0f, width * 0.33f, height * 0.33f)
         tcRect.set(width * 0.33f, 0f, width * 0.66f, height * 0.33f)
-        trRect.set(width * 0.36f, 0f, width.toFloat() - pageTouchClick, height * 0.33f)
-        mlRect.set(0f + pageTouchClick, height * 0.33f, width * 0.33f, height * 0.66f)
+        trRect.set(width * 0.66f, 0f, rightEdge, height * 0.33f)
+        mlRect.set(leftEdge, height * 0.33f, width * 0.33f, height * 0.66f)
         mcRect.set(width * 0.33f, height * 0.33f, width * 0.66f, height * 0.66f)
-        mrRect.set(width * 0.66f, height * 0.33f, width.toFloat() - pageTouchClick, height * 0.66f)
-        blRect.set(0f + pageTouchClick, height * 0.66f, width * 0.33f, height.toFloat())
+        mrRect.set(width * 0.66f, height * 0.33f, rightEdge, height * 0.66f)
+        blRect.set(leftEdge, height * 0.66f, width * 0.33f, height.toFloat())
         bcRect.set(width * 0.33f, height * 0.66f, width * 0.66f, height.toFloat())
-        brRect.set(width * 0.66f, height * 0.66f, width.toFloat() - pageTouchClick, height.toFloat())
+        brRect.set(width * 0.66f, height * 0.66f, rightEdge, height.toFloat())
+    }
+
+    private fun updateGestureInsets(insets: WindowInsets?) {
+        if (insets == null) {
+            systemGestureBottom = 0
+            systemGestureLeft = 0
+            systemGestureRight = 0
+        } else {
+            systemGestureBottom = insets.mandatoryGestureBottom
+            systemGestureLeft = insets.systemGestureLeft
+            systemGestureRight = insets.systemGestureRight
+        }
+        setRect9x()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post { updateGestureInsets(rootWindowInsets) }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        setRect9x()
+        updateGestureInsets(rootWindowInsets)
         prevPage.x = -w.toFloat()
         pageDelegate?.setViewSize(w, h)
         if (w > 0 && h > 0) {
@@ -290,19 +317,12 @@ class ReadView(context: Context, attrs: AttributeSet) :
             return true
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val insets = this.rootWindowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.mandatorySystemGestures()
-            )
-            val height = activity?.windowManager?.currentWindowMetrics?.bounds?.height()
-            if (height != null) {
-                if (event.y > height.minus(insets.bottom)
-                    && event.action != MotionEvent.ACTION_UP
-                    && event.action != MotionEvent.ACTION_CANCEL
-                ) {
-                    return true
-                }
-            }
+        if (systemGestureBottom > 0
+            && event.y > height - systemGestureBottom
+            && event.action != MotionEvent.ACTION_UP
+            && event.action != MotionEvent.ACTION_CANCEL
+        ) {
+            return true
         }
 
         if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {

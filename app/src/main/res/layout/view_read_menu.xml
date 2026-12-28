@@ -315,12 +315,16 @@
                     android:clickable="true"
                     android:enabled="false"
                     android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:minHeight="48dp"
+                    android:paddingStart="4dp"
                     android:paddingTop="10dp"
+                    android:paddingEnd="4dp"
                     android:paddingBottom="10dp"
                     android:text="@string/previous_chapter"
                     android:textColor="@color/primaryText"
-                    android:textSize="14sp"
-                    tools:ignore="TouchTargetSizeCheck" />
+                    android:textSize="14sp" />
 
                 <io.legado.app.lib.theme.view.ThemeSeekBar
                     android:id="@+id/seek_read_page"
@@ -339,12 +343,16 @@
                     android:clickable="true"
                     android:enabled="false"
                     android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:minHeight="48dp"
+                    android:paddingStart="4dp"
                     android:paddingTop="10dp"
+                    android:paddingEnd="4dp"
                     android:paddingBottom="10dp"
                     android:text="@string/next_chapter"
                     android:textColor="@color/primaryText"
-                    android:textSize="14sp"
-                    tools:ignore="TouchTargetSizeCheck" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -354,25 +362,18 @@
                 android:importantForAccessibility="no"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:importantForAccessibility="no" />
-
-                <!--目录按钮-->
                 <LinearLayout
                     android:id="@+id/ll_catalog"
-                    android:layout_width="60dp"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:contentDescription="@string/chapter_list"
                     android:focusable="true"
                     android:minHeight="48dp"
                     android:orientation="vertical"
-                    android:paddingBottom="7dp"
-                    tools:ignore="VisualLintBounds">
+                    android:paddingBottom="7dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_catalog"
@@ -399,25 +400,18 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="2"
-                    android:importantForAccessibility="no" />
-
-                <!--调节按钮-->
                 <LinearLayout
                     android:id="@+id/ll_read_aloud"
-                    android:layout_width="60dp"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:contentDescription="@string/read_aloud"
                     android:focusable="true"
                     android:minHeight="48dp"
                     android:orientation="vertical"
-                    android:paddingBottom="7dp"
-                    tools:ignore="VisualLintBounds">
+                    android:paddingBottom="7dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_read_aloud"
@@ -444,25 +438,18 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="2"
-                    android:importantForAccessibility="no" />
-
-                <!--界面按钮-->
                 <LinearLayout
                     android:id="@+id/ll_font"
-                    android:layout_width="60dp"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:contentDescription="@string/interface_setting"
+                    android:contentDescription="@string/reader_menu_aa"
                     android:focusable="true"
                     android:minHeight="48dp"
                     android:orientation="vertical"
-                    android:paddingBottom="7dp"
-                    tools:ignore="VisualLintBounds">
+                    android:paddingBottom="7dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/iv_font"
@@ -470,7 +457,7 @@
                         android:layout_height="0dp"
                         android:layout_weight="1"
                         android:adjustViewBounds="true"
-                        android:contentDescription="@string/interface_setting"
+                        android:contentDescription="@string/reader_menu_aa"
                         android:maxHeight="20dp"
                         android:src="@drawable/ic_interface_setting"
                         app:tint="@color/primaryText"
@@ -484,106 +471,86 @@
                         android:layout_marginTop="3dp"
                         android:ellipsize="middle"
                         android:singleLine="true"
-                        android:text="@string/interface_setting"
+                        android:text="@string/reader_menu_aa"
                         android:textColor="@color/primaryText"
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="2"
-                    android:importantForAccessibility="no" />
-
-                <!--设置按钮-->
                 <LinearLayout
-                    android:id="@+id/ll_setting"
-                    android:layout_width="60dp"
+                    android:id="@+id/ll_night"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:contentDescription="@string/setting"
+                    android:contentDescription="@string/night"
                     android:focusable="true"
                     android:minHeight="48dp"
                     android:orientation="vertical"
-                    android:paddingBottom="7dp"
-                    tools:ignore="VisualLintBounds">
+                    android:paddingBottom="7dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/iv_setting"
+                        android:id="@+id/iv_night"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
                         android:adjustViewBounds="true"
-                        android:contentDescription="@string/setting"
+                        android:contentDescription="@string/night"
                         android:maxHeight="20dp"
-                        android:src="@drawable/ic_settings"
+                        android:src="@drawable/ic_brightness"
                         app:tint="@color/primaryText"
                         tools:ignore="NestedWeights" />
 
                     <TextView
-                        android:id="@+id/tv_setting"
+                        android:id="@+id/tv_night"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
                         android:layout_marginTop="3dp"
                         android:ellipsize="middle"
                         android:singleLine="true"
-                        android:text="@string/setting"
+                        android:text="@string/night"
                         android:textColor="@color/primaryText"
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <View
-                    android:id="@+id/memo_spacer"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="2"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone" />
-
                 <LinearLayout
-                    android:id="@+id/ll_memo"
-                    android:layout_width="60dp"
+                    android:id="@+id/ll_more"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:contentDescription="@string/book_memo"
+                    android:contentDescription="@string/reader_menu_more"
                     android:focusable="true"
                     android:minHeight="48dp"
                     android:orientation="vertical"
-                    android:paddingBottom="7dp"
-                    android:visibility="gone">
+                    android:paddingBottom="7dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/iv_memo"
+                        android:id="@+id/iv_more"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
                         android:adjustViewBounds="true"
-                        android:importantForAccessibility="no"
+                        android:contentDescription="@string/reader_menu_more"
                         android:maxHeight="20dp"
-                        android:src="@drawable/ic_edit"
-                        app:tint="@color/primaryText" />
+                        android:src="@drawable/ic_more"
+                        app:tint="@color/primaryText"
+                        tools:ignore="NestedWeights" />
 
                     <TextView
-                        android:id="@+id/tv_memo"
+                        android:id="@+id/tv_more"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
                         android:layout_marginTop="3dp"
-                        android:importantForAccessibility="no"
+                        android:ellipsize="middle"
                         android:singleLine="true"
-                        android:text="@string/book_memo"
+                        android:text="@string/reader_menu_more"
                         android:textColor="@color/primaryText"
                         android:textSize="12sp" />
                 </LinearLayout>
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:importantForAccessibility="no" />
 
             </LinearLayout>
         </LinearLayout>

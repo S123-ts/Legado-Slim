@@ -474,6 +474,7 @@ data class Book(
         }
         saveReadRecordSnapshot()
         appDb.bookDao.delete(this)
+        appDb.bookCollectionDao.deleteLinksByBookUrls(listOf(bookUrl))
     }
 
     @Suppress("ConstPropertyName")

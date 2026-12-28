@@ -2,17 +2,17 @@ package io.legado.app.ui.book.read.config
 
 import android.content.DialogInterface
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+import android.widget.SeekBar
 import androidx.core.view.get
 import com.github.liuyueyi.quick.transfer.constants.TransType
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.constant.EventBus
+import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogReadBookStyleBinding
 import io.legado.app.databinding.ItemReadStyleBinding
 import io.legado.app.help.config.AppConfig
@@ -22,41 +22,31 @@ import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.model.ReadBook
+import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.ui.book.read.followSystemBrightness
 import io.legado.app.ui.font.FontSelectDialog
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.utils.ChineseUtils
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getIndexById
 import io.legado.app.utils.postEvent
+import io.legado.app.utils.putPrefBoolean
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import splitties.views.onLongClick
 
-class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
+class ReadStyleDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_read_book_style),
     FontSelectDialog.CallBack {
 
     private val binding by viewBinding(DialogReadBookStyleBinding::bind)
     private val callBack get() = activity as? ReadBookActivity
     private lateinit var styleAdapter: StyleAdapter
     private var updatingPageAnim = false
-
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setBackgroundDrawableResource(R.color.background)
-            decorView.setPadding(0, 0, 0, 0)
-            val attr = attributes
-            attr.dimAmount = 0.0f
-            attr.gravity = Gravity.BOTTOM
-            attributes = attr
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-    }
+    private var updatingTextSize = false
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        (activity as ReadBookActivity).bottomDialog++
         initView()
         initData()
         initViewEvent()
@@ -65,17 +55,25 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         ReadBookConfig.save()
-        (activity as ReadBookActivity).bottomDialog--
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
 
     private fun initView() = binding.run {
         val bg = requireContext().bottomBackground
         val isLight = ColorUtils.isColorLight(bg)
         val textColor = requireContext().getPrimaryTextColor(isLight)
-        rootView.setBackgroundColor(bg)
         tvPageAnim.setTextColor(textColor)
         tvBgTs.setTextColor(textColor)
         tvShareLayout.setTextColor(textColor)
+        tvFollowSystem.setTextColor(textColor)
+        tvFontDecrease.setTextColor(textColor)
+        tvFontIncrease.setTextColor(textColor)
+        tvFontSizeValue.setTextColor(textColor)
+        tvAutoRead.setTextColor(textColor)
+        tvMoreSetting.setTextColor(textColor)
+        tvAdvancedToggle.setTextColor(textColor)
+        sbBrightness.progress = AppConfig.readBrightness
+        upFollowSystemUi()
         dsbTextSize.valueFormat = {
             (it + 5).toString()
         }
@@ -128,12 +126,52 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
             }
         }
         tvPadding.setOnClickListener {
-            dismissAllowingStateLoss()
-            callBack?.showPaddingConfig()
+            (activity as? BaseReadBookActivity)?.openReaderPanel(PaddingConfigDialog())
         }
         tvTip.setOnClickListener {
             TipConfigDialog().show(childFragmentManager, "tipConfigDialog")
         }
+        // 亮度：拖动写入窗口亮度并关闭随系统；「随系统」按钮在跟随/自定义间切换
+        sbBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                if (followSystemBrightness(requireContext())) {
+                    context?.putPrefBoolean(PreferKey.followSystemBrightness, false)
+                    upFollowSystemUi()
+                }
+                applyBrightness(progress)
+                AppConfig.readBrightness = progress
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
+        tvFollowSystem.setOnClickListener {
+            val follow = !followSystemBrightness(requireContext())
+            context?.putPrefBoolean(PreferKey.followSystemBrightness, follow)
+            if (follow) {
+                activity?.window?.let { window ->
+                    val params = window.attributes
+                    params.screenBrightness = BRIGHTNESS_OVERRIDE_NONE
+                    window.attributes = params
+                }
+            } else {
+                applyBrightness(sbBrightness.progress)
+            }
+            upFollowSystemUi()
+        }
+        // 字号步进：单击 ±1、长按连调（同步 dsb_text_size，textSize = progress + 5，范围 5–100）
+        bindStepRepeat(tvFontDecrease) { changeTextSize(-1) }
+        bindStepRepeat(tvFontIncrease) { changeTextSize(1) }
+        // 自动阅读 / 更多设置
+        tvAutoRead.setOnClickListener {
+            (activity as? BaseReadBookActivity)?.openReaderPanel(AutoReadDialog())
+        }
+        tvMoreSetting.setOnClickListener {
+            (activity as? BaseReadBookActivity)?.openReaderPanel(MoreConfigDialog())
+        }
+        tvAdvancedToggle.setOnClickListener { toggleAdvanced() }
         rgPageAnim.setOnCheckedChangeListener { _, checkedId ->
             if (updatingPageAnim) return@setOnCheckedChangeListener
             ReadBook.book?.setPageAnim(-1)
@@ -149,8 +187,11 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
             postEvent(EventBus.UP_CONFIG, arrayListOf(1, 2, 5))
         }
         dsbTextSize.onChanged = {
-            ReadBookConfig.textSize = it + 5
-            postEvent(EventBus.UP_CONFIG, arrayListOf(8, 5))
+            if (!updatingTextSize) {
+                ReadBookConfig.textSize = it + 5
+                tvFontSizeValue.text = ReadBookConfig.textSize.toString()
+                postEvent(EventBus.UP_CONFIG, arrayListOf(8, 5))
+            }
         }
         dsbTextLetterSpacing.onChanged = {
             ReadBookConfig.letterSpacing = (it - 50) / 100f
@@ -164,6 +205,53 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
             ReadBookConfig.paragraphSpacing = it
             postEvent(EventBus.UP_CONFIG, arrayListOf(8, 5))
         }
+    }
+
+    private fun applyBrightness(progress: Int) {
+        val window = activity?.window ?: return
+        val params = window.attributes
+        params.screenBrightness = if (progress <= 0) 0.004f else progress / 255f
+        window.attributes = params
+    }
+
+    private fun upFollowSystemUi() = binding.run {
+        val follow = followSystemBrightness(requireContext())
+        tvFollowSystem.isSelected = follow
+        tvFollowSystem.alpha = if (follow) 1f else 0.6f
+        sbBrightness.isEnabled = !follow
+    }
+
+    private fun changeTextSize(delta: Int) {
+        val newSize = (ReadBookConfig.textSize + delta).coerceIn(5, 100)
+        if (newSize == ReadBookConfig.textSize) return
+        updatingTextSize = true
+        ReadBookConfig.textSize = newSize
+        binding.dsbTextSize.progress = newSize - 5
+        updatingTextSize = false
+        binding.tvFontSizeValue.text = newSize.toString()
+        postEvent(EventBus.UP_CONFIG, arrayListOf(8, 5))
+    }
+
+    private fun bindStepRepeat(view: View, step: () -> Unit) {
+        view.setOnClickListener { step() }
+        view.setOnLongClickListener {
+            view.post(object : Runnable {
+                override fun run() {
+                    if (!view.isPressed) return
+                    step()
+                    view.postDelayed(this, 120L)
+                }
+            })
+            true
+        }
+    }
+
+    private fun toggleAdvanced() = binding.run {
+        val show = llAdvanced.visibility != View.VISIBLE
+        llAdvanced.visibility = if (show) View.VISIBLE else View.GONE
+        tvAdvancedToggle.setText(
+            if (show) R.string.reader_style_less else R.string.reader_style_more
+        )
     }
 
     private fun changeBgTextConfig(index: Int) {
@@ -203,7 +291,10 @@ class ReadStyleDialog : BaseDialogFragment(R.layout.dialog_read_book_style),
             updatingPageAnim = false
         }
         ReadBookConfig.let {
+            updatingTextSize = true
             dsbTextSize.progress = it.textSize - 5
+            updatingTextSize = false
+            tvFontSizeValue.text = it.textSize.toString()
             dsbTextLetterSpacing.progress = (it.letterSpacing * 100).toInt() + 50
             dsbLineSize.progress = lineSpacingToProgress(it.lineSpacingExtra)
             dsbParagraphSpacing.progress = it.paragraphSpacing

@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.dao.BookChapterDao
+import io.legado.app.data.dao.BookCollectionDao
 import io.legado.app.data.dao.BookDao
 import io.legado.app.data.dao.BookGroupDao
 import io.legado.app.data.dao.BookHighlightDao
@@ -39,6 +40,8 @@ import io.legado.app.data.dao.ServerDao
 import io.legado.app.data.dao.TxtTocRuleDao
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookCollection
+import io.legado.app.data.entities.BookCollectionBook
 import io.legado.app.data.entities.BookGroup
 import io.legado.app.data.entities.BookHighlight
 import io.legado.app.data.entities.BookMemo
@@ -83,9 +86,10 @@ val appDb by lazy {
 }
 
 @Database(
-    version = 115,
+    version = 116,
     exportSchema = true,
-    entities = [Book::class, BookGroup::class, BookSource::class, BookChapter::class,
+    entities = [Book::class, BookGroup::class, BookCollection::class, BookCollectionBook::class,
+        BookSource::class, BookChapter::class,
         ReplaceRule::class, SearchBook::class, SearchKeyword::class, Cookie::class,
         RssSource::class, Bookmark::class, RssArticle::class, RssReadRecord::class,
         RssStar::class, TxtTocRule::class, ReadRecord::class, HttpTTS::class, Cache::class,
@@ -155,13 +159,15 @@ val appDb by lazy {
         AutoMigration(from = 102, to = 103),
         AutoMigration(from = 103, to = 104),
         AutoMigration(from = 110, to = 111),
-        AutoMigration(from = 113, to = 114)
+        AutoMigration(from = 113, to = 114),
+        AutoMigration(from = 115, to = 116)
     ]
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract val autoTaskRuleDao: AutoTaskRuleDao
     abstract val bookDao: BookDao
+    abstract val bookCollectionDao: BookCollectionDao
     abstract val bookGroupDao: BookGroupDao
     abstract val bookHighlightDao: BookHighlightDao
     abstract val bookMemoDao: BookMemoDao
@@ -194,6 +200,8 @@ abstract class AppDatabase : RoomDatabase() {
 
         const val BOOK_TABLE_NAME = "books"
         const val BOOK_GROUP_TABLE_NAME = "book_groups"
+        const val BOOK_COLLECTION_TABLE_NAME = "book_collections"
+        const val BOOK_COLLECTION_BOOK_TABLE_NAME = "book_collection_books"
         const val BOOK_SOURCE_TABLE_NAME = "book_sources"
         const val RSS_SOURCE_TABLE_NAME = "rssSources"
 
@@ -251,13 +259,8 @@ abstract class AppDatabase : RoomDatabase() {
                     where not exists (select * from book_groups where groupId = ${BookGroup.IdLocalNone})
                 """.trimIndent()
                 db.execSQL(insertBookGroupLocalNoneGroupSql)
-                @Language("sql")
-                val insertBookGroupVideoSql = """
-                    insert into book_groups(groupId, groupName, 'order', show) 
-                    select ${BookGroup.IdVideo}, '视频', -5, 1
-                    where not exists (select * from book_groups where groupId = ${BookGroup.IdVideo})
-                    """.trimIndent()
-                db.execSQL(insertBookGroupVideoSql)
+                // 视频功能已移除：清理旧版本自动插入的视频系统分组（历史 groupId = -6）
+                db.execSQL("delete from book_groups where groupId = -6")
                 @Language("sql")
                 val insertBookGroupErrorSql = """
                     insert into book_groups(groupId, groupName, 'order', show) 

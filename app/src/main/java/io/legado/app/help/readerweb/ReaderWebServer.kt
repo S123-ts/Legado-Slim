@@ -31,8 +31,11 @@ private const val MAX_HEADER_BYTES = 32 * 1024
 private const val MAX_BODY_BYTES = 64 * 1024
 private const val JSON_CONTENT = "application/json; charset=utf-8"
 private const val HTML_CONTENT = "text/html; charset=utf-8"
+private const val CSS_CONTENT = "text/css; charset=utf-8"
 internal const val READER_WEB_AUTH_COOKIE = "reader_web_auth"
 private const val AUTH_COOKIE_MAX_AGE = ReaderWebState.SESSION_TTL_MS / 1000
+/** 浏览器扩展 Origin：chrome-extension://<扩展 ID>；用于 CORS 回显与 token 下发判断，防响应头注入。 */
+private val EXTENSION_ORIGIN_REGEX = Regex("^chrome-extension://[A-Za-z0-9_-]+$")
 
 internal data class ReaderWebAuthRequest(val password: String? = null)
 
@@ -44,7 +47,6 @@ internal data class ReaderWebRequest(
     val query: Map<String, String>,
     val headers: Map<String, String>,
     val body: ByteArray,
-    val rawQuery: String = "",
 )
 
 internal data class ReaderWebResponse(
@@ -72,6 +74,11 @@ class ReaderWebServer(
 
     private val indexHtml: ByteArray by lazy {
         context.assets.open("readerweb/index.html").use { it.readBytes() }
+    }
+
+    // 内置页与浏览器扩展共用的设计系统样式（assets/readerweb/reader-shared.css）
+    private val readerSharedCss: ByteArray by lazy {
+        context.assets.open("readerweb/reader-shared.css").use { it.readBytes() }
     }
 
     fun start() {
@@ -129,7 +136,11 @@ class ReaderWebServer(
                 AppLog.put("Web看书服务处理请求出错", e)
                 jsonResponse(500, mapOf("error" to (e.localizedMessage ?: "server error")))
             }
-            writeResponse(output, response, request.path.startsWith("/api/"))
+            writeResponse(
+                output,
+                response,
+                if (request.path.startsWith("/api/")) extensionOrigin(request) else null,
+            )
             output.flush()
         } catch (_: Exception) {
             // 客户端断开或超时，直接结束本次连接
@@ -164,7 +175,7 @@ class ReaderWebServer(
         }
         val path = request.path
         if (request.method == "GET") {
-            readerWebPageRedirectTarget(path, request.rawQuery)?.let { target ->
+            readerWebPageRedirectTarget(path)?.let { target ->
                 return ReaderWebResponse(
                     302,
                     "text/plain; charset=utf-8",
@@ -174,6 +185,9 @@ class ReaderWebServer(
             }
             if (path == "/book" || path == "/book/") {
                 return ReaderWebResponse(200, HTML_CONTENT, indexHtml)
+            }
+            if (isReaderWebSharedCssPath(path)) {
+                return ReaderWebResponse(200, CSS_CONTENT, readerSharedCss)
             }
         }
         if (request.method == "GET" && path == "/favicon.ico") {
@@ -241,6 +255,15 @@ class ReaderWebServer(
                 jsonResponse(200, ReaderWebRepository.content(bookUrl, index))
             }
 
+            // 预加载当前章节前后已下载到本地的章节正文（配合手机端预下载，切换章节免等待）
+            request.method == "GET" && path == "/api/preload" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                val index = request.query["index"]?.toIntOrNull()
+                    ?: throw ReaderWebException(400, "index required")
+                jsonResponse(200, ReaderWebRepository.preload(bookUrl, index))
+            }
+
             request.method == "GET" && path == "/api/marks" -> {
                 val bookUrl = request.query["bookUrl"].orEmpty()
                 if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
@@ -296,12 +319,21 @@ class ReaderWebServer(
     }
 
     /**
+     * 扩展（chrome-extension:// 来源）的 Origin 原样回显给 CORS；普通网页返回 null，不下发 CORS 头，
+     * 避免任意站点跨源调用 /api/ 接口（尤其 /api/auth 的密码尝试）。
+     */
+    private fun extensionOrigin(request: ReaderWebRequest): String? {
+        val origin = request.headers["origin"]?.trim().orEmpty()
+        return origin.takeIf { EXTENSION_ORIGIN_REGEX.matches(it) }
+    }
+
+    /**
      * 仅扩展（chrome-extension:// 来源）或无 Origin 的本地/工具请求返回会话 token；
      * 普通网页跨源登录只下发 Cookie，不暴露可复用的 Bearer token。
      */
     private fun canExposeAuthToken(request: ReaderWebRequest): Boolean {
         val origin = request.headers["origin"]?.trim().orEmpty()
-        return origin.isEmpty() || origin.startsWith("chrome-extension://", ignoreCase = true)
+        return origin.isEmpty() || extensionOrigin(request) != null
     }
 
     private fun jsonResponse(
@@ -316,7 +348,7 @@ class ReaderWebServer(
     private fun writeResponse(
         output: BufferedOutputStream,
         response: ReaderWebResponse,
-        cors: Boolean = false,
+        corsOrigin: String? = null,
     ) {
         val reason = STATUS_TEXT[response.status] ?: "OK"
         val head = buildString {
@@ -326,8 +358,9 @@ class ReaderWebServer(
             append("Connection: close\r\n")
             append("Cache-Control: no-store\r\n")
             append("X-Content-Type-Options: nosniff\r\n")
-            if (cors) {
-                append("Access-Control-Allow-Origin: *\r\n")
+            if (corsOrigin != null) {
+                append("Access-Control-Allow-Origin: ").append(corsOrigin).append("\r\n")
+                append("Vary: Origin\r\n")
                 append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n")
                 append("Access-Control-Allow-Headers: Content-Type, Authorization, X-Reader-Token\r\n")
             }
@@ -378,8 +411,7 @@ class ReaderWebServer(
             ByteArray(0)
         }
         val (path, query) = parseRequestTarget(target)
-        val rawQuery = target.substringAfter('?', "").substringBefore('#')
-        return ReaderWebRequest(method, path, query, headers, body, rawQuery)
+        return ReaderWebRequest(method, path, query, headers, body)
     }
 
     private fun readLine(input: InputStream): String? {
@@ -433,13 +465,13 @@ class ReaderWebServer(
     }
 }
 
-/**
- * 根路径与 /index.html 统一跳到 /book，保留原始查询串（如首次口令 ?token=）。
- */
-internal fun readerWebPageRedirectTarget(path: String, rawQuery: String): String? {
-    if (path != "/" && path != "/index.html") return null
-    return if (rawQuery.isEmpty()) "/book" else "/book?$rawQuery"
-}
+/** 根路径与 /index.html 统一跳到 /book；内置页不读查询串，旧口令通道已移除。 */
+internal fun readerWebPageRedirectTarget(path: String): String? =
+    if (path == "/" || path == "/index.html") "/book" else null
+
+/** 共享设计系统样式路径：`/book` 页相对引用（解析为根路径）与 `/book/` 后缀写法都命中。 */
+internal fun isReaderWebSharedCssPath(path: String): Boolean =
+    path == "/reader-shared.css" || path == "/book/reader-shared.css"
 
 /**
  * 扩展等跨源客户端用请求头携带会话 token：`Authorization: Bearer <token>` 或 `X-Reader-Token`。

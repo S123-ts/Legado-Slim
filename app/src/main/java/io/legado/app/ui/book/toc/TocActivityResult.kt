@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 
-class TocActivityResult : ActivityResultContract<String, Array<Any>?>() {
+class TocActivityResult(private val drawerMode: Boolean = false) :
+    ActivityResultContract<String, Array<Any>?>() {
 
     override fun createIntent(context: Context, input: String): Intent {
         return Intent(context, TocActivity::class.java)
             .putExtra("bookUrl", input)
+            .putExtra(TocActivity.EXTRA_DRAWER_MODE, drawerMode)
     }
 
     override fun parseResult(resultCode: Int, intent: Intent?): Array<Any>? {

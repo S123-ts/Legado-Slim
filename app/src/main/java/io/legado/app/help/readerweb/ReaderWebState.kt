@@ -211,6 +211,15 @@ object ReaderWebState {
             )
         }
 
+    /** 播放期心跳：长段落可能数十秒没有进度回调，续期避免被 [currentAloud] 判成过期残留；传 bookUrl 时只续期同一本书 */
+    fun touchAloud(now: Long = System.currentTimeMillis(), bookUrl: String? = null) =
+        synchronized(aloudLock) {
+            val value = aloud ?: return@synchronized
+            if (value.playing && (bookUrl == null || value.bookUrl == bookUrl)) {
+                aloud = value.copy(updatedAt = now)
+            }
+        }
+
     fun setAloudPlaying(playing: Boolean) {
         synchronized(aloudLock) {
             aloud = aloud?.copy(playing = playing, updatedAt = System.currentTimeMillis())

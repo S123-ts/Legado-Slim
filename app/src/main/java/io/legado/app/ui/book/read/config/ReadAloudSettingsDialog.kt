@@ -3,13 +3,9 @@ package io.legado.app.ui.book.read.config
 import android.content.DialogInterface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.fragment.app.setFragmentResultListener
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.DialogReadAloudSettingsBinding
 import io.legado.app.help.config.AppConfig
@@ -17,7 +13,9 @@ import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.model.ReadAloud
 import io.legado.app.service.BaseReadAloudService
+import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.ui.widget.dialog.SleepTimerDialog
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.observeEvent
@@ -27,40 +25,19 @@ import io.legado.app.utils.viewbindingdelegate.viewBinding
  * 书内浮条打开的「听书设置」：定时关闭、语速、音色，每行进二级面板。
  * 更完整的朗读偏好仍从阅读菜单「朗读」进入旧控制面板。
  */
-class ReadAloudSettingsDialog : BaseDialogFragment(R.layout.dialog_read_aloud_settings),
+class ReadAloudSettingsDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_read_aloud_settings),
     SleepTimerDialog.CallBack,
     SpeakEngineDialog.CallBack {
 
     private val binding by viewBinding(DialogReadAloudSettingsBinding::bind)
-
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setBackgroundDrawableResource(R.color.transparent)
-            decorView.setPadding(0, 0, 0, 0)
-            val attr = attributes
-            attr.dimAmount = 0.45f
-            attr.gravity = Gravity.BOTTOM
-            attributes = attr
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            if (!AppConfig.isEInkMode) {
-                setWindowAnimations(R.style.DialogAnimBottomSheet)
-            }
-        }
-    }
+    override val dimAmount: Float = 0.45f
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        (activity as? ReadBookActivity)?.let { if (it.bottomDialog > 0) it.bottomDialog-- }
+        (activity as? BaseReadBookActivity)?.closeReaderPanel(this)
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        val readBookActivity = activity as? ReadBookActivity
-        if (readBookActivity != null && readBookActivity.bottomDialog++ > 0) {
-            dismiss()
-            return
-        }
         val bg = requireContext().bottomBackground
         val primary = requireContext().getPrimaryTextColor(ColorUtils.isColorLight(bg))
         // 副文字按卡片的明暗取色，避免应用夜间主题的浅色文字落在浅色卡片上看不清

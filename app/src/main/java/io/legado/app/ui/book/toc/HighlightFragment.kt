@@ -16,7 +16,6 @@ import io.legado.app.databinding.FragmentBookmarkBinding
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocal
-import io.legado.app.help.book.isVideo
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.book.read.HighlightNoteDialog
@@ -164,6 +163,6 @@ class HighlightFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_bookmar
     }
 
     private fun supportsHighlightPosition(book: Book): Boolean {
-        return !book.isAudio && !book.isVideo
+        return !book.isAudio
     }
 }

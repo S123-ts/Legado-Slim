@@ -27,6 +27,7 @@ import io.legado.app.model.ReadAloud
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.ui.book.read.config.ReadAloudConfigDialog
+import io.legado.app.ui.book.toc.TocActivity
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.observeEvent
@@ -82,6 +83,8 @@ object GlobalReadAloudBar {
 
     fun attach(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
+        // 阅读页目录抽屉是半透明覆盖层，朗读控件由下层阅读页自己承担，悬浮球不叠在抽屉上
+        if (activity is TocActivity && activity.drawerMode) return
         val container = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
         if (container.findViewWithTag<View>(TAG) != null) return
 
@@ -137,6 +140,7 @@ object GlobalReadAloudBar {
     /** 只有朗读服务运行中才显示；停止、未启动或用户主动关闭后隐藏。 */
     fun refresh(activity: AppCompatActivity) {
         if (activity is ReadBookActivity) return
+        if (activity is TocActivity && activity.drawerMode) return
         val container = activity.findViewById<FrameLayout>(android.R.id.content) ?: return
         val ball = container.findViewWithTag<View>(TAG) ?: return
         val binding = ViewGlobalReadAloudBarBinding.bind(ball)

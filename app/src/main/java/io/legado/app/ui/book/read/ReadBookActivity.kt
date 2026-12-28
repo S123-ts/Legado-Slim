@@ -107,7 +107,6 @@ import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.REVIEW_ICO
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.TEXT_ACCENT_COLOR
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.TEXT_COLOR
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.UNDERLINE_COLOR
-import io.legado.app.ui.book.read.config.MoreConfigDialog
 import io.legado.app.ui.book.read.config.ReadAloudDialog
 import io.legado.app.ui.book.read.config.ReadAloudSettingsDialog
 import io.legado.app.ui.book.read.config.ReaderMenuConfigDialog
@@ -206,22 +205,27 @@ class ReadBookActivity : BaseReadBookActivity(),
     LayoutProgressListener {
 
     private val tocActivity =
-        registerForActivityResult(TocActivityResult()) {
-            it?.let {
-                val highlightLayoutTitleLength =
-                    (it[TocActivityResult.HIGHLIGHT_LAYOUT_TITLE_LENGTH_INDEX] as Int)
-                        .takeUnless { titleLength ->
-                            titleLength == TocActivityResult.NO_HIGHLIGHT_LAYOUT_TITLE_LENGTH
-                        }
-                viewModel.openChapter(
-                    it[0] as Int,
-                    it[1] as Int,
-                    highlightLayoutTitleLength,
-                    (it[TocActivityResult.HIGHLIGHT_ANCHOR_TEXT_INDEX] as String)
-                        .takeIf(String::isNotEmpty),
-                    pdfPageIndex = (it[TocActivityResult.PDF_PAGE_INDEX] as Int).takeIf { page -> page >= 0 }
-                )
+        registerForActivityResult(TocActivityResult(drawerMode = true)) {
+            if (it == null) {
+                // 抽屉关闭（点右侧 scrim 或返回）：同步收起阅读菜单
+                if (binding.readMenu.isVisible) {
+                    binding.readMenu.runMenuOut()
+                }
+                return@registerForActivityResult
             }
+            val highlightLayoutTitleLength =
+                (it[TocActivityResult.HIGHLIGHT_LAYOUT_TITLE_LENGTH_INDEX] as Int)
+                    .takeUnless { titleLength ->
+                        titleLength == TocActivityResult.NO_HIGHLIGHT_LAYOUT_TITLE_LENGTH
+                    }
+            viewModel.openChapter(
+                it[0] as Int,
+                it[1] as Int,
+                highlightLayoutTitleLength,
+                (it[TocActivityResult.HIGHLIGHT_ANCHOR_TEXT_INDEX] as String)
+                    .takeIf(String::isNotEmpty),
+                pdfPageIndex = (it[TocActivityResult.PDF_PAGE_INDEX] as Int).takeIf { page -> page >= 0 }
+            )
         }
     private val sourceEditActivity =
         registerForActivityResult(StartActivityContract(BookSourceEditActivity::class.java)) {
@@ -417,9 +421,40 @@ class ReadBookActivity : BaseReadBookActivity(),
         upScreenTimeOut()
         ReadBook.register(this)
         onBackPressedDispatcher.addCallback(this) {
-            if (isShowingSearchResult) {
+            // 返回优先级：文本选区取消 → 底部 Sheet → 搜索面板 → 阅读菜单 → 原分支
+            // （目录抽屉是独立窗口，返回由 TocActivity 自己处理，取消时回调里再收菜单）
+            if (binding.readView.isTextSelected) {
+                binding.readView.cancelSelect()
+                return@addCallback
+            }
+            val panel = activeReaderPanel
+            if (panel != null) {
+                if (panel.isAdded) {
+                    // 三级弹窗（字体/提示/引擎选择等）先于父面板关闭，逐级返回
+                    findTopChildDialog(panel)?.let { child ->
+                        child.dismissAllowingStateLoss()
+                        return@addCallback
+                    }
+                    panel.dismissAllowingStateLoss()
+                    return@addCallback
+                }
+                // 凭证指向已消失的面板（异常兜底）：清掉后继续走后续返回分支，避免返回键被永久吞掉
+                closeReaderPanel(panel)
+            }
+            if (isShowingSearchResult || binding.searchMenu.isVisible) {
+                val showingResult = isShowingSearchResult
                 exitSearchMenu()
-                restoreLastBookProcess()
+                binding.searchMenu.invisible()
+                upSystemUiVisibility()
+                // 只有搜索结果展示中退出才询问恢复搜索前进度；仅收起搜索输入条不弹
+                if (showingResult) {
+                    restoreLastBookProcess()
+                }
+                return@addCallback
+            }
+            // 菜单可见（含收起动画中）按返回先归菜单处理：动画中不穿透到恢复进度询问或退出
+            if (binding.readMenu.isVisible) {
+                binding.readMenu.runMenuOut()
                 return@addCallback
             }
             //拦截返回供恢复阅读进度
@@ -605,10 +640,16 @@ class ReadBookActivity : BaseReadBookActivity(),
                     }
                     R.id.menu_del_ruby_tag -> item.isChecked = book.getDelTag(Book.rubyTag)
                     R.id.menu_del_h_tag -> item.isChecked = book.getDelTag(Book.hTag)
+                    R.id.menu_book_memo -> item.isVisible =
+                        getPrefBoolean(PreferKey.showBookMemo, false)
                 }
             }
         }
         menu.findItem(R.id.menu_reader_more)?.isVisible = hasHiddenReaderItems(menu)
+    }
+
+    override fun showReaderOverflowMenu(anchor: View) {
+        menu?.let { showReaderOverflowMenu(anchor, it) }
     }
 
     @SuppressLint("RestrictedApi")
@@ -846,6 +887,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             R.id.menu_refresh -> refreshDurChapter()
 
             R.id.menu_download -> showDownloadDialog()
+            R.id.menu_book_memo -> showBookMemo()
             R.id.menu_reader_marks -> showReadingPositions()
             R.id.menu_add_bookmark -> addBookmark()
             R.id.menu_highlight_rule -> startActivity<HighlightRuleActivity>()
@@ -1021,6 +1063,10 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
         if (menuLayoutIsVisible) {
             return super.onKeyDown(keyCode, event)
         }
@@ -1734,18 +1780,18 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun showActionMenu() {
         when {
-            isAutoPage -> showDialogFragment<AutoReadDialog>()
+            isAutoPage -> openReaderPanel(AutoReadDialog())
             isShowingSearchResult -> binding.searchMenu.runMenuIn()
             else -> binding.readMenu.runMenuIn()
         }
     }
 
     private fun showReadAloudSettings() {
-        showDialogFragment<ReadAloudSettingsDialog>()
+        openReaderPanel(ReadAloudSettingsDialog())
     }
 
     override fun showReadAloudDialog() {
-        showDialogFragment<ReadAloudDialog>()
+        openReaderPanel(ReadAloudDialog())
     }
 
     override fun autoPage() {
@@ -1842,23 +1888,18 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
 
     override fun showReadStyle() {
-        showDialogFragment<ReadStyleDialog>()
-    }
-
-    override fun showMoreSetting() {
-        showDialogFragment<MoreConfigDialog>()
+        openReaderPanel(ReadStyleDialog())
     }
 
     override fun showBookMemo() {
         ReadBook.book?.let { book ->
-            showDialogFragment<io.legado.app.ui.widget.dialog.BookMemoDialog> {
-                putString("bookUrl", book.bookUrl)
+            val memoDialog = io.legado.app.ui.widget.dialog.BookMemoDialog().apply {
+                arguments = Bundle().apply {
+                    putString("bookUrl", book.bookUrl)
+                }
             }
+            openReaderPanel(memoDialog)
         }
-    }
-
-    override fun showSearchSetting() {
-        showDialogFragment<MoreConfigDialog>()
     }
 
     override fun upSystemUiVisibility() {
@@ -2692,7 +2733,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     override fun onMenuShow() {
         binding.readView.autoPager.pause()
-        // runMenuIn 在菜单可见前回调 onMenuShow，此处强制计算
+        // 菜单已可见（runMenuIn 先 visible 再回调），强制重算徽标，避免沿用上次残留状态
         updateWebSyncBadge(force = true)
         updateReadAloudFloatBar(menuShowing = true)
     }

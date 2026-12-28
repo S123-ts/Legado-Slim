@@ -47,7 +47,7 @@ import io.legado.app.ui.association.ImportHttpTtsDialog
 import io.legado.app.ui.association.ImportReplaceRuleDialog
 import io.legado.app.ui.association.ImportRssSourceDialog
 import io.legado.app.ui.association.ImportTxtTocRuleDialog
-import io.legado.app.ui.main.bookshelf.style2.BookshelfFragment2
+import io.legado.app.ui.main.bookshelf.shelf.BookshelfFragment
 import io.legado.app.ui.main.my.MyFragment
 import io.legado.app.ui.widget.dialog.TextDialog
 import io.legado.app.ui.widget.text.BadgeView
@@ -102,7 +102,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 binding.viewPagerMain.currentItem = 0
                 return@addCallback
             }
-            (fragmentMap[MainTabRegistry.fragmentIdAt(0)] as? BookshelfFragment2)?.let {
+            (fragmentMap[MainTabRegistry.fragmentIdAt(0)] as? BookshelfFragment)?.let {
                 if (it.back()) {
                     return@addCallback
                 }

@@ -54,10 +54,18 @@ object DefaultData {
                 if (LocalConfig.needFanqieClickArea) {
                     applyFanqieClickArea()
                 }
+                if (LocalConfig.needUpThemeConfigs) {
+                    importDefaultThemeConfigs()
+                }
             }.onError {
                 it.printOnDebug()
             }
         }
+    }
+
+    /** 把内置主题合并进现有主题列表（按主题名覆盖；「默认」不动，避免覆盖用户自定义配色） */
+    private fun importDefaultThemeConfigs() {
+        ThemeConfig.addConfigs(themeConfigs.filter { it.themeName != "默认" })
     }
 
     /** 番茄式点击分区：左列上一页、中列菜单、右列下一页。 */

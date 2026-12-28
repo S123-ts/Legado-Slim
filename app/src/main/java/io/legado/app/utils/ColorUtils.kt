@@ -45,6 +45,24 @@ object ColorUtils {
         return shiftColor(color, 1.1f)
     }
 
+    /**
+     * 夜间卡片背景：深色底上乘法提亮几乎无效（纯黑乘 1.08 仍为黑），
+     * 亮度提升不足时改为固定加亮，保证卡片与页面有层次。
+     */
+    @ColorInt
+    fun nightCardColor(@ColorInt color: Int): Int {
+        val shifted = shiftColor(color, 1.08f)
+        if (Color.red(shifted) - Color.red(color) >= 4) return shifted
+        return Color.argb(
+            Color.alpha(color),
+            (Color.red(color) + NIGHT_CARD_LIFT).coerceAtMost(255),
+            (Color.green(color) + NIGHT_CARD_LIFT).coerceAtMost(255),
+            (Color.blue(color) + NIGHT_CARD_LIFT).coerceAtMost(255),
+        )
+    }
+
+    private const val NIGHT_CARD_LIFT = 0x10
+
     @ColorInt
     fun invertColor(@ColorInt color: Int): Int {
         val r = 255 - Color.red(color)

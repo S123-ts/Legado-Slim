@@ -19,27 +19,12 @@
             android:title="@string/rank_fetch_scope"
             app:iconSpaceReserved="false" />
 
-        <io.legado.app.lib.prefs.Preference
-            android:key="rankCategories"
-            android:title="@string/rank_categories"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:key="rankFetchSize"
-            android:title="@string/rank_fetch_size"
-            app:iconSpaceReserved="false" />
-
         <io.legado.app.lib.prefs.SwitchPreference
             android:defaultValue="true"
             android:key="rankAutoRefresh"
             android:title="@string/rank_auto_refresh"
             app:iconSpaceReserved="false" />
 
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="true"
-            android:key="rankAutoMeta"
-            android:title="@string/rank_auto_meta"
-            app:iconSpaceReserved="false" />
     </io.legado.app.lib.prefs.PreferenceCategory>
 
     <io.legado.app.lib.prefs.PreferenceCategory
@@ -58,6 +43,7 @@
             android:key="rankClearCache"
             android:title="@string/rank_clear_cache"
             app:iconSpaceReserved="false" />
+
     </io.legado.app.lib.prefs.PreferenceCategory>
 
     <io.legado.app.lib.prefs.PreferenceCategory
@@ -66,6 +52,22 @@
         app:allowDividerBelow="false"
         app:iconSpaceReserved="false"
         app:layout="@layout/view_preference_category">
+
+        <io.legado.app.lib.prefs.Preference
+            android:key="rankCategories"
+            android:title="@string/rank_categories"
+            app:iconSpaceReserved="false" />
+
+        <io.legado.app.lib.prefs.Preference
+            android:key="rankFetchSize"
+            android:title="@string/rank_fetch_size"
+            app:iconSpaceReserved="false" />
+
+        <io.legado.app.lib.prefs.SwitchPreference
+            android:defaultValue="true"
+            android:key="rankAutoMeta"
+            android:title="@string/rank_auto_meta"
+            app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.EditTextPreference
             android:defaultValue="https://fanqienovel.com/api/rank/category/list"
@@ -89,12 +91,7 @@
             android:key="rankDbSync"
             android:title="@string/rank_db_sync"
             app:iconSpaceReserved="false" />
-    </io.legado.app.lib.prefs.PreferenceCategory>
 
-    <io.legado.app.lib.prefs.Preference
-        android:key="rankDataSourceNotice"
-        android:selectable="false"
-        android:title="@string/rank_data_source_notice"
-        app:iconSpaceReserved="false" />
+    </io.legado.app.lib.prefs.PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

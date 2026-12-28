@@ -17,7 +17,6 @@ import io.legado.app.help.book.hasEditedNetworkCover
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocal
-import io.legado.app.help.book.isVideo
 import io.legado.app.help.book.removeType
 import io.legado.app.ui.book.changecover.ChangeCoverDialog
 import io.legado.app.ui.file.HandleFileContract
@@ -104,7 +103,6 @@ class BookInfoEditActivity :
         tieBookAuthor.setText(book.author)
         spType.setSelection(
             when {
-                book.isVideo -> 4
                 book.isImage -> 2
                 book.isAudio -> 1
                 else -> 0
@@ -128,12 +126,11 @@ class BookInfoEditActivity :
         book.author = tieBookAuthor.text?.toString() ?: ""
         val local = if (book.isLocal) BookType.local else 0
         val bookType = when (spType.selectedItemPosition) {
-            4 -> BookType.video or local
             2 -> BookType.image or local
             1 -> BookType.audio or local
             else -> BookType.text or local
         }
-        book.removeType(BookType.video, BookType.local, BookType.image, BookType.audio, BookType.text)
+        book.removeType(BookType.local, BookType.image, BookType.audio, BookType.text)
         book.addType(bookType)
         val customCoverUrl = tieCoverUrl.text?.toString()?.takeIf { it.isNotEmpty() }
         if (hasEditedNetworkCover(customCoverUrl, book.customCoverUrl, book.coverUrl)) {

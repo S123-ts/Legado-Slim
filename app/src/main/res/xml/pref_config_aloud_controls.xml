@@ -14,6 +14,21 @@
         android:defaultValue="true"
         android:title="@string/read_aloud_controls_pause"
         app:iconSpaceReserved="false" />
+    <io.legado.app.lib.prefs.SeekBarPreference
+        android:key="readAloudControlsOpacity"
+        android:defaultValue="100"
+        android:title="@string/read_aloud_controls_opacity"
+        app:MinValue="0"
+        app:MaxValue="100"
+        app:Increment="5"
+        app:iconSpaceReserved="false" />
+    <io.legado.app.lib.prefs.Preference
+        android:key="readAloudControlsReset"
+        android:title="@string/read_aloud_controls_reset"
+        app:iconSpaceReserved="false" />
+    <io.legado.app.lib.prefs.PreferenceCategory
+        android:title="@string/advanced_settings"
+        app:iconSpaceReserved="false" />
     <io.legado.app.lib.prefs.SwitchPreference
         android:key="readAloudControlsDrag"
         android:defaultValue="false"
@@ -23,20 +38,5 @@
         android:key="readAloudControlsDock"
         android:defaultValue="false"
         android:title="@string/read_aloud_controls_dock"
-        app:iconSpaceReserved="false" />
-    <androidx.preference.SeekBarPreference
-        android:key="readAloudControlsOpacity"
-        android:defaultValue="100"
-        android:title="@string/read_aloud_controls_opacity"
-        android:summary="@string/read_aloud_controls_opacity_summary"
-        android:max="100"
-        app:min="0"
-        app:seekBarIncrement="5"
-        app:showSeekBarValue="true"
-        app:iconSpaceReserved="false" />
-    <io.legado.app.lib.prefs.Preference
-        android:key="readAloudControlsReset"
-        android:title="@string/read_aloud_controls_reset"
-        android:summary="@string/read_aloud_controls_reset_summary"
         app:iconSpaceReserved="false" />
 </androidx.preference.PreferenceScreen>
