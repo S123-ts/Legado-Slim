@@ -352,6 +352,7 @@ button {
 .pos-item:disabled { opacity: .5; cursor: default; }
 .pos-label { display: block; font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
 .pos-title { display: block; font-size: 14px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-empty { padding: 24px 4px; text-align: center; font-size: 13px; color: var(--muted); }
 
 /* ---------- 设置控件 ---------- */
 .setting-group { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }

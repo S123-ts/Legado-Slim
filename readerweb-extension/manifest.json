@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Web看书",
-  "version": "1.2.12",
+  "version": "1.2.13",
   "description": "在浏览器里阅读手机上的 Web 看书（局域网服务）",
   "action": {
     "default_title": "Web看书",

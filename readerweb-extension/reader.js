@@ -66,7 +66,7 @@
     book: null,
     chapters: [],
     tocButtons: [],
-    marks: { phone: null, web: null },
+    marks: { phone: null, web: null, history: [] },
     currentIndex: null,
     chapterTitle: '',
     paragraphs: [],
@@ -1059,17 +1059,65 @@
     if (!silent) restorePanelFocusIfAllClosed();
   }
 
-  function markLabel(mark) {
-    if (!mark || mark.durChapterIndex == null) return '无记录';
-    var title = mark.durChapterTitle || ('第 ' + (mark.durChapterIndex + 1) + ' 章');
-    return (mark.durChapterPos ? '· 第 ' + (mark.durChapterPos + 1) + ' 字 ' : '') + title;
+  function normalizeMarks(marks) {
+    return {
+      phone: (marks && marks.phone) || null,
+      web: (marks && marks.web) || null,
+      history: (marks && marks.history) || []
+    };
   }
 
+  function markLabel(mark) {
+    if (!mark || mark.durChapterIndex == null) return '无记录';
+    return mark.durChapterTitle || ('第 ' + (mark.durChapterIndex + 1) + ' 章');
+  }
+
+  function formatMarkTime(ms) {
+    var time = Number(ms) || 0;
+    if (!time) return '';
+    var diff = Date.now() - time;
+    if (diff < 0) diff = 0;
+    if (diff < 60000) return '刚刚';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+    var d = new Date(time);
+    var now = new Date();
+    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (d.toDateString() === now.toDateString()) return '今天 ' + hm;
+    if (d.toDateString() === new Date(now.getTime() - 86400000).toDateString()) return '昨天 ' + hm;
+    var md = ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    if (d.getFullYear() === now.getFullYear()) return md + ' ' + hm;
+    return d.getFullYear() + '-' + md;
+  }
+
+  // 位置面板只列最近历史位置：双端进度自动同步后手机/电脑位置常相同，双向跳转没有意义
   function renderPos() {
-    $('posPhoneTitle').textContent = markLabel(state.marks.phone);
-    $('posWebTitle').textContent = markLabel(state.marks.web);
-    $('posPhone').disabled = !state.marks.phone;
-    $('posWeb').disabled = !state.marks.web;
+    var list = $('posHistory');
+    if (!list) return;
+    var history = (state.marks && state.marks.history) || [];
+    if (!history.length) {
+      var empty = document.createElement('div');
+      empty.className = 'pos-empty';
+      empty.textContent = '暂无历史位置';
+      list.replaceChildren(empty);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    history.forEach(function (mark) {
+      var btn = document.createElement('button');
+      btn.className = 'pos-item';
+      btn.type = 'button';
+      var label = document.createElement('span');
+      label.className = 'pos-label';
+      label.textContent = formatMarkTime(mark.durChapterTime) || '历史位置';
+      var title = document.createElement('span');
+      title.className = 'pos-title';
+      title.textContent = markLabel(mark);
+      btn.appendChild(label);
+      btn.appendChild(title);
+      btn.addEventListener('click', function () { jumpToMark(mark); });
+      frag.appendChild(btn);
+    });
+    list.replaceChildren(frag);
   }
 
   async function openPos() {
@@ -1079,7 +1127,7 @@
     if (state.book) {
       try {
         var data = await api('/api/marks?bookUrl=' + encodeURIComponent(state.book.bookUrl));
-        state.marks = (data && data.marks) || { phone: null, web: null };
+        if (data && data.marks) state.marks = normalizeMarks(data.marks);
       } catch (e) { /* 保留上次显示 */ }
     }
     updateRightDock();
@@ -1143,10 +1191,17 @@
     for (var i = 0; i < state.chapters.length; i++) {
       if (state.chapters[i].index === mark.durChapterIndex) { target = state.chapters[i]; break; }
     }
-    if (!target) return;
+    if (!target) {
+      toast('未找到该章节');
+      return;
+    }
     closePos();
     detachAloudByUser();
-    loadChapter(target.index, mark.durChapterPos || 0, false, true);
+    // 跳转后短暂屏蔽进度自动对齐，避免旧位置的在途响应把页面拉回去
+    state.syncGuardUntil = Date.now() + 3000;
+    loadChapter(target.index, mark.durChapterPos || 0, false, true).then(function (ok) {
+      if (ok && state.book) scheduleSave(600);
+    });
   }
 
   // ---------- 章节预加载缓存（内存有上限，LRU 淘汰） ----------
@@ -1286,7 +1341,7 @@
       state.chromeVisible = false;
       state.aloudBarVisible = false;
       applyChromeReveal();
-      state.marks = { phone: null, web: null };
+      state.marks = { phone: null, web: null, history: [] };
       state.syncGuardUntil = 0;
       state.book = { bookUrl: book.bookUrl, name: toc.name || book.name, author: toc.author || book.author };
       state.chapters = toc.chapters || [];
@@ -2664,10 +2719,7 @@
     try {
       var data = await api('/api/marks?bookUrl=' + encodeURIComponent(bookUrl));
       if (!state.book || state.book.bookUrl !== bookUrl || !data || !data.marks) return;
-      state.marks = {
-        phone: data.marks.phone || null,
-        web: data.marks.web || null
-      };
+      state.marks = normalizeMarks(data.marks);
       updateRightDock();
     } catch (e) { /* 忽略位置刷新失败 */ }
   }
@@ -2687,7 +2739,7 @@
     api('/api/progress', { method: 'POST', body: JSON.stringify(payload) })
       .then(function (data) {
         if (data && data.progress) {
-          state.marks = state.marks || { phone: null, web: null };
+          state.marks = normalizeMarks(state.marks);
           state.marks.web = {
             durChapterIndex: data.progress.durChapterIndex,
             durChapterPos: data.progress.durChapterPos,
@@ -2707,10 +2759,7 @@
     try {
       var data = await api('/api/marks?bookUrl=' + encodeURIComponent(state.book.bookUrl));
       if (!state.book || !data) return;
-      state.marks = {
-        phone: (data.marks && data.marks.phone) || null,
-        web: (data.marks && data.marks.web) || null
-      };
+      state.marks = normalizeMarks(data.marks);
       var phone = state.marks.phone;
       if (!phone) {
         toast('手机暂无阅读位置');
@@ -3034,8 +3083,6 @@
     $('btnSettingsClose').addEventListener('click', closeSettings);
     $('btnPos').addEventListener('click', openPos);
     $('btnPosClose').addEventListener('click', closePos);
-    $('posPhone').addEventListener('click', function () { jumpToMark(state.marks.phone); });
-    $('posWeb').addEventListener('click', function () { jumpToMark(state.marks.web); });
 
     $('themeChips').addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.chip') : null;

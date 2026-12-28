@@ -1,5 +1,7 @@
 package io.legado.app.help.readerweb
 
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -209,6 +211,98 @@ class ReaderWebServerTest {
         assertEquals(newerPhone, both.withPhone(newerPhone).phone)
         assertEquals(web, both.withPhone(newerPhone).web)
         assertEquals(phone, both.withWeb(ReaderWebMark(9, 0)).phone)
+    }
+
+    @Test
+    fun `history keeps latest per chapter and moves revisited chapter to front`() {
+        val first = ReaderWebMark(1, 0, "第一章", 1000L)
+        val second = ReaderWebMark(2, 50, "第二章", 2000L)
+        val third = ReaderWebMark(3, 10, "第三章", 3000L)
+        val marks = ReaderWebMarks().withHistory(first).withHistory(second).withHistory(third)
+        assertEquals(listOf(3, 2, 1), marks.history.map { it.durChapterIndex })
+        // 同一章再次保存只更新置顶条目，不重复追加
+        val updated = marks.withHistory(ReaderWebMark(2, 80, "第二章", 4000L))
+        assertEquals(listOf(2, 3, 1), updated.history.map { it.durChapterIndex })
+        assertEquals(80, updated.history.first().durChapterPos)
+        assertEquals(4000L, updated.history.first().durChapterTime)
+        assertEquals(3, updated.history.size)
+        // 回到旧章：移到最前
+        val back = updated.withHistory(ReaderWebMark(1, 0, "第一章", 5000L))
+        assertEquals(listOf(1, 2, 3), back.history.map { it.durChapterIndex })
+    }
+
+    @Test
+    fun `history is capped at max entries`() {
+        var marks = ReaderWebMarks()
+        for (i in 0 until READER_WEB_HISTORY_MAX + 5) {
+            marks = marks.withHistory(ReaderWebMark(i, i * 10, "第${i + 1}章", i.toLong()))
+        }
+        assertEquals(READER_WEB_HISTORY_MAX, marks.history.size)
+        assertEquals(READER_WEB_HISTORY_MAX + 4, marks.history.first().durChapterIndex)
+        assertEquals(5, marks.history.last().durChapterIndex)
+    }
+
+    @Test
+    fun `old marks json without history parses to empty history`() {
+        val json = """{"book":{"phone":{"durChapterIndex":1,"durChapterPos":20,"durChapterTitle":"第一章","durChapterTime":10}}}"""
+        val parsed = GSON.fromJsonObject<Map<String, ReaderWebMarks>>(json).getOrThrow()
+        assertEquals(emptyList<ReaderWebMark>(), parsed.getValue("book").history)
+        assertEquals(1, parsed.getValue("book").phone?.durChapterIndex)
+        // 缺 history 的旧数据继续追加不会抛异常
+        val appended = parsed.getValue("book").withHistory(ReaderWebMark(2, 0, "第二章", 20L))
+        assertEquals(listOf(2), appended.history.map { it.durChapterIndex })
+    }
+
+    @Test
+    fun `history inserts by time when saves arrive out of order`() {
+        val newer = ReaderWebMark(3, 0, "第三章", 3000L)
+        val older = ReaderWebMark(2, 0, "第二章", 2000L)
+        val marks = ReaderWebMarks().withHistory(newer).withHistory(older)
+        assertEquals(listOf(3, 2), marks.history.map { it.durChapterIndex })
+        // 迟到的旧保存不会顶到最前，也不会挤掉更新的条目
+        val middle = ReaderWebMark(1, 0, "第一章", 2500L)
+        val sorted = marks.withHistory(middle)
+        assertEquals(listOf(3, 1, 2), sorted.history.map { it.durChapterIndex })
+        // 同章旧时间保存替换原条目并按时间重排
+        val stale = sorted.withHistory(ReaderWebMark(3, 10, "第三章", 1000L))
+        assertEquals(listOf(1, 2, 3), stale.history.map { it.durChapterIndex })
+    }
+
+    @Test
+    fun `old marks backfill history from phone and web`() {
+        val phone = ReaderWebMark(2, 20, "第二章", 2000L)
+        val web = ReaderWebMark(1, 10, "第一章", 1000L)
+        val marks = ReaderWebMarks(phone = phone, web = web).withBackfilledHistory()
+        assertEquals(listOf(2, 1), marks.history.map { it.durChapterIndex })
+        // 同一章只留较新的一条
+        val same = ReaderWebMarks(
+            phone = ReaderWebMark(5, 80, "第五章", 5000L),
+            web = ReaderWebMark(5, 20, "第五章", 3000L),
+        ).withBackfilledHistory()
+        assertEquals(1, same.history.size)
+        assertEquals(80, same.history.first().durChapterPos)
+        // 已有历史时不回填覆盖
+        val existing = ReaderWebMarks(phone = phone, history = listOf(web))
+        assertEquals(listOf(1), existing.withBackfilledHistory().history.map { it.durChapterIndex })
+        assertEquals(emptyList<ReaderWebMark>(), ReaderWebMarks().withBackfilledHistory().history)
+    }
+
+    @Test
+    fun `history keeps only most recent books`() {
+        val all = (0 until READER_WEB_HISTORY_BOOK_MAX + 3).associate { i ->
+            val mark = ReaderWebMark(i, 0, "第${i + 1}章", i.toLong() * 1000)
+            "book-$i" to ReaderWebMarks(phone = mark).withHistory(mark)
+        }
+        val pruned = pruneMarksHistory(all)
+        assertEquals(READER_WEB_HISTORY_BOOK_MAX, pruned.values.count { it.history.isNotEmpty() })
+        assertTrue(pruned.getValue("book-${READER_WEB_HISTORY_BOOK_MAX + 2}").history.isNotEmpty())
+        assertEquals(emptyList<ReaderWebMark>(), pruned.getValue("book-0").history)
+        // 被裁掉历史的书仍保留手机/电脑位置
+        assertEquals(0, pruned.getValue("book-0").phone?.durChapterIndex)
+        // 当前写入的书始终保留历史
+        val keepCurrent = pruneMarksHistory(all, keepUrl = "book-0")
+        assertTrue(keepCurrent.getValue("book-0").history.isNotEmpty())
+        assertEquals(READER_WEB_HISTORY_BOOK_MAX + 1, keepCurrent.values.count { it.history.isNotEmpty() })
     }
 
     @Test
