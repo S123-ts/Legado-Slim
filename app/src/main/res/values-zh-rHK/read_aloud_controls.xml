@@ -18,4 +18,21 @@
     <string name="timer_not_set">未開啟</string>
     <string name="read_aloud_back_short">原進度</string>
     <string name="read_aloud_here_short">從本頁聽</string>
+    <string name="system_speech_punctuation">斷句方式</string>
+    <string name="system_speech_punctuation_auto">自動</string>
+    <string name="system_speech_punctuation_sentence">按句末</string>
+    <string name="system_speech_punctuation_comma">按句末或逗號</string>
+    <string name="system_speech_punctuation_paragraph">按自然段</string>
+    <string-array name="system_speech_punctuation_entries">
+        <item>@string/system_speech_punctuation_auto</item>
+        <item>@string/system_speech_punctuation_sentence</item>
+        <item>@string/system_speech_punctuation_comma</item>
+        <item>@string/system_speech_punctuation_paragraph</item>
+    </string-array>
+    <string-array name="system_speech_punctuation_values" translatable="false">
+        <item>auto</item>
+        <item>sentence</item>
+        <item>comma</item>
+        <item>paragraph</item>
+    </string-array>
 </resources>

@@ -9,7 +9,11 @@ import io.legado.app.databinding.ItemHighlightBinding
 import io.legado.app.utils.gone
 import splitties.views.onLongClick
 
-class HighlightAdapter(context: Context, private val callback: Callback) :
+class HighlightAdapter(
+    context: Context,
+    private val callback: Callback,
+    private val palette: TocPalette? = null,
+) :
     RecyclerAdapter<BookHighlight, ItemHighlightBinding>(context) {
 
     override fun getViewBinding(parent: ViewGroup): ItemHighlightBinding {
@@ -27,6 +31,12 @@ class HighlightAdapter(context: Context, private val callback: Callback) :
         binding.tvBookText.text = item.bookText
         binding.tvNote.gone(item.note.isEmpty())
         binding.tvNote.text = item.note
+        palette?.let {
+            binding.root.setCardBackgroundColor(it.cardBg)
+            binding.tvChapterName.setTextColor(it.textPrimary)
+            binding.tvBookText.setTextColor(it.textSecondary)
+            binding.tvNote.setTextColor(it.textSecondary)
+        }
         val style = item.styleObj()
         val color = style.fill.takeIf { it != 0 }
             ?: style.textColor.takeIf { it != 0 }

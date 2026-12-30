@@ -1,7 +1,11 @@
 package io.legado.app.ui.book.toc
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.PorterDuff
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.TouchDelegate
@@ -22,6 +26,7 @@ import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeUtils
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.model.AudioCacheKey
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.gone
@@ -33,7 +38,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
-class ChapterListAdapter(context: Context, val callback: Callback) :
+class ChapterListAdapter(
+    context: Context,
+    val callback: Callback,
+    private val palette: TocPalette? = null,
+) :
     DiffRecyclerAdapter<TocListItem, ItemChapterListBinding>(context) {
 
     val cacheFileNames = hashSetOf<String>()
@@ -208,12 +217,32 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
                 tvChapterItem.updatePaddingRelative(
                     start = baseStartPadding + item.depth * depthIndent
                 )
+                val tocPalette = this@ChapterListAdapter.palette
                 if (isCurrentGroup) {
-                    tvChapterName.setTextColor(context.accentColor)
+                    tvChapterName.setTextColor(tocPalette?.accentText ?: context.accentColor)
                 } else {
-                    tvChapterName.setTextColor(context.getCompatColor(R.color.primaryText))
+                    tvChapterName.setTextColor(
+                        tocPalette?.textPrimary ?: context.getCompatColor(R.color.primaryText)
+                    )
                 }
-                if (isVolume) {
+                if (tocPalette != null) {
+                    tvWordCount.setTextColor(tocPalette.textSecondary)
+                    tvTag.setTextColor(tocPalette.textSecondary)
+                    ivLocked.setColorFilter(tocPalette.textSecondary, PorterDuff.Mode.SRC_IN)
+                    ivVolumeArrow.setColorFilter(tocPalette.textSecondary, PorterDuff.Mode.SRC_IN)
+                    val rowBg = when {
+                        isCurrentGroup -> tocPalette.currentRowBg
+                        isVolume -> tocPalette.volumeRowBg
+                        else -> tocPalette.surface
+                    }
+                    tvChapterItem.background = RippleDrawable(
+                        ColorStateList.valueOf(
+                            ColorUtils.withAlpha(tocPalette.accentIcon, 0.14f)
+                        ),
+                        ColorDrawable(rowBg),
+                        null
+                    )
+                } else if (isVolume) {
                     tvChapterItem.setBackgroundColor(context.getCompatColor(R.color.btn_bg_press))
                 } else {
                     tvChapterItem.background =
@@ -353,6 +382,12 @@ class ChapterListAdapter(context: Context, val callback: Callback) :
             if (isCurrent) {
                 ivChecked.setImageResource(R.drawable.ic_check)
                 ivChecked.visible()
+            }
+            palette?.let {
+                ivChecked.setColorFilter(
+                    if (isCurrent) it.accentText else it.textSecondary,
+                    PorterDuff.Mode.SRC_IN
+                )
             }
         }
 

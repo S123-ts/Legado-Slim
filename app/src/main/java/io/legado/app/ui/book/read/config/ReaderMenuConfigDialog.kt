@@ -1,6 +1,7 @@
 package io.legado.app.ui.book.read.config
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -11,42 +12,39 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemReaderMenuConfigBinding
 import io.legado.app.help.ReaderMenuConfig
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.ui.book.read.ReaderMenuItem
 import io.legado.app.ui.book.read.loadReaderMenuConfig
 import io.legado.app.ui.book.read.saveReaderMenuConfig
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.utils.applyTint
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 /** 配置哪些阅读器溢出项留在第一级菜单。 */
-class ReaderMenuConfigDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
+class ReaderMenuConfigDialog : AppBottomSheetDialogFragment(R.layout.dialog_recycler_view),
     Toolbar.OnMenuItemClickListener {
 
     private val binding by viewBinding(DialogRecyclerViewBinding::bind)
     private val adapter by lazy { MenuAdapter(requireContext()) }
     private lateinit var itemTouchHelper: ItemTouchHelper
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, 0.9f)
-    }
+    override val heightRatio: Float = 0.75f
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setTitle(R.string.reader_menu_config)
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = adapter
         binding.toolBar.setOnMenuItemClickListener(this)
         binding.toolBar.inflateMenu(R.menu.reader_menu_config)
-        binding.toolBar.menu.applyTint(requireContext())
+        binding.toolBar.menu.applyTint(requireContext(), transparentBar = true)
         initData()
 
         // 复用全局的边缘滚动滑选行为。

@@ -68,6 +68,10 @@ object GlobalReadAloudBar {
     private val draggingBalls: MutableSet<View> =
         Collections.newSetFromMap(WeakHashMap<View, Boolean>())
 
+    /** 按压/拖动/长按菜单展开中的球：保持不透明，结束后回到空闲半透明。 */
+    private val activeBalls: MutableSet<View> =
+        Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+
     /** 播放中的封面旋转动画；暂停时冻结，离开页面或隐藏时取消。 */
     private val coverRotators = WeakHashMap<View, ObjectAnimator>()
 
@@ -121,9 +125,11 @@ object GlobalReadAloudBar {
             setOnClickListener { openBook(activity) }
         }
 
-        val touchListener = BallTouchListener(activity, container, ball, edge, draggingBalls) {
-            showQuickMenu(activity, ball)
-        }
+        val touchListener = BallTouchListener(
+            activity, container, ball, edge, draggingBalls,
+            onActive = { active -> setBallActive(ball, active) },
+            onLongPress = { showQuickMenu(activity, ball) },
+        )
         binding.ivGlobalAloudIcon.setOnTouchListener(touchListener)
         // 旋转或容器尺寸变化后重新夹回可视范围；拖动过程中不要抢位置
         container.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -145,9 +151,14 @@ object GlobalReadAloudBar {
         val ball = container.findViewWithTag<View>(TAG) ?: return
         val binding = ViewGlobalReadAloudBarBinding.bind(ball)
         val hidden = activity.getPrefBoolean(PreferKey.globalReadAloudBallHidden, false)
+        val showPref = activity.getPrefBoolean(PreferKey.globalReadAloudBallShow, true)
         val edge = (EDGE_MARGIN_DP * ball.resources.displayMetrics.density).toInt()
-        if (hidden || !BaseReadAloudService.isRun) {
+        if (!showPref || hidden || !BaseReadAloudService.isRun) {
             resetCoverRotation(binding.ivGlobalAloudIcon)
+            activeBalls.remove(ball)
+            // 隐藏时复位图标透明度，避免按压/长按后重开首帧从 1 闪降到半透明
+            binding.ivGlobalAloudIcon.animate().cancel()
+            binding.ivGlobalAloudIcon.alpha = 1f
             fadeBall(ball, false)
             return
         }
@@ -158,8 +169,8 @@ object GlobalReadAloudBar {
         }
         val paused = BaseReadAloudService.pause
         loadCover(binding.ivGlobalAloudIcon)
-        // 暂停时压低封面亮度：仍是同一本书，但状态一眼可辨
-        val targetAlpha = if (paused) 0.55f else 1f
+        // 空闲或暂停时半透明减少遮挡，播放中保持不透明；按压/拖动/长按菜单展开时恢复不透明
+        val targetAlpha = if (activeBalls.contains(ball) || !paused) 1f else 0.55f
         if (binding.ivGlobalAloudIcon.alpha != targetAlpha) {
             binding.ivGlobalAloudIcon.animate()
                 .alpha(targetAlpha)
@@ -219,6 +230,16 @@ object GlobalReadAloudBar {
     fun hide(activity: AppCompatActivity) {
         activity.putPrefBoolean(PreferKey.globalReadAloudBallHidden, true)
         refresh(activity)
+    }
+
+    /** 按压/拖动/长按菜单期间保持球不透明，结束后按播放态回到对应透明度。 */
+    private fun setBallActive(ball: View, active: Boolean) {
+        if (active) activeBalls.add(ball) else activeBalls.remove(ball)
+        val icon = ViewGlobalReadAloudBarBinding.bind(ball).ivGlobalAloudIcon
+        val targetAlpha = if (active || BaseReadAloudService.isPlay()) 1f else 0.55f
+        if (icon.alpha != targetAlpha) {
+            icon.animate().alpha(targetAlpha).setDuration(120).start()
+        }
     }
 
     /** Activity 前后台切换；退后台停住旋转，前台再交给 refresh 恢复。 */
@@ -298,6 +319,7 @@ object GlobalReadAloudBar {
                 }
                 true
             }
+            setOnDismissListener { setBallActive(anchor, false) }
             show()
         }
     }
@@ -367,6 +389,7 @@ object GlobalReadAloudBar {
         private val ball: View,
         private val edge: Int,
         private val draggingBalls: MutableSet<View>,
+        private val onActive: (Boolean) -> Unit,
         private val onLongPress: () -> Unit,
     ) : View.OnTouchListener {
 
@@ -401,6 +424,7 @@ object GlobalReadAloudBar {
                     draggingBalls.remove(ball)
                     ball.postDelayed(longPressRunnable, longPressTimeout)
                     press(true)
+                    onActive(true)
                 }
 
                 MotionEvent.ACTION_MOVE -> {
@@ -424,6 +448,7 @@ object GlobalReadAloudBar {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     ball.removeCallbacks(longPressRunnable)
                     val wasDragging = isDragging
+                    val wasLongPress = longPressed
                     isDragging = false
                     draggingBalls.remove(ball)
                     press(false)
@@ -433,8 +458,12 @@ object GlobalReadAloudBar {
                         container.context.putPrefBoolean(PREF_BALL_LEFT, snapToLeft)
                         container.context.putPrefInt(PREF_BALL_TOP, params.topMargin)
                         applyPosition(activity, ball, container, edge)
-                    } else if (event.actionMasked == MotionEvent.ACTION_UP && !longPressed) {
+                    } else if (event.actionMasked == MotionEvent.ACTION_UP && !wasLongPress) {
                         view.performClick()
+                    }
+                    // 长按弹出菜单期间保持不透明，由菜单 dismiss 回调恢复半透明
+                    if (!(wasLongPress && event.actionMasked == MotionEvent.ACTION_UP)) {
+                        onActive(false)
                     }
                     longPressed = false
                 }

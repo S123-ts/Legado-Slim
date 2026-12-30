@@ -11,6 +11,7 @@ import io.legado.app.constant.EventBus
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.replaceBookAfterSourceChange
+import io.legado.app.data.entities.replaceBookRow
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.saveReadRecordSnapshot
@@ -137,7 +138,7 @@ class AudioPlayViewModel(application: Application) : BaseViewModel(application) 
             if (oldBook.bookUrl == book.bookUrl) {
                 book.update()
             } else {
-                appDb.bookDao.replace(oldBook, book)
+                replaceBookRow(oldBook, book)
             }
             appDb.bookChapterDao.delByBook(book.bookUrl)
             appDb.bookChapterDao.insert(*cList.toTypedArray())
@@ -191,6 +192,7 @@ class AudioPlayViewModel(application: Application) : BaseViewModel(application) 
             AudioPlay.book?.let {
                 it.saveReadRecordSnapshot()
                 appDb.bookDao.delete(it)
+                appDb.bookCollectionDao.deleteLinksByBookUrls(listOf(it.bookUrl))
             }
         }.onSuccess {
             success?.invoke()

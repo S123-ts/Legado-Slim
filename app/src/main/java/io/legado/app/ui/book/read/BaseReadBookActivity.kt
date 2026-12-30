@@ -43,6 +43,7 @@ import io.legado.app.ui.book.read.config.ClickActionConfigDialog
 import io.legado.app.ui.book.read.config.PaddingConfigDialog
 import io.legado.app.ui.book.read.config.PageKeyDialog
 import io.legado.app.ui.file.HandleFileContract
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.find
@@ -51,6 +52,7 @@ import io.legado.app.utils.gone
 import io.legado.app.utils.isTv
 import io.legado.app.utils.setLightStatusBar
 import io.legado.app.utils.setNavigationBarColorAuto
+import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import java.time.LocalDate
@@ -157,6 +159,17 @@ abstract class BaseReadBookActivity :
         setOrientation()
         upLayoutInDisplayCutoutMode()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            // Activity 重建（切系统字号/深浅模式）后 FragmentManager 会恢复已打开的面板，
+            // 回填凭证，避免菜单态误判与再开面板时双面板叠加
+            supportFragmentManager.fragments.forEach { fragment ->
+                if (fragment.isAdded && (fragment is ReaderBottomSheetDialogFragment ||
+                        fragment is ClickActionConfigDialog)
+                ) {
+                    activeReaderPanel = fragment
+                }
+            }
+        }
         // 阅读页内容延伸进系统栏，由 PageView / 浮层自行按 insets 避让（覆盖 BaseActivity.setupSystemBar 的 fit 设置）
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding.navigationBar.setOnApplyWindowInsetsListenerCompat { view, windowInsets ->
@@ -220,7 +233,7 @@ abstract class BaseReadBookActivity :
     }
 
     private fun showCustomPageKeyConfig() {
-        PageKeyDialog(this).show()
+        showDialogFragment<PageKeyDialog>()
     }
 
     @SuppressLint("SourceLockedOrientationActivity")

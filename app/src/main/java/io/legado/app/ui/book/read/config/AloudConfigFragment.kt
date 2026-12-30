@@ -1,29 +1,27 @@
 package io.legado.app.ui.book.read.config
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import io.legado.app.R
-import io.legado.app.constant.EventBus
 import io.legado.app.constant.PreferKey
 import io.legado.app.help.IntentHelp
-import io.legado.app.help.config.AppConfig
-import io.legado.app.lib.prefs.SwitchPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.ReadAloud
-import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.config.ConfigActivity
-import io.legado.app.utils.postEvent
+import io.legado.app.ui.config.ConfigTag
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.showDialogFragment
+import io.legado.app.utils.startActivity
 
-class AloudConfigFragment : PreferenceFragment(),
-    SpeakEngineDialog.CallBack,
-    SharedPreferences.OnSharedPreferenceChangeListener {
+/**
+ * 听书常用设置。朗读设置面板与设置页「阅读与听书」共用，
+ * 完整分组在 [AloudAdvancedConfigFragment]。
+ */
+class AloudConfigFragment : PreferenceFragment(), SpeakEngineDialog.CallBack {
 
     private val speakEngineSummary: String
         get() = ReadAloud.getEngineName(requireContext())
@@ -31,9 +29,6 @@ class AloudConfigFragment : PreferenceFragment(),
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.pref_config_aloud)
         upSpeakEngineSummary()
-        findPreference<SwitchPreference>(PreferKey.pauseReadAloudWhilePhoneCalls)?.let {
-            it.isEnabled = AppConfig.ignoreAudioFocus
-        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -42,16 +37,6 @@ class AloudConfigFragment : PreferenceFragment(),
             activity?.setTitle(R.string.aloud_setting)
         }
         listView.setEdgeEffectColor(primaryColor)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-    }
-
-    override fun onPause() {
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-        super.onPause()
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
@@ -66,25 +51,19 @@ class AloudConfigFragment : PreferenceFragment(),
                     showDialogFragment(ReadAloudControlsDialog())
                 }
             }
+
+            "aloudAdvanced" -> openAdvanced()
         }
         return super.onPreferenceTreeClick(preference)
     }
 
-    override fun onSharedPreferenceChanged(
-        sharedPreferences: SharedPreferences?,
-        key: String?
-    ) {
-        when (key) {
-            PreferKey.readAloudByPage, PreferKey.streamReadAloudAudio -> {
-                if (BaseReadAloudService.isRun) {
-                    postEvent(EventBus.MEDIA_BUTTON, false)
-                }
-            }
-
-            PreferKey.ignoreAudioFocus -> {
-                findPreference<SwitchPreference>(PreferKey.pauseReadAloudWhilePhoneCalls)?.let {
-                    it.isEnabled = AppConfig.ignoreAudioFocus
-                }
+    private fun openAdvanced() {
+        val act = activity
+        if (act is ConfigActivity) {
+            act.replaceFragment<AloudAdvancedConfigFragment>(ConfigTag.ALOUD_ADVANCED_CONFIG)
+        } else {
+            startActivity<ConfigActivity> {
+                putExtra("configTag", ConfigTag.ALOUD_ADVANCED_CONFIG)
             }
         }
     }

@@ -1,27 +1,27 @@
 package io.legado.app.ui.book.read
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemCheckBoxBinding
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.model.ReadBook
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
 /** 为当前书或书源导入预览选择替换规则。 */
-class ManualReplaceRulesDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
+class ManualReplaceRulesDialog() : AppBottomSheetDialogFragment(R.layout.dialog_recycler_view) {
     constructor(ids: List<Long>, requestId: String?) : this() {
         arguments = Bundle().apply {
             putBoolean("sourceReplacement", true)
@@ -41,10 +41,10 @@ class ManualReplaceRulesDialog() : BaseDialogFragment(R.layout.dialog_recycler_v
     private val adapter by lazy { RulesAdapter(requireContext()) }
     private var candidates: List<ReplaceRule> = emptyList()
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, 0.9f)
-    }
+    override val heightRatio: Float = 0.75f
+
+    /** 列表支持向下拖选（DragSelectTouchHelper），列表内按下不接管为拖关 */
+    override val dragDismissFromList: Boolean = false
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         val book = ReadBook.book
@@ -52,7 +52,8 @@ class ManualReplaceRulesDialog() : BaseDialogFragment(R.layout.dialog_recycler_v
             dismissAllowingStateLoss()
             return
         }
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setTitle(R.string.manual_replace_rule)
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = adapter
@@ -74,6 +75,12 @@ class ManualReplaceRulesDialog() : BaseDialogFragment(R.layout.dialog_recycler_v
                 (parentFragment as? Callback)?.onManualSourceRulesSelected(ids, arguments?.getString("requestId"))
             } else {
                 book!!.config.manualReplaceRuleIds = ids
+                // 选过规则才进入手动模式；清空选择即回到全局启用规则
+                book!!.config.manualReplaceRuleEnabled = ids.isNotEmpty()
+                // 手动选规则是显式启用净化：EPUB/图片书默认关闭总开关，不置 true 规则会被静默拦掉
+                if (ids.isNotEmpty()) {
+                    book!!.config.useReplaceRule = true
+                }
                 ReadBook.saveRead()
                 viewModel.replaceRuleChanged()
             }

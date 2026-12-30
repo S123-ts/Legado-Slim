@@ -18,7 +18,7 @@
     <string name="timer_not_set">未开启</string>
     <string name="read_aloud_back_short">原进度</string>
     <string name="read_aloud_here_short">从本页听</string>
-    <string name="read_aloud_start">首次朗读起始设置</string>
+    <string name="read_aloud_start">起始朗读位置</string>
     <string name="read_aloud_start_page">页首开始朗读</string>
     <string name="read_aloud_start_sentence">句首开始朗读</string>
     <string name="close_read_aloud_ball">关闭悬浮球</string>
@@ -30,5 +30,22 @@
     <string-array name="read_aloud_start_values" translatable="false">
         <item>page</item>
         <item>sentence</item>
+    </string-array>
+    <string name="system_speech_punctuation">断句方式</string>
+    <string name="system_speech_punctuation_auto">自动</string>
+    <string name="system_speech_punctuation_sentence">按句末</string>
+    <string name="system_speech_punctuation_comma">按句末或逗号</string>
+    <string name="system_speech_punctuation_paragraph">按自然段</string>
+    <string-array name="system_speech_punctuation_entries">
+        <item>@string/system_speech_punctuation_auto</item>
+        <item>@string/system_speech_punctuation_sentence</item>
+        <item>@string/system_speech_punctuation_comma</item>
+        <item>@string/system_speech_punctuation_paragraph</item>
+    </string-array>
+    <string-array name="system_speech_punctuation_values" translatable="false">
+        <item>auto</item>
+        <item>sentence</item>
+        <item>comma</item>
+        <item>paragraph</item>
     </string-array>
 </resources>

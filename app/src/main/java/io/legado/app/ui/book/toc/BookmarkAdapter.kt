@@ -9,7 +9,11 @@ import io.legado.app.databinding.ItemBookmarkBinding
 import io.legado.app.utils.gone
 import splitties.views.onLongClick
 
-class BookmarkAdapter(context: Context, val callback: Callback) :
+class BookmarkAdapter(
+    context: Context,
+    val callback: Callback,
+    private val palette: TocPalette? = null,
+) :
     RecyclerAdapter<Bookmark, ItemBookmarkBinding>(context) {
 
     override fun getViewBinding(parent: ViewGroup): ItemBookmarkBinding {
@@ -27,6 +31,12 @@ class BookmarkAdapter(context: Context, val callback: Callback) :
         binding.tvBookText.text = item.bookText
         binding.tvContent.gone(item.content.isEmpty())
         binding.tvContent.text = item.content
+        palette?.let {
+            binding.root.setCardBackgroundColor(it.cardBg)
+            binding.tvChapterName.setTextColor(it.textPrimary)
+            binding.tvBookText.setTextColor(it.textSecondary)
+            binding.tvContent.setTextColor(it.textSecondary)
+        }
     }
 
     override fun registerListener(holder: ItemViewHolder, binding: ItemBookmarkBinding) {

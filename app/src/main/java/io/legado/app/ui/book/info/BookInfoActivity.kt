@@ -309,6 +309,8 @@ class BookInfoActivity :
             } == true
         menu.findItem(R.id.menu_delete_alert)?.isChecked =
             LocalConfig.bookInfoDeleteAlert
+        menu.findItem(R.id.menu_top)?.title =
+            getString(if (viewModel.bookData.value?.top == true) R.string.cancel_top else R.string.to_top)
         return super.onMenuOpened(featureId, menu)
     }
 

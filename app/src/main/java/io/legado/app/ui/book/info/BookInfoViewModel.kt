@@ -16,6 +16,7 @@ import io.legado.app.constant.EventBus
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.replaceBookAfterSourceChange
+import io.legado.app.data.entities.replaceBookRow
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
 import io.legado.app.exception.NoBooksDirException
@@ -278,7 +279,7 @@ class BookInfoViewModel(application: Application) : BaseViewModel(application) {
                 .onSuccess(IO) {
                     if (inBookshelf) {
                         book.removeType(BookType.updateError)
-                        appDb.bookDao.replace(oldBook, book)
+                        replaceBookRow(oldBook, book)
                         /**
                          * runPreUpdateJs 有可能会修改 book 的 bookUrl
                          */
@@ -443,10 +444,8 @@ class BookInfoViewModel(application: Application) : BaseViewModel(application) {
     fun topBook() {
         execute {
             bookData.value?.let { book ->
-                val minOrder = appDb.bookDao.minOrder
-                book.order = minOrder - 1
-                book.durChapterTime = System.currentTimeMillis()
-                book.update()
+                book.top = !book.top
+                appDb.bookDao.updateTop(book.bookUrl, book.top)
             }
         }
     }

@@ -28,8 +28,18 @@ enum class ReaderMenuItem(
     ),
     Replace(
         "replace",
-        intArrayOf(R.id.menu_enable_replace, R.id.menu_manual_replace_rule),
-        R.string.replace_rule_title
+        intArrayOf(R.id.menu_enable_replace),
+        R.string.replace_purify_toggle
+    ),
+    ManualReplace(
+        "manualReplace",
+        intArrayOf(R.id.menu_manual_replace_rule),
+        R.string.manual_replace_rule
+    ),
+    ReplaceRules(
+        "replaceRules",
+        intArrayOf(R.id.menu_replace_rules),
+        R.string.replace_rule_manage
     ),
     SameTitleRemoved(
         "sameTitleRemoved",

@@ -4,6 +4,11 @@
     tools:context=".ui.main.MainActivity"
     tools:ignore="AlwaysShowAction">
 
+    <item
+        android:id="@+id/menu_reader_web"
+        android:title="@string/reader_web"
+        app:showAsAction="never" />
+
     <group android:id="@+id/menu_group_on_line">
         <item
             android:id="@+id/menu_change_source"
@@ -91,13 +96,18 @@
         android:id="@+id/menu_enable_replace"
         android:checkable="true"
         android:checked="true"
-        android:title="@string/replace_rule_title"
+        android:title="@string/replace_purify_toggle"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_replace_rules"
+        android:title="@string/replace_rule_manage"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_manual_replace_rule"
+        android:checkable="true"
         android:title="@string/manual_replace_rule"
-        android:visible="false"
         app:showAsAction="never" />
 
     <item

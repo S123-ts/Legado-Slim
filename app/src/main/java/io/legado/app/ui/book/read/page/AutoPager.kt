@@ -144,7 +144,12 @@ class AutoPager(private val readView: ReadView) : Runnable {
             progress += scrollOffset
             if (progress >= height) {
                 if (!readView.fillPage(PageDirection.NEXT)) {
-                    stop()
+                    if (isBookEnd()) {
+                        readView.callBack.autoPageStop()
+                    } else {
+                        // 章节尚未加载，保留进度等下一帧重试
+                        progress = height
+                    }
                 } else {
                     reset()
                 }
@@ -158,10 +163,17 @@ class AutoPager(private val readView: ReadView) : Runnable {
         }
 
         if (!readView.fillPage(PageDirection.NEXT)) {
-            stop()
+            if (isBookEnd()) {
+                readView.callBack.autoPageStop()
+            } else {
+                // 快速连按跨章时章节可能尚未加载，等下个 tick 重试而不误停
+                readView.postDelayed(this, ReadBookConfig.autoReadSpeed * 1000L)
+            }
         } else {
             readView.postDelayed(this, ReadBookConfig.autoReadSpeed * 1000L)
         }
     }
+
+    private fun isBookEnd(): Boolean = !readView.hasNextChapter()
 
 }

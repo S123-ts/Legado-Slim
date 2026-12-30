@@ -1,32 +1,44 @@
 package io.legado.app.ui.book.read.config
 
 import android.app.Dialog
-import android.content.Context
+import android.os.Bundle
 import android.view.KeyEvent
-import android.view.ViewGroup
+import android.view.View
+import android.view.WindowManager
+import io.legado.app.R
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogPageKeyBinding
-import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.getPrefString
 import io.legado.app.utils.hideSoftInput
 import io.legado.app.utils.putPrefString
-import io.legado.app.utils.setLayout
+import io.legado.app.utils.viewbindingdelegate.viewBinding
 import splitties.views.onClick
 
+/**
+ * 自定义翻页按键：走 App 底部滑出统一壳，聚焦输入框按物理键录入键值（逗号分隔）。
+ */
+class PageKeyDialog : AppBottomSheetDialogFragment(R.layout.dialog_page_key) {
 
-class PageKeyDialog(context: Context) : Dialog(context) {
+    private val binding by viewBinding(DialogPageKeyBinding::bind)
 
-    private val binding = DialogPageKeyBinding.inflate(layoutInflater)
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        return object : Dialog(requireContext(), theme) {
+            override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+                if (captureKey(keyCode)) return true
+                return super.onKeyDown(keyCode, event)
+            }
+        }
+    }
 
     override fun onStart() {
         super.onStart()
-        setLayout(0.9f, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    init {
-        setContentView(binding.root)
+    override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
+        val context = requireContext()
         binding.run {
-            contentView.setBackgroundColor(context.backgroundColor)
             etPrev.setText(context.getPrefString(PreferKey.prevKeys))
             etNext.setText(context.getPrefString(PreferKey.nextKeys))
             tvReset.onClick {
@@ -41,32 +53,26 @@ class PageKeyDialog(context: Context) : Dialog(context) {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode != KeyEvent.KEYCODE_BACK && keyCode != KeyEvent.KEYCODE_DEL) {
-            if (binding.etPrev.hasFocus()) {
-                val editableText = binding.etPrev.editableText
-                if (editableText.isEmpty() or editableText.endsWith(",")) {
-                    editableText.append(keyCode.toString())
-                } else {
-                    editableText.append(",").append(keyCode.toString())
-                }
-                return true
-            } else if (binding.etNext.hasFocus()) {
-                val editableText = binding.etNext.editableText
-                if (editableText.isEmpty() or editableText.endsWith(",")) {
-                    editableText.append(keyCode.toString())
-                } else {
-                    editableText.append(",").append(keyCode.toString())
-                }
-                return true
-            }
+    private fun captureKey(keyCode: Int): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DEL) return false
+        if (view == null) return false
+        val target = when {
+            binding.etPrev.hasFocus() -> binding.etPrev
+            binding.etNext.hasFocus() -> binding.etNext
+            else -> return false
         }
-        return super.onKeyDown(keyCode, event)
+        val editableText = target.editableText
+        if (editableText.isEmpty() or editableText.endsWith(",")) {
+            editableText.append(keyCode.toString())
+        } else {
+            editableText.append(",").append(keyCode.toString())
+        }
+        return true
     }
 
     override fun dismiss() {
+        dialog?.currentFocus?.hideSoftInput()
         super.dismiss()
-        currentFocus?.hideSoftInput()
     }
 
 }

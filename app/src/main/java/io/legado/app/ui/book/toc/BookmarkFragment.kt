@@ -36,6 +36,9 @@ class BookmarkFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_bookmark
     private var adapter: BookmarkAdapter? = null
     private var bookmarkJob: Job? = null
     private var durChapterIndex = 0
+    private val palette: TocPalette? by lazy {
+        if ((activity as? TocActivity)?.drawerMode == true) tocPalette(requireContext()) else null
+    }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         viewModel.bookMarkCallBack = this
@@ -61,12 +64,15 @@ class BookmarkFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_bookmark
 
     private fun initRecyclerView() {
         val layoutManager = UpLinearLayoutManager(requireContext())
-        val adapter = BookmarkAdapter(requireContext(), this)
+        val tocPalette = palette
+        val adapter = BookmarkAdapter(requireContext(), this, tocPalette)
         this.layoutManager = layoutManager
         this.adapter = adapter
-        binding.recyclerView.setEdgeEffectColor(primaryColor)
+        binding.recyclerView.setEdgeEffectColor(tocPalette?.accentIcon ?: primaryColor)
         binding.recyclerView.layoutManager = layoutManager
-        binding.recyclerView.addItemDecoration(VerticalDivider(requireContext()))
+        if (tocPalette == null) {
+            binding.recyclerView.addItemDecoration(VerticalDivider(requireContext()))
+        }
         binding.recyclerView.adapter = adapter
         binding.recyclerView.applyNavigationBarPadding()
     }

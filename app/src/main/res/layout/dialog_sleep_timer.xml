@@ -156,15 +156,14 @@
                 android:maxLength="3"
                 android:maxLines="1" />
 
-            <TextView
+            <io.legado.app.ui.widget.text.AccentTextView
                 android:id="@+id/tv_custom_ok"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:background="?android:attr/selectableItemBackground"
                 android:gravity="center"
                 android:minWidth="72dp"
-                android:text="@string/confirm"
-                android:textColor="@color/accent" />
+                android:text="@string/confirm" />
 
         </LinearLayout>
 

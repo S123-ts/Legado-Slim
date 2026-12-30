@@ -7,6 +7,7 @@ import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
 import io.legado.app.data.entities.BookHighlight
 import io.legado.app.databinding.DialogHighlightNoteBinding
+import io.legado.app.lib.theme.errorTextColor
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.ReadBook
 import io.legado.app.utils.setLayout
@@ -45,6 +46,7 @@ class HighlightNoteDialog() : BaseDialogFragment(R.layout.dialog_highlight_note,
                 ReadBook.updateHighlight(highlight)
                 dismiss()
             }
+            btnDelete.setTextColor(requireContext().errorTextColor)
             btnDelete.setOnClickListener {
                 ReadBook.removeHighlight(highlight)
                 dismiss()

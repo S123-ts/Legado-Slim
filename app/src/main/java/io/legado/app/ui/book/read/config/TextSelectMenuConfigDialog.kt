@@ -2,6 +2,7 @@ package io.legado.app.ui.book.read.config
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -12,38 +13,35 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemTextSelectMenuConfigBinding
 import io.legado.app.help.TextSelectMenuConfig
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.ui.book.read.TextSelectMenuItem
 import io.legado.app.ui.book.read.loadTextSelectMenuConfig
 import io.legado.app.ui.book.read.saveTextSelectMenuConfig
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.gone
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
-class TextSelectMenuConfigDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
+class TextSelectMenuConfigDialog : AppBottomSheetDialogFragment(R.layout.dialog_recycler_view),
     Toolbar.OnMenuItemClickListener {
 
     private val binding by viewBinding(DialogRecyclerViewBinding::bind)
     private val adapter by lazy { MenuAdapter(requireContext()) }
     private lateinit var itemTouchHelper: ItemTouchHelper
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, 0.9f)
-    }
+    override val heightRatio: Float = 0.75f
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setTitle(R.string.text_select_menu_config)
         initView()
         initMenu()
@@ -64,7 +62,7 @@ class TextSelectMenuConfigDialog : BaseDialogFragment(R.layout.dialog_recycler_v
     private fun initMenu() {
         binding.toolBar.setOnMenuItemClickListener(this)
         binding.toolBar.inflateMenu(R.menu.text_select_menu_config)
-        binding.toolBar.menu.applyTint(requireContext())
+        binding.toolBar.menu.applyTint(requireContext(), transparentBar = true)
     }
 
     private fun initData() {

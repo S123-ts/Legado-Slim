@@ -3,6 +3,8 @@ package io.legado.app.service
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
@@ -184,6 +186,16 @@ class HttpReadAloudService : BaseReadAloudService(),
     private val downloadTaskActiveLock = Mutex()
     private val playbackSessionId = AtomicLong()
     private val activeDownloader = AtomicReference<Downloader?>()
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** ExoPlayer 只能在主线程操作：主线程直接执行，其它线程（下载协程/Loader 线程）投递到主线程 */
+    private fun runOnMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            mainHandler.post(block)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -676,20 +688,32 @@ class HttpReadAloudService : BaseReadAloudService(),
 
     override fun pauseReadAloud(abandonFocus: Boolean) {
         super.pauseReadAloud(abandonFocus)
-        kotlin.runCatching {
-            playIndexJob?.cancel()
-            exoPlayer.pause()
+        runOnMain {
+            runCatching {
+                playIndexJob?.cancel()
+                exoPlayer.pause()
+            }.onFailure {
+                // 暂停失败必须可见：否则状态/通知显示已暂停，音频仍在继续
+                AppLog.put("在线朗读暂停失败\n$it", it)
+            }
         }
     }
 
     override fun resumeReadAloud() {
         super.resumeReadAloud()
-        kotlin.runCatching {
-            if (pageChanged) {
-                play()
-            } else {
-                exoPlayer.play()
-                upPlayPos()
+        // 焦点申请失败时 super 已回到暂停态，不再继续播放
+        if (pause) return
+        runOnMain {
+            runCatching {
+                if (pageChanged || exoPlayer.mediaItemCount == 0) {
+                    // 空队列（如上次 play() 焦点申请失败已 playStop）或切章后需重走 play() 重新下载/装填
+                    play()
+                } else {
+                    exoPlayer.play()
+                    upPlayPos()
+                }
+            }.onFailure {
+                AppLog.put("在线朗读恢复失败\n$it", it)
             }
         }
     }

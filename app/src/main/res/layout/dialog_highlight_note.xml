@@ -93,7 +93,6 @@
                 android:minWidth="48dp"
                 android:padding="12dp"
                 android:text="@string/delete"
-                android:textColor="@color/error"
                 tools:ignore="RtlHardcoded" />
 
             <LinearLayout

@@ -5,29 +5,24 @@ import android.content.DialogInterface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.DialogReadPaddingBinding
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.lib.dialogs.alert
-import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.ui.book.read.BaseReadBookActivity
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.postEvent
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.throttle
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
-class PaddingConfigDialog : BaseDialogFragment(R.layout.dialog_read_padding) {
+class PaddingConfigDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_read_padding) {
 
     private val binding by viewBinding(DialogReadPaddingBinding::bind)
     private val defaultConfig = ReadBookConfig.Config()
@@ -60,20 +55,6 @@ class PaddingConfigDialog : BaseDialogFragment(R.layout.dialog_read_padding) {
         val linkSides: Boolean,
     )
 
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setBackgroundDrawableResource(android.R.color.transparent)
-            decorView.setPadding(0, 0, 0, 0)
-            attributes = attributes.apply {
-                dimAmount = 0.0f
-                gravity = Gravity.CENTER
-            }
-        }
-        setLayout(0.9f, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         initView()
         bindRegion(Region.BODY)
@@ -96,13 +77,8 @@ class PaddingConfigDialog : BaseDialogFragment(R.layout.dialog_read_padding) {
     }
 
     private fun initView() = binding.run {
-        bgColor = requireContext().bottomBackground
+        bgColor = sheetBackgroundColor()
         textColor = requireContext().getPrimaryTextColor(ColorUtils.isColorLight(bgColor))
-        val radius = 8.dpToPx().toFloat()
-        rootView.background = GradientDrawable().apply {
-            cornerRadius = radius
-            setColor(bgColor)
-        }
         swLockLr.setTextColor(textColor)
         swShowLine.setTextColor(textColor)
         ivReset.setColorFilter(textColor)

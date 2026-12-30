@@ -471,7 +471,7 @@ object AudioPlay : CoroutineScope by MainScope() {
                 if (content.isEmpty()) {
                     appCtx.toastOnUi("未获取到资源链接")
                 } else {
-                    contentLoadFinish(chapter, content)
+                    contentLoadFinish(book.bookUrl, chapter, content)
                 }
             }.onError {
                 AppLog.put("获取资源链接出错\n$it", it, true)
@@ -494,8 +494,9 @@ object AudioPlay : CoroutineScope by MainScope() {
                 durChapter?.let(AudioCacheKey::from) == cacheKey
     }
 
-    private fun contentLoadFinish(chapter: BookChapter, content: String) {
-        if (chapter.index == book?.durChapterIndex) {
+    private fun contentLoadFinish(bookUrl: String, chapter: BookChapter, content: String) {
+        // 请求在途时可能已切书：必须同时校验书籍与章号，否则旧书的链接会写进新书并开始播放
+        if (book?.bookUrl == bookUrl && chapter.index == book?.durChapterIndex) {
             clearPlayingCache()
             durPlayUrl = content
             durMediaUrl = content

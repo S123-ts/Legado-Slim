@@ -238,7 +238,8 @@ class ReadMenu @JvmOverloads constructor(
     }
 
     fun upFloatingButtonState() {
-        binding.llFloatingButton.visible(showFloatingButton)
+        // 关闭时用 GONE 不占位：INVISIBLE 会让 bottom_menu 顶部凭空高出 72dp，底部朗读条/浮条随之悬空
+        binding.llFloatingButton.isVisible = showFloatingButton
     }
 
     /** 手机与网页阅读位置不一致时，在菜单顶部显示「同步网页进度」入口（含「不提示」） */
@@ -345,7 +346,7 @@ class ReadMenu @JvmOverloads constructor(
         binding.tvCustomBtn.isVisible =
             !ReadBook.isLocalBook && ReadBook.bookSource?.customButton == true
         callBack.upSystemUiVisibility()
-        binding.llFloatingButton.visible(showFloatingButton)
+        binding.llFloatingButton.isVisible = showFloatingButton
         binding.titleBar.animate().cancel()
         binding.bottomMenu.animate().cancel()
         if (!showAnim) {

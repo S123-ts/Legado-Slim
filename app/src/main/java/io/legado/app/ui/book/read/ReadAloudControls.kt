@@ -22,8 +22,8 @@ import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.ViewReadAloudFloatBarBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.LocalConfig
-import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
+import io.legado.app.lib.theme.readerOverlayBackgroundColor
 import io.legado.app.model.BookCover
 import io.legado.app.model.ReadAloud
 import io.legado.app.service.BaseReadAloudService
@@ -153,7 +153,7 @@ class ReadAloudControls(
         binding.ivPauseAloud.contentDescription = context.getString(
             if (BaseReadAloudService.pause) R.string.resume else R.string.pause,
         )
-        val background = context.bottomBackground
+        val background = context.readerOverlayBackgroundColor()
         val foreground = context.getPrimaryTextColor(ColorUtils.isColorLight(background))
         val opacity = prefs.getInt(PreferKey.readAloudControlsOpacity, 100).coerceIn(0, 100) / 100f
         (barContent.background?.mutate() as? GradientDrawable)?.apply {

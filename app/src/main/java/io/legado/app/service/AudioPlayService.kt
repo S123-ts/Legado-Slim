@@ -395,6 +395,8 @@ class AudioPlayService : BaseService(),
                 currentPosition = AudioPlay.book?.durChapterPos ?: position
             }
             if (!current) return
+            // 暂停时已释放焦点，恢复前重新申请；失败保持暂停态
+            if (!requestFocus()) return
             pause = false
             if (currentUrl.isEmpty()) {
                 AudioPlay.loadOrUpPlayUrl()

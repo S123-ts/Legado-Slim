@@ -3,11 +3,8 @@ package io.legado.app.ui.book.read
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.legado.app.R
 import io.legado.app.databinding.DialogHighlightStyleBinding
 import io.legado.app.databinding.ItemHighlightChannelBinding
@@ -21,12 +18,14 @@ import io.legado.app.help.HighlightStyles
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.ui.font.FontSelectDialog
 import io.legado.app.ui.book.read.page.provider.ChapterProvider
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.showDialogFragment
+import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlin.math.roundToInt
 
-class HighlightStyleDialog : BottomSheetDialogFragment(),
+class HighlightStyleDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_highlight_style),
     ShadowEditDialog.Callback,
     UnderlineEditDialog.Callback,
     FontSelectDialog.CallBack {
@@ -39,21 +38,14 @@ class HighlightStyleDialog : BottomSheetDialogFragment(),
         fun pickHighlightColor(dialogId: Int, initial: Int, withAlpha: Boolean)
     }
 
-    private var _binding: DialogHighlightStyleBinding? = null
-    private val binding get() = _binding!!
+    private val binding by viewBinding(DialogHighlightStyleBinding::bind)
     private val styleHost get() = resolveStyleHost(parentFragment, activity)
     private val rows = arrayListOf<ItemHighlightChannelBinding>()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = DialogHighlightStyleBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+    /** 原 Material 底部弹窗带遮罩，迁移统一壳后保持同档遮罩 */
+    override val dimAmount: Float = 0.16f
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         if (styleHost == null) {
             dismiss()
             return
@@ -88,7 +80,6 @@ class HighlightStyleDialog : BottomSheetDialogFragment(),
 
     override fun onDestroyView() {
         rows.clear()
-        _binding = null
         super.onDestroyView()
     }
 
@@ -306,7 +297,7 @@ class HighlightStyleDialog : BottomSheetDialogFragment(),
     }
 
     fun refresh() {
-        if (_binding == null || rows.size != channels.size) return
+        if (view == null || rows.size != channels.size) return
         val style = currentStyle()
         channels.forEachIndexed { index, channel ->
             val row = rows[index]

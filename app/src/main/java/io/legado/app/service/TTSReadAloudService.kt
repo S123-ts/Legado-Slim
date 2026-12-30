@@ -83,6 +83,8 @@ class TTSReadAloudService : BaseReadAloudService() {
     private var textToSpeech: TextToSpeech? = null
     private var ttsInitFinish = false
     private var ttsInitGeneration = 0L
+    /** TTS 初始化完成前收到的播放请求；初始化期间用户暂停会清掉它 */
+    private var playRequestedBeforeInit = false
     private val ttsUtteranceListener = TTSUtteranceListener()
     private var speakJob: Coroutine<*>? = null
     private val playbackSessionId = AtomicLong()
@@ -156,7 +158,11 @@ class TTSReadAloudService : BaseReadAloudService() {
             textToSpeech?.let {
                 it.setOnUtteranceProgressListener(ttsUtteranceListener)
                 ttsInitFinish = true
-                play()
+                // 初始化完成前已请求播放、或当前仍在播放态才续播；期间用户点过暂停则保持暂停
+                if (playRequestedBeforeInit || !pause) {
+                    playRequestedBeforeInit = false
+                    play()
+                }
             }
         } else {
             toastOnUi(R.string.tts_init_failed)
@@ -168,7 +174,12 @@ class TTSReadAloudService : BaseReadAloudService() {
         val sessionId = playbackSessionId.incrementAndGet()
         cancelEstimatedPageProgress()
         utteranceEnds.clear()
-        if (!ttsInitFinish) return
+        if (!ttsInitFinish) {
+            // 初始化完成后由 onTtsInitialized 续播；不在此丢弃启动请求
+            playRequestedBeforeInit = true
+            return
+        }
+        playRequestedBeforeInit = false
         if (!requestFocus()) return
         if (contentList.isEmpty()) {
             AppLog.putDebug("朗读列表为空")
@@ -188,6 +199,9 @@ class TTSReadAloudService : BaseReadAloudService() {
             LogUtils.d(TAG, "朗读页数 ${textChapter?.pageSize}")
             if (textToSpeech == null) throw NoStackTraceException("tts is null")
             val contentList = queuedContent
+            val punctuation = SystemSpeechPunctuation.fromPreference(
+                AppConfig.systemSpeechPunctuation
+            )
             var isAddedText = false
             for (i in startSpeak until contentList.size) {
                 ensureActive()
@@ -202,9 +216,11 @@ class TTSReadAloudService : BaseReadAloudService() {
                 // 视觉分页不是朗读边界，在这里切会改变字音；按真实 range 回调走，
                 // 无 range 的引擎只报段/块起点。显式按页朗读已在 contentList 中处理。
                 while (chunkStart < textEnd) {
-                    val chunkEnd = paragraph.chapterPosition + speechChunkEnd(
-                        paragraphText, chunkStart - paragraph.chapterPosition,
-                        TextToSpeech.getMaxSpeechInputLength()
+                    val chunkEnd = paragraph.chapterPosition + systemSpeechChunkEnd(
+                        paragraphText,
+                        chunkStart - paragraph.chapterPosition,
+                        TextToSpeech.getMaxSpeechInputLength(),
+                        punctuation
                     )
                     val chunk = paragraphText.substring(
                         chunkStart - paragraph.chapterPosition, chunkEnd - paragraph.chapterPosition
@@ -263,11 +279,14 @@ class TTSReadAloudService : BaseReadAloudService() {
 
     override fun pauseReadAloud(abandonFocus: Boolean) {
         super.pauseReadAloud(abandonFocus)
+        playRequestedBeforeInit = false
         playStop()
     }
 
     override fun resumeReadAloud() {
         super.resumeReadAloud()
+        // 焦点申请失败时 super 已回到暂停态，不再继续 play()
+        if (pause) return
         play()
     }
 

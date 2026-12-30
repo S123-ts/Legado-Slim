@@ -273,6 +273,7 @@ fun Book.updateTo(newBook: Book): Book {
     newBook.durChapterTime = durChapterTime
     newBook.group = group
     newBook.order = order
+    newBook.top = top
     newBook.customCoverUrl = customCoverUrl
     newBook.persistedCoverUrl = persistedCoverUrl
     newBook.customIntro = customIntro

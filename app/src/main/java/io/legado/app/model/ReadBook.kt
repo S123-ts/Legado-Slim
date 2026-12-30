@@ -18,6 +18,7 @@ import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.data.entities.ReadRecord
 import io.legado.app.data.entities.updateSnapshot
 import io.legado.app.data.entities.saveWithCover
+import io.legado.app.data.entities.replaceBookRow
 import io.legado.app.help.HighlightAnchor
 import io.legado.app.help.HighlightMatcher
 import io.legado.app.help.HighlightRuleMatcher
@@ -254,13 +255,11 @@ object ReadBook : CoroutineScope by MainScope() {
     }
 
     private fun manualReplaceRules(book: Book): ManualReplaceRules? {
-        if (!AppConfig.manualReplaceRule) return null
+        if (!book.config.manualReplaceRuleEnabled) return null
         val ids = book.config.manualReplaceRuleIds
-        val rules = if (ids.isEmpty()) {
-            emptyList()
-        } else {
-            appDb.replaceRuleDao.findByIds(*ids.toLongArray())
-        }
+        // 手动模式但没选任何规则时按未启用处理，回退全局启用规则（正常保存路径不会写入该组合）
+        if (ids.isEmpty()) return null
+        val rules = appDb.replaceRuleDao.findByIds(*ids.toLongArray())
         return ManualReplaceRules(
             title = rules.filter { it.scopeTitle },
             content = rules.filter { it.scopeContent },
@@ -270,14 +269,17 @@ object ReadBook : CoroutineScope by MainScope() {
     internal fun processChapterContent(book: Book, chapter: BookChapter, content: String) =
         ContentProcessor.get(book).let { processor ->
             val manualRules = manualReplaceRules(book)
+            // 「启用替换净化」是本书总开关，手动选择只是把可用规则收窄，不能绕过它
+            val replaceEnabled =
+                book.getUseReplaceRule() && (manualRules == null || manualRules.enabled)
             val title = chapter.getDisplayTitle(
                 manualRules?.title ?: processor.getTitleReplaceRules(),
-                manualRules?.enabled ?: book.getUseReplaceRule(),
+                replaceEnabled,
                 replaceBook = book.toReplaceBook(),
             )
             title to processor.getContent(
                 book, chapter, content, includeTitle = false,
-                replaceEnabledOverride = manualRules?.enabled,
+                replaceEnabledOverride = replaceEnabled,
                 titleReplaceRulesOverride = manualRules?.title,
                 contentReplaceRulesOverride = manualRules?.content,
             )
@@ -1782,7 +1784,7 @@ object ReadBook : CoroutineScope by MainScope() {
                 if (oldBook.bookUrl == book.bookUrl) {
                     book.update()
                 } else {
-                    appDb.bookDao.replace(oldBook, book)
+                    replaceBookRow(oldBook, book)
                     BookHelp.updateCacheFolder(oldBook, book)
                 }
                 appDb.bookChapterDao.delByBook(oldBook.bookUrl)

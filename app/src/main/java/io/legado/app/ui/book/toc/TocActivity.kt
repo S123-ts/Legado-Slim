@@ -2,12 +2,14 @@
 
 package io.legado.app.ui.book.toc
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
@@ -28,13 +30,13 @@ import io.legado.app.help.book.isPdf
 import io.legado.app.help.book.isLocalTxt
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.accentColor
-import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.about.AppLogDialog
 import io.legado.app.ui.book.toc.rule.TxtTocRuleDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.widget.dialog.WaitDialog
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.gone
@@ -55,6 +57,9 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
     private var drawerWidth = 0
     internal val drawerMode by lazy {
         intent.getBooleanExtra(EXTRA_DRAWER_MODE, false)
+    }
+    private val drawerPalette: TocPalette? by lazy {
+        if (drawerMode) tocPalette(this) else null
     }
     private val waitDialog by lazy { WaitDialog(this) }
     private val exportDir = registerForActivityResult(HandleFileContract()) {
@@ -138,8 +143,20 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
 
     /** 阅读页目录抽屉：透明窗口 + 左对齐定宽内容 + 右侧 scrim，240ms 滑入滑出。 */
     private fun setupDrawerMode() {
+        val palette = drawerPalette ?: return
         drawerWidth = minOf(340.dpToPx(), (resources.displayMetrics.widthPixels * 0.82f).toInt())
-        binding.llTocContent.setBackgroundColor(backgroundColor)
+        binding.llTocContent.setBackgroundColor(palette.surface)
+        binding.titleBar.setBackgroundColor(palette.header)
+        binding.titleBar.setTextColor(palette.headerText)
+        binding.titleBar.setColorFilter(palette.headerText)
+        tabLayout.setTabTextColors(palette.headerTextMuted, palette.accentText)
+        tabLayout.setSelectedTabIndicatorColor(palette.accentIcon)
+        binding.vDrawerScrim.setBackgroundColor(
+            ColorUtils.withAlpha(
+                Color.BLACK,
+                if (palette.isDarkSurface) 0.5f else 0.34f
+            )
+        )
         binding.llTocContent.updateLayoutParams<FrameLayout.LayoutParams> {
             width = drawerWidth
             gravity = Gravity.START or Gravity.TOP
@@ -197,9 +214,21 @@ class TocActivity : VMBaseActivity<ActivityChapterListBinding, TocViewModel>(),
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.book_toc, menu)
         this.menu = menu
+        val palette = drawerPalette
+        val headerColor = palette?.headerText ?: primaryTextColor
+        if (palette != null) {
+            // 菜单创建后再着色一次：overflow 图标在标题栏初始化时可能尚未生成
+            binding.titleBar.setColorFilter(headerColor)
+        }
         val search = menu.findItem(R.id.menu_search)
         searchView = (search.actionView as SearchView).apply {
-            applyTint(primaryTextColor)
+            applyTint(headerColor)
+            if (palette != null) {
+                findViewById<TextView>(androidx.appcompat.R.id.search_src_text)?.let { text ->
+                    text.setTextColor(palette.headerText)
+                    text.setHintTextColor(palette.headerTextMuted)
+                }
+            }
             // 抽屉模式下搜索框不能超出抽屉宽度，否则会被内容容器裁掉
             maxWidth = if (drawerMode && drawerWidth > 0) {
                 drawerWidth

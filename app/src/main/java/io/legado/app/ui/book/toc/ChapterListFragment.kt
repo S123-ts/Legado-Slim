@@ -35,6 +35,7 @@ import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.applyNavigationBarPadding
 import io.legado.app.utils.observeEvent
+import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
@@ -52,7 +53,10 @@ class ChapterListFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_chapt
     override val viewModel by activityViewModels<TocViewModel>()
     private val binding by viewBinding(FragmentChapterListBinding::bind)
     private val layoutManager by lazy { UpLinearLayoutManager(requireContext()) }
-    private val adapter by lazy { ChapterListAdapter(requireContext(), this) }
+    private val palette: TocPalette? by lazy {
+        if ((activity as? TocActivity)?.drawerMode == true) tocPalette(requireContext()) else null
+    }
+    private val adapter by lazy { ChapterListAdapter(requireContext(), this, palette) }
     private val tocListState = TocListState()
     private var epubToc: List<EpubTocNode>? = null
     private var epubTocLoading = false
@@ -67,8 +71,10 @@ class ChapterListFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_chapt
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) = binding.run {
         viewModel.chapterListCallBack = this@ChapterListFragment
-        val background = bottomBackground
-        val foreground = requireContext().getPrimaryTextColor(ColorUtils.isColorLight(background))
+        val palette = this@ChapterListFragment.palette
+        val background = palette?.cardBg ?: bottomBackground
+        val foreground = palette?.textPrimary
+            ?: requireContext().getPrimaryTextColor(ColorUtils.isColorLight(background))
         llChapterBaseInfo.setBackgroundColor(background)
         tvCurrentChapterInfo.setTextColor(foreground)
         ivChapterTop.setColorFilter(foreground, PorterDuff.Mode.SRC_IN)
@@ -99,7 +105,12 @@ class ChapterListFragment : VMBaseFragment<TocViewModel>(R.layout.fragment_chapt
     private fun initRecyclerView() {
         adapter.attach()
         binding.recyclerView.layoutManager = layoutManager
-        binding.recyclerView.addItemDecoration(VerticalDivider(requireContext()))
+        val tocPalette = palette
+        if (tocPalette != null) {
+            binding.recyclerView.setEdgeEffectColor(tocPalette.accentIcon)
+        } else {
+            binding.recyclerView.addItemDecoration(VerticalDivider(requireContext()))
+        }
         binding.recyclerView.adapter = adapter
     }
 

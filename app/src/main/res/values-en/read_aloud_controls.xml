@@ -20,4 +20,22 @@
     <string name="read_aloud_here_short">Here</string>
     <string name="close_read_aloud_ball">Close floating ball</string>
     <string name="read_aloud_stopped_hint">Read-aloud stopped. Start it again in the book.</string>
+    <string name="system_speech_punctuation">Phrasing</string>
+    <string name="system_speech_punctuation_auto">Auto</string>
+    <string name="system_speech_punctuation_sentence">Sentence end</string>
+    <string name="system_speech_punctuation_comma">Sentence or comma</string>
+    <string name="system_speech_punctuation_paragraph">Natural paragraph</string>
+    <string-array name="system_speech_punctuation_entries">
+        <item>@string/system_speech_punctuation_auto</item>
+        <item>@string/system_speech_punctuation_sentence</item>
+        <item>@string/system_speech_punctuation_comma</item>
+        <item>@string/system_speech_punctuation_paragraph</item>
+    </string-array>
+    <string-array name="system_speech_punctuation_values" translatable="false">
+        <item>auto</item>
+        <item>sentence</item>
+        <item>comma</item>
+        <item>paragraph</item>
+    </string-array>
+    <string formatted="false" name="global_read_aloud_ball_show">Show floating read-aloud ball</string>
 </resources>

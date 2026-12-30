@@ -351,6 +351,12 @@ abstract class BaseReadAloudService : BaseService(),
 
     private var speechBookSource: BookSource? = null
     private var speechChapterSize: Int = 0
+    /** 最近一次真实逐字/段回调的位置（估算推进不写）；落盘优先用它，见 [saveSpeechProgress] */
+    @Volatile
+    private var realTtsProgress = -1
+    /** 本会话是否收到过真实回调；无逐字回调的引擎保持 false，退回用估算游标落盘 */
+    @Volatile
+    private var hasRealTtsProgress = false
 
     private data class PreparedReadAloud(
         val textChapter: TextChapter,
@@ -602,6 +608,8 @@ abstract class BaseReadAloudService : BaseService(),
     @SuppressLint("WakelockTimeout")
     @CallSuper
     open fun resumeReadAloud() {
+        // 暂停时已释放音频焦点，恢复必须重新申请；失败时 requestFocus 已回到暂停态
+        if (!requestFocus()) return
         resumeReadAloudInternal()
     }
 
@@ -638,8 +646,13 @@ abstract class BaseReadAloudService : BaseService(),
 
     /**
      * @param estimated 无逐字回调引擎按语速估算的位置，只驱动视觉，不落盘。
+     * @param trackReal 是否视为真实回调位置（内部定位如载入新章时传 false，避免把章节起点记为真实进度）
      */
-    fun upTtsProgress(progress: Int, estimated: Boolean = false) {
+    fun upTtsProgress(progress: Int, estimated: Boolean = false, trackReal: Boolean = true) {
+        if (!estimated && trackReal) {
+            realTtsProgress = progress
+            hasRealTtsProgress = true
+        }
         readAloudChapterStart = progress
         val bookUrl = speechBook?.bookUrl ?: return
         // 播放中按间隔落盘；用 elapsedRealtime 而非墙钟，系统校时不会让节流失效。
@@ -1114,7 +1127,7 @@ abstract class BaseReadAloudService : BaseService(),
             if (!isRun || generation != readAloudGeneration.get()) return@launch
             if (readAloudChapterIndex == targetIndex) return@launch
             AppLog.putDebug("可见页切章未启动朗读会话，独立取章兜底 index=$targetIndex")
-            loadSpeechChapterOnly(targetIndex, onReady = { markResumedInternal() })
+            loadSpeechChapterOnly(targetIndex, onReady = { if (!pause) markResumedInternal() })
         }
     }
 
@@ -1133,10 +1146,12 @@ abstract class BaseReadAloudService : BaseService(),
         val chapter = textChapter ?: return
         // 落盘即重置节流计时: 暂停/销毁时的主动保存也让随后的进度回调不必重复写
         lastProgressSaveAt = SystemClock.elapsedRealtime()
+        // 有真实回调的引擎只用真实位置落盘（估算推进偏快，不能写进进度）；纯估算引擎退回共享游标
+        val position = if (hasRealTtsProgress) realTtsProgress else readAloudChapterStart
         ReadBook.uploadProgress(
             bookUrl = bookUrl,
             chapterIndex = chapter.chapter.index,
-            chapterPos = readAloudChapterStart.coerceAtLeast(0),
+            chapterPos = position.coerceAtLeast(0),
             chapterTitle = chapter.title,
         )
     }
@@ -1205,6 +1220,8 @@ abstract class BaseReadAloudService : BaseService(),
                 textChapter = nextTextChapter
                 updateReadAloudChapterIndex(chapter.index)
                 readAloudChapterStart = startPosition
+                realTtsProgress = startPosition
+                hasRealTtsProgress = false
                 pageIndex = startPageIndex
                 readAloudNumber = startPosition
                 nowSpeak = startParagraph
@@ -1215,7 +1232,7 @@ abstract class BaseReadAloudService : BaseService(),
                 // 正文已校验非空：由调用方决定是否在这里恢复播放态（切章场景延后广播 PLAY）
                 onReady?.invoke()
                 saveSpeechProgress()
-                upTtsProgress(startPosition)
+                upTtsProgress(startPosition, trackReal = false)
                 if (!pause) {
                     play()
                 } else {

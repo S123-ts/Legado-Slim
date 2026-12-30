@@ -2,6 +2,7 @@ package io.legado.app.ui.book.read
 
 import android.content.Context
 import android.content.DialogInterface
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +11,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.data.appDb
@@ -19,16 +19,16 @@ import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.Item1lineTextAndCloseBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.replace.edit.ReplaceEditActivity
-import io.legado.app.utils.setLayout
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
 /**
  * 起效的替换规则
  */
-class EffectiveReplacesDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
+class EffectiveReplacesDialog() : AppBottomSheetDialogFragment(R.layout.dialog_recycler_view) {
     constructor(ids: List<Long>) : this() {
         arguments = Bundle().apply { putLongArray("sourceRuleIds", ids.toLongArray()) }
     }
@@ -46,6 +46,8 @@ class EffectiveReplacesDialog() : BaseDialogFragment(R.layout.dialog_recycler_vi
 
     private var isEdit = false
 
+    override val heightRatio: Float = 0.6f
+
     private val editActivity =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == AppCompatActivity.RESULT_OK) {
@@ -53,15 +55,11 @@ class EffectiveReplacesDialog() : BaseDialogFragment(R.layout.dialog_recycler_vi
             }
         }
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         isEdit = savedInstanceState?.getBoolean("isEdit") == true
         binding.run {
-            toolBar.setBackgroundColor(primaryColor)
+            toolBar.setBackgroundColor(Color.TRANSPARENT)
+            toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
             toolBar.setTitle(R.string.effective_replaces)
             recyclerView.layoutManager = LinearLayoutManager(requireContext())
             recyclerView.adapter = adapter

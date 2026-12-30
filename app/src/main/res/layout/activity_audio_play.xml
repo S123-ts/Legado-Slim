@@ -19,7 +19,7 @@
         android:id="@+id/vw_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#90000000" />
+        android:background="@color/overlay_audio_bg" />
 
     <io.legado.app.ui.widget.TitleBar
         android:id="@+id/title_bar"

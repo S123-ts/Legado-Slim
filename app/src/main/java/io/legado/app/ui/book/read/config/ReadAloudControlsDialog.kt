@@ -2,42 +2,21 @@ package io.legado.app.ui.book.read.config
 
 import android.content.DialogInterface
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.fragment.app.DialogFragment
 import androidx.preference.Preference
 import io.legado.app.R
-import io.legado.app.base.BasePrefDialogFragment
 import io.legado.app.constant.PreferKey
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
-import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.ui.book.read.BaseReadBookActivity
 import io.legado.app.ui.book.read.ReadBookActivity
-import io.legado.app.utils.setLayout
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 
-class ReadAloudControlsDialog : BasePrefDialogFragment() {
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.run {
-            setBackgroundDrawableResource(R.color.transparent)
-            setLayout(.9f, .8f)
-        }
-    }
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
-        return LinearLayout(requireContext()).apply {
-            id = R.id.tag1
-            setBackgroundColor(context.backgroundColor)
-        }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+class ReadAloudControlsDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_pref_sheet) {
+    override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         if (childFragmentManager.findFragmentByTag("controls") == null) {
             childFragmentManager.beginTransaction()
-                .replace(view.id, ControlsPreferenceFragment(), "controls").commit()
+                .replace(R.id.pref_container, ControlsPreferenceFragment(), "controls").commit()
         }
     }
 

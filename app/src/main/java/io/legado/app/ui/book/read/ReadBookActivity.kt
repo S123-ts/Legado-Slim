@@ -78,8 +78,8 @@ import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.selector
 import io.legado.app.lib.theme.accentColor
-import io.legado.app.lib.theme.bottomBackground
 import io.legado.app.lib.theme.getPrimaryTextColor
+import io.legado.app.lib.theme.readerOverlayBackgroundColor
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ReadBook
 import io.legado.app.model.analyzeRule.AnalyzeRule
@@ -108,6 +108,7 @@ import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.TEXT_ACCEN
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.TEXT_COLOR
 import io.legado.app.ui.book.read.config.BgTextConfigDialog.Companion.UNDERLINE_COLOR
 import io.legado.app.ui.book.read.config.ReadAloudDialog
+import io.legado.app.ui.book.read.config.ReadConfigReplay
 import io.legado.app.ui.book.read.config.ReadAloudSettingsDialog
 import io.legado.app.ui.book.read.config.ReaderMenuConfigDialog
 import io.legado.app.ui.book.read.config.ReadStyleDialog
@@ -131,6 +132,7 @@ import io.legado.app.ui.book.source.edit.BookSourceEditActivity
 import io.legado.app.ui.book.toc.TocActivityResult
 import io.legado.app.ui.book.toc.rule.TxtTocRuleDialog
 import io.legado.app.ui.browser.WebViewActivity
+import io.legado.app.ui.config.ReaderWebDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.highlight.HighlightRuleActivity
 import io.legado.app.ui.highlight.edit.HighlightRuleEditDialog
@@ -545,6 +547,20 @@ class ReadBookActivity : BaseReadBookActivity(),
         binding.readView.upTime()
         updateReadAloudFloatBar()
         screenOffTimerStart()
+        replayPendingReadConfig()
+    }
+
+    /** 设置页（非阅读页）修改的阅读显示配置，回到阅读页后重放一次 */
+    private fun replayPendingReadConfig() {
+        val pending = ReadConfigReplay.consume() ?: return
+        if (pending.recreate) {
+            recreate()
+            return
+        }
+        ReadConfigReplay.replay(pending)
+        if (pending.orientation) {
+            setOrientation()
+        }
     }
 
     override fun onPostResume() {
@@ -625,10 +641,13 @@ class ReadBookActivity : BaseReadBookActivity(),
                 R.id.menu_group_epub -> item.isVisible = book.isEpub
                 else -> when (item.itemId) {
                     R.id.menu_enable_replace -> {
-                        item.isVisible = !AppConfig.manualReplaceRule
+                        item.isVisible = true
                         item.isChecked = book.getUseReplaceRule()
                     }
-                    R.id.menu_manual_replace_rule -> item.isVisible = AppConfig.manualReplaceRule
+                    R.id.menu_manual_replace_rule -> {
+                        item.isVisible = true
+                        item.isChecked = book.config.manualReplaceRuleEnabled
+                    }
                     R.id.menu_re_segment -> item.isChecked = book.getReSegment()
 
                     R.id.menu_reimport_source -> item.isVisible = onLine
@@ -659,6 +678,9 @@ class ReadBookActivity : BaseReadBookActivity(),
         val config = loadReaderMenuConfig(this)
         val primaryItems = config.primary.mapNotNull { visibleByKey[it] }.toMutableList()
         val moreItems = config.more.mapNotNull { visibleByKey[it] }
+        // Web 看书设置固定置顶，不参与菜单配置排序
+        overflowItems.firstOrNull { it.itemId == R.id.menu_reader_web }
+            ?.let { primaryItems.add(0, it) }
         val placedIds = (primaryItems + moreItems).mapTo(HashSet()) { it.itemId }
 
         // 新增的溢出菜单项在写入配置前仍要可见。
@@ -733,10 +755,10 @@ class ReadBookActivity : BaseReadBookActivity(),
     }
 
     private fun toReaderPopupItem(item: MenuItem): PopupAction.PopupActionItem {
+        // 阅读溢出菜单不显示图标：仅「换源」带 icon，会为所有行预留 36dp 图标列
         return PopupAction.PopupActionItem(
             title = item.title?.toString().orEmpty(),
             value = ACTION_READER_ITEM_PREFIX + item.itemId,
-            icon = item.icon?.constantState?.newDrawable()?.mutate(),
             enabled = item.isEnabled,
             checkable = item.isCheckable,
             checked = item.isChecked
@@ -882,6 +904,8 @@ class ReadBookActivity : BaseReadBookActivity(),
                 return true
             }
 
+            R.id.menu_reader_web -> showDialogFragment(ReaderWebDialog())
+
             R.id.menu_change_source -> showBookChangeSource()
 
             R.id.menu_refresh -> refreshDurChapter()
@@ -911,6 +935,7 @@ class ReadBookActivity : BaseReadBookActivity(),
             }
 
             R.id.menu_enable_replace -> changeReplaceRuleState()
+            R.id.menu_replace_rules -> openReplaceRule()
             R.id.menu_manual_replace_rule -> showDialogFragment<ManualReplaceRulesDialog>()
             R.id.menu_re_segment -> ReadBook.book?.let {
                 it.setReSegment(!it.getReSegment())
@@ -1530,7 +1555,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         lifecycleScope.launch {
             val shouldResetPageOffset = resetPageOffset &&
                 (readPositionVersion == null || isReadPositionVersionCurrent(readPositionVersion))
-            binding.readView.cancelTouchGesturesOnContentUpdate()
+            binding.readView.cancelTouchGesturesOnContentUpdate(relativePosition)
             binding.readView.upContent(relativePosition, shouldResetPageOffset)
             updateCrossPageAloudHighlight()
             scheduleAloudFollowCheck()
@@ -1561,7 +1586,7 @@ class ReadBookActivity : BaseReadBookActivity(),
     ) = withContext(Main.immediate) {
         val shouldResetPageOffset = resetPageOffset &&
             (readPositionVersion == null || isReadPositionVersionCurrent(readPositionVersion))
-        binding.readView.cancelTouchGesturesOnContentUpdate()
+        binding.readView.cancelTouchGesturesOnContentUpdate(relativePosition)
         binding.readView.upContent(relativePosition, shouldResetPageOffset)
         updateCrossPageAloudHighlight()
         scheduleAloudFollowCheck()
@@ -1603,6 +1628,8 @@ class ReadBookActivity : BaseReadBookActivity(),
             upSeekBarProgress()
             restoreAloudFollowOnVisiblePage()
             updateWebSyncBadge()
+            // 翻页后当前页页脚位置变化，重算朗读常驻条避让
+            if (BaseReadAloudService.isRun) updateAloudMiniFooter()
         }
         executor.execute {
             startBackupJob()
@@ -2089,7 +2116,7 @@ class ReadBookActivity : BaseReadBookActivity(),
                 now - lastReviewDialogRequestAt < REVIEW_DIALOG_REQUEST_COOLDOWN_MS
             ) return
             lastReviewDialogRequestAt = now
-            dialog.showNow(fragmentManager, reviewDialogTag)
+            openReaderPanel(dialog)
         }
         if (source.isJsSource()) {
             val book = ReadBook.book ?: return
@@ -2526,6 +2553,10 @@ class ReadBookActivity : BaseReadBookActivity(),
         val web = marks?.web
         if (book == null || marks == null || web == null ||
             marks.isWebDismissed(web) ||
+            !isProgressAhead(
+                web.durChapterIndex, web.durChapterPos,
+                ReadBook.durChapterIndex, ReadBook.durChapterPos
+            ) ||
             isSameReadingPosition(ReadBook.durChapterIndex, ReadBook.durChapterPos, web)
         ) {
             binding.readMenu.upWebSyncBadge(false)
@@ -2555,7 +2586,10 @@ class ReadBookActivity : BaseReadBookActivity(),
     ): Boolean {
         if (chapterIndex != web.durChapterIndex) return false
         val chapter = ReadBook.curTextChapter
-        if (chapter != null && chapter.chapter.index == chapterIndex) {
+        if (chapter != null && chapter.chapter.index == chapterIndex && chapter.pages.isNotEmpty()) {
+            // 以手机当前页为准：网页位置落在当前页内即视为同一阅读位置
+            val webPage = chapter.getPageIndexByCharIndex(web.durChapterPos)
+            if (webPage >= 0) return webPage == ReadBook.durPageIndex
             val paragraphs = chapter.getParagraphs(false)
             if (paragraphs.isNotEmpty()) {
                 val current = paragraphs.firstOrNull { chapterPos in it.chapterIndices }
@@ -2810,10 +2844,25 @@ class ReadBookActivity : BaseReadBookActivity(),
                 binding.root.getLocationInWindow(rootLoc)
                 rootLoc[1] + binding.root.height - menuLoc[1]
             } ?: 0
+        // 菜单未展开时贴住当前页页脚上沿分隔线（保留 2dp 间隙），避免居中常驻条盖住底部信息行
+        val footerAvoid = if (menuTopMargin > 0) {
+            0
+        } else {
+            binding.readView.curPage.findViewById<View>(R.id.ll_footer)
+                ?.takeIf { it.isShown && it.height > 0 }
+                ?.let { footer ->
+                    val footerLoc = IntArray(2)
+                    val rootLoc = IntArray(2)
+                    footer.getLocationInWindow(footerLoc)
+                    binding.root.getLocationInWindow(rootLoc)
+                    (rootLoc[1] + binding.root.height - footerLoc[1] +
+                        (2 * resources.displayMetrics.density).toInt()).coerceAtLeast(0)
+                } ?: 0
+        }
         val targetBottomMargin = if (menuTopMargin > 0) {
             maxOf(bottomInset, menuTopMargin)
         } else {
-            bottomInset
+            maxOf(bottomInset, footerAvoid)
         }
         // 菜单展开/收起时平滑抬起与回落，与菜单位移同节奏
         ReadMotion.animateBottomMargin(binding.llAloudBottomRow, targetBottomMargin)
@@ -2827,7 +2876,7 @@ class ReadBookActivity : BaseReadBookActivity(),
         )
         // 底部条用阅读主题底色，避免与应用夜间主题色冲突而看不清。
         // 仅在颜色变化时重建背景，避免状态事件反复分配 drawable 并触发重绘。
-        val bg = bottomBackground
+        val bg = readerOverlayBackgroundColor()
         val foreground = getPrimaryTextColor(ColorUtils.isColorLight(bg))
         val density = resources.displayMetrics.density
         val footerColors = bg to foreground
