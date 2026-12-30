@@ -2,14 +2,57 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/cv_content"
+    android:id="@+id/swipe_root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_item_focused_on_tv"
-    android:clickable="true"
-    android:focusable="true"
-    android:scrollbars="none"
-    tools:ignore="UnusedAttribute">
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/ll_swipe_delete"
+        android:layout_width="88dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="2dp"
+        android:background="@drawable/bg_item_bookshelf_swipe_delete"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/iv_swipe_delete"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@string/delete"
+            android:src="@drawable/ic_outline_delete"
+            android:tint="@color/white" />
+
+        <TextView
+            android:id="@+id/tv_swipe_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/delete"
+            android:textColor="@color/white"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/cv_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_item_bookshelf_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:scrollbars="none"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:ignore="UnusedAttribute">
 
     <io.legado.app.ui.widget.image.CoverImageView
         android:id="@+id/iv_cover"
@@ -25,6 +68,36 @@
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:ignore="UnusedAttribute" />
+
+    <ImageView
+        android:id="@+id/iv_top"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="9dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_pin_badge"
+        android:contentDescription="@string/to_top"
+        android:padding="3dp"
+        android:src="@drawable/ic_pin"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="@+id/iv_cover"
+        app:layout_constraintTop_toTopOf="@+id/iv_cover"
+        tools:visibility="visible" />
+
+    <ImageView
+        android:id="@+id/iv_selected"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_selected_badge"
+        android:contentDescription="@string/select_action"
+        android:padding="3dp"
+        android:src="@drawable/ic_check"
+        android:tint="@android:color/white"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/iv_cover"
+        app:layout_constraintEnd_toEndOf="@+id/iv_cover" />
 
     <FrameLayout
         android:id="@+id/fl_has_new"
@@ -230,5 +303,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.0"
         tools:layout_editor_absoluteX="0dp" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

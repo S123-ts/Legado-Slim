@@ -7,12 +7,17 @@ import com.google.gson.stream.JsonWriter
 import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookCollection
 import io.legado.app.data.entities.replaceBookAfterSourceChange
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.book.isLocal
+import io.legado.app.help.book.removeType
 import io.legado.app.help.book.savePreservingCustomCoverUrl
 import io.legado.app.help.book.update
 import io.legado.app.help.config.AppConfig
@@ -22,6 +27,8 @@ import io.legado.app.help.http.newCallResponseBody
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.help.http.text
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.model.localBook.LocalBook
+import io.legado.app.model.SourceCallBack
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.GSON
@@ -36,7 +43,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.io.FileOutputStream
@@ -135,21 +144,88 @@ class BookshelfViewModel(application: Application) : BaseViewModel(application) 
         }
     }
 
+    fun toggleTop(book: Book) {
+        execute {
+            // 单列更新：避免整行回写旧快照覆盖并发落库的进度/目录；也不就地改适配器对象，角标随 Flow 刷新
+            appDb.bookDao.updateTop(book.bookUrl, !book.top)
+        }
+    }
+
+    fun setTop(books: List<Book>, top: Boolean) {
+        execute {
+            books.forEach {
+                appDb.bookDao.updateTop(it.bookUrl, top)
+            }
+        }
+    }
+
+    fun updateOrder(books: List<Book>) {
+        execute {
+            appDb.bookDao.updateOrder(books)
+        }
+    }
+
+    fun changeTo(
+        oldBook: Book,
+        source: BookSource,
+        newBook: Book,
+        toc: List<BookChapter>,
+        onSuccess: () -> Unit = {},
+    ) {
+        execute {
+            oldBook.migrateTo(newBook, toc)
+            newBook.removeType(BookType.updateError)
+            replaceBookAfterSourceChange(oldBook, newBook, toc, clearActiveReader = false)
+        }.onSuccess {
+            onSuccess()
+        }
+    }
+
+    fun deleteBook(book: Book, deleteOriginal: Boolean = false) {
+        deleteBooks(listOf(book), deleteOriginal)
+    }
+
+    fun deleteBooks(books: List<Book>, deleteOriginal: Boolean = false) {
+        execute {
+            books.forEach { book ->
+                val source =
+                    if (book.isLocal) null else appDb.bookSourceDao.getBookSource(book.origin)
+                book.delete()
+                if (book.isLocal) {
+                    LocalBook.deleteBook(book, deleteOriginal)
+                } else {
+                    SourceCallBack.callBackBook(SourceCallBack.DEL_BOOK_SHELF, source, book)
+                }
+            }
+        }
+    }
+
     fun exportBookshelf(books: List<Book>?, success: (file: File) -> Unit) {
         execute {
             books?.let {
                 val path = "${context.filesDir}/books.json"
                 FileUtils.delete(path)
                 val file = FileUtils.createFileWithReplace(path)
+                val collections = appDb.bookCollectionDao.getAll()
+                val collectionById = collections.associateBy { it.id }
+                val linksByBook = appDb.bookCollectionDao.getAllLinks()
+                    .groupBy({ it.bookUrl }, { it.collectionId })
                 FileOutputStream(file).use { out ->
                     val writer = JsonWriter(OutputStreamWriter(out, "UTF-8"))
                     writer.setIndent("  ")
                     writer.beginArray()
                     books.forEach {
-                        val bookMap = hashMapOf<String, String?>()
+                        val bookMap = hashMapOf<String, Any?>()
                         bookMap["name"] = it.name
                         bookMap["author"] = it.author
                         bookMap["intro"] = it.getDisplayIntro()
+                        bookMap["top"] = it.top
+                        bookMap["order"] = it.order
+                        val names = linksByBook[it.bookUrl].orEmpty()
+                            .mapNotNull { id -> collectionById[id] }
+                            .sortedBy { it.order }
+                            .map { it.name }
+                        if (names.isNotEmpty()) bookMap["collections"] = names
                         GSON.toJson(bookMap, bookMap::class.java, writer)
                     }
                     writer.endArray()
@@ -209,21 +285,46 @@ internal suspend fun importBookshelfJson(json: String, groupId: Long) = coroutin
         require(name != null && name.isJsonPrimitive && name.asJsonPrimitive.isString)
         require(author == null || author.isJsonNull ||
             author.isJsonPrimitive && author.asJsonPrimitive.isString)
-        name.asString.also { require(it.isNotBlank()) } to
-            author?.takeUnless { it.isJsonNull }?.asString.orEmpty()
-    }.distinct()
+        ImportedBook(
+            name = name.asString.also { require(it.isNotBlank()) },
+            author = author?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
+            top = book.get("top")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }
+                ?.asBoolean,
+            order = book.get("order")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.asInt,
+            collections = book.get("collections")?.takeIf { it.isJsonArray }?.asJsonArray
+                ?.mapNotNull { element ->
+                    element.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                        ?.asString?.takeIf { it.isNotBlank() }
+                }
+                .orEmpty()
+        )
+    }.distinctBy { it.name to it.author }
     val sources = appDb.bookSourceDao.allEnabledPart
     val semaphore = Semaphore(AppConfig.threadCount)
-    val failures = books.map { (name, author) ->
+    val collectionMutex = Mutex()
+    val failures = books.map { item ->
         async {
             runCatching {
                 semaphore.withPermit {
-                    if (appDb.bookDao.has(name, author)) return@withPermit
+                    if (appDb.bookDao.has(item.name, item.author)) return@withPermit
                     val book = sources.firstNotNullOfOrNull { part ->
-                        part.getBookSource()?.let { WebBook.preciseSearchAwait(it, name, author).getOrNull() }
-                    } ?: throw NoStackTraceException("没有搜索到<$name>$author")
+                        part.getBookSource()?.let {
+                            WebBook.preciseSearchAwait(it, item.name, item.author).getOrNull()
+                        }
+                    } ?: throw NoStackTraceException("没有搜索到<${item.name}>${item.author}")
                     if (groupId > 0) book.group = groupId
+                    item.top?.let { book.top = it }
+                    item.order?.let { book.order = it }
                     book.savePreservingCustomCoverUrl()
+                    if (item.collections.isNotEmpty()) {
+                        collectionMutex.withLock {
+                            item.collections.forEach { collectionName ->
+                                val collectionId = ensureBookCollection(collectionName)
+                                appDb.bookCollectionDao.addBooks(collectionId, listOf(book.bookUrl))
+                            }
+                        }
+                    }
                 }
             }.onFailure { currentCoroutineContext().ensureActive() }.exceptionOrNull()
         }
@@ -232,4 +333,18 @@ internal suspend fun importBookshelfJson(json: String, groupId: Long) = coroutin
         throw NoStackTraceException(failures.joinToString("\n") { it.localizedMessage.orEmpty() })
     }
     Unit
+}
+
+private data class ImportedBook(
+    val name: String,
+    val author: String,
+    val top: Boolean?,
+    val order: Int?,
+    val collections: List<String>,
+)
+
+private fun ensureBookCollection(name: String): Long {
+    val dao = appDb.bookCollectionDao
+    dao.getAll().firstOrNull { it.name == name }?.let { return it.id }
+    return dao.insert(BookCollection(name = name, order = dao.maxOrder() + 1))
 }

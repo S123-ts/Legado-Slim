@@ -3,6 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/menu_collection_manage"
+        android:icon="@drawable/ic_arrange"
+        android:title="@string/bookshelf_management"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/menu_collection_rename"
         android:title="@string/collection_rename"
         app:showAsAction="never" />

@@ -3,10 +3,9 @@ package io.legado.app.ui.widget.recycler
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
-
-private const val HORIZONTAL_SWIPE_THRESHOLD = 50
 
 class RecyclerViewAtPager2 : RecyclerView {
 
@@ -18,6 +17,7 @@ class RecyclerViewAtPager2 : RecyclerView {
         defStyleAttr
     )
 
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var startX = 0
     private var startY = 0
     private var capturedSwipeDirection = 0
@@ -26,8 +26,14 @@ class RecyclerViewAtPager2 : RecyclerView {
     var canHandleHorizontalSwipe: ((Int) -> Boolean)? = null
     var onHorizontalSwipe: ((Int) -> Unit)? = null
 
+    /** 捕获横向手势后回调内容偏移量（像素，左滑为正、右滑为负） */
+    var onHorizontalSwipeMove: ((Int) -> Unit)? = null
+
+    /** 横向手势结束回调：偏移量（像素，左滑为正）与是否取消 */
+    var onHorizontalSwipeEnd: ((offset: Int, canceled: Boolean) -> Unit)? = null
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.action) {
+        when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 startX = ev.x.toInt()
                 startY = ev.y.toInt()
@@ -37,17 +43,19 @@ class RecyclerViewAtPager2 : RecyclerView {
             MotionEvent.ACTION_MOVE -> {
                 val endX = ev.x.toInt()
                 val endY = ev.y.toInt()
+                val dx = endX - startX
+                if (capturedSwipeDirection != 0) {
+                    parent.requestDisallowInterceptTouchEvent(true)
+                    onHorizontalSwipeMove?.invoke(-dx)
+                    return true
+                }
                 val direction = horizontalSwipeDirection(
                     startX,
                     startY,
                     endX,
                     endY,
-                    HORIZONTAL_SWIPE_THRESHOLD,
+                    touchSlop,
                 )
-                if (capturedSwipeDirection != 0) {
-                    parent.requestDisallowInterceptTouchEvent(true)
-                    return true
-                }
                 if (direction != 0) {
                     if (canHandleHorizontalSwipe?.invoke(direction) == true) {
                         capturedSwipeDirection = direction
@@ -57,6 +65,8 @@ class RecyclerViewAtPager2 : RecyclerView {
                             super.dispatchTouchEvent(cancelEvent)
                             cancelEvent.recycle()
                         }
+                        val offset = -dx
+                        onHorizontalSwipeMove?.invoke(offset)
                         return true
                     }
                     parent.requestDisallowInterceptTouchEvent(false)
@@ -67,19 +77,16 @@ class RecyclerViewAtPager2 : RecyclerView {
             MotionEvent.ACTION_UP -> {
                 parent.requestDisallowInterceptTouchEvent(false)
                 if (capturedSwipeDirection != 0) {
-                    val direction = horizontalSwipeDirection(
-                        startX,
-                        startY,
-                        ev.x.toInt(),
-                        ev.y.toInt(),
-                        HORIZONTAL_SWIPE_THRESHOLD,
-                    )
-                    if (direction == capturedSwipeDirection &&
-                        canHandleHorizontalSwipe?.invoke(capturedSwipeDirection) == true
-                    ) {
-                        onHorizontalSwipe?.invoke(capturedSwipeDirection)
-                    }
+                    val direction = capturedSwipeDirection
+                    val dx = ev.x.toInt() - startX
+                    val offset = -dx
+                    val handled = canHandleHorizontalSwipe?.invoke(direction) == true
                     capturedSwipeDirection = 0
+                    if (onHorizontalSwipeEnd != null) {
+                        onHorizontalSwipeEnd?.invoke(offset, !handled)
+                    } else if (handled) {
+                        onHorizontalSwipe?.invoke(direction)
+                    }
                     return true
                 }
             }
@@ -87,6 +94,9 @@ class RecyclerViewAtPager2 : RecyclerView {
                 parent.requestDisallowInterceptTouchEvent(false)
                 if (capturedSwipeDirection != 0) {
                     capturedSwipeDirection = 0
+                    if (onHorizontalSwipeEnd != null) {
+                        onHorizontalSwipeEnd?.invoke(0, true)
+                    }
                     return true
                 }
             }

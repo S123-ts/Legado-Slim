@@ -72,18 +72,5 @@ class BookshelfReadProgressTest {
     private companion object {
         const val androidNamespace = "http://schemas.android.com/apk/res/android"
         const val appNamespace = "http://schemas.android.com/apk/res-auto"
-
-        val bookItemLayouts = listOf(
-            "item_bookshelf_grid.xml",
-            "item_bookshelf_grid2.xml",
-            "item_bookshelf_list.xml",
-            "item_bookshelf_list2.xml",
-        )
-
-        val groupLayouts = listOf(
-            "item_bookshelf_grid_group.xml",
-            "item_bookshelf_grid_group2.xml",
-            "item_bookshelf_list_group.xml",
-        )
     }
 }

@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -38,7 +39,13 @@ import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.main.filterBooksForTocUpdate
 import io.legado.app.ui.widget.SelectActionBar
+import io.legado.app.ui.widget.dialog.BottomDialogHost
+import io.legado.app.ui.widget.dialog.BottomInputDialog
+import io.legado.app.ui.widget.dialog.BottomListDialog
 import io.legado.app.ui.widget.dialog.WaitDialog
+import io.legado.app.ui.widget.dialog.restoreBottomDialogs
+import io.legado.app.ui.widget.dialog.showBottomInput
+import io.legado.app.ui.widget.dialog.showBottomList
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.ui.widget.recycler.VerticalDivider
@@ -65,6 +72,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
+private const val ACTION_ADD_TO_COLLECTION = "bookshelf_manage_add_to_collection"
+private const val ACTION_REMOVE_FROM_COLLECTION = "bookshelf_manage_remove_from_collection"
+private const val ACTION_CREATE_COLLECTION = "bookshelf_manage_create_collection"
+private const val ARG_BOOK_URLS = "bookUrls"
+private const val ARG_COLLECTION_IDS = "collectionIds"
+
 /**
  * 书架管理
  */
@@ -73,7 +86,8 @@ class BookshelfManageActivity :
     PopupMenu.OnMenuItemClickListener,
     SelectActionBar.CallBack,
     BookAdapter.CallBack,
-    SourcePickerDialog.Callback {
+    SourcePickerDialog.Callback,
+    BottomDialogHost {
 
     override val binding by viewBinding(ActivityArrangeBookBinding::inflate)
     override val viewModel by viewModels<BookshelfManageViewModel>()
@@ -106,10 +120,17 @@ class BookshelfManageActivity :
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
+        restoreBottomDialogs()
         viewModel.groupId = intent.getLongExtra("groupId", BookGroup.IdAll)
+        viewModel.collectionId = intent.getLongExtra("collectionId", -1L)
         lifecycleScope.launch {
             viewModel.groupName = withContext(IO) {
-                appDb.bookGroupDao.getByID(viewModel.groupId)?.groupName
+                val collectionId = viewModel.collectionId
+                if (collectionId > 0) {
+                    appDb.bookCollectionDao.getById(collectionId)?.name
+                } else {
+                    null
+                } ?: appDb.bookGroupDao.getByID(viewModel.groupId)?.groupName
                     ?: getString(R.string.all)
             }
             upTitle()
@@ -194,7 +215,8 @@ class BookshelfManageActivity :
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.addItemDecoration(VerticalDivider(this))
         binding.recyclerView.adapter = adapter
-        itemTouchCallback.isCanDrag = AppConfig.bookshelfSort == 3
+        itemTouchCallback.isCanDrag =
+            AppConfig.bookshelfSort == 3 && viewModel.collectionId <= 0
         val dragSelectTouchHelper: DragSelectTouchHelper =
             DragSelectTouchHelper(adapter.dragSelectCallback).setSlideArea(16, 50)
         dragSelectTouchHelper.attachToRecyclerView(binding.recyclerView)
@@ -234,7 +256,21 @@ class BookshelfManageActivity :
         booksFlowJob?.cancel()
         booksFlowJob = lifecycleScope.launch {
             val bookSort = AppConfig.getBookSortByGroupId(viewModel.groupId)
-            appDb.bookDao.flowByGroup(viewModel.groupId).map { list ->
+            val collectionId = viewModel.collectionId
+            val sourceFlow = if (collectionId > 0) {
+                combine(
+                    appDb.bookDao.flowByGroup(BookGroup.IdAll),
+                    appDb.bookCollectionDao.flowAllLinks(),
+                ) { list, links ->
+                    val urls = links
+                        .filter { it.collectionId == collectionId }
+                        .mapTo(HashSet()) { it.bookUrl }
+                    list.filter { it.bookUrl in urls }
+                }
+            } else {
+                appDb.bookDao.flowByGroup(viewModel.groupId)
+            }
+            sourceFlow.map { list ->
                 when (bookSort) {
                     1 -> list.sortedByDescending {
                         it.latestChapterTime
@@ -262,7 +298,7 @@ class BookshelfManageActivity :
                 .conflate().collect {
                     books = it
                     upBookData()
-                    itemTouchCallback.isCanDrag = bookSort == 3
+                    itemTouchCallback.isCanDrag = bookSort == 3 && collectionId <= 0
                 }
         }
     }
@@ -427,27 +463,13 @@ class BookshelfManageActivity :
 
     private fun showAddToCollectionPicker(books: List<Book>) {
         if (books.isEmpty()) return
+        val urls = books.map { it.bookUrl }
         val options = collections.map { it.name } + getString(R.string.create_collection)
-        alert(titleResource = R.string.add_to_collection) {
-            items(options) { dialog, _, index ->
-                dialog.dismiss()
-                if (index == collections.size) {
-                    showCreateCollectionDialog(books)
-                } else {
-                    val collection = collections[index]
-                    lifecycleScope.launch {
-                        withContext(IO) {
-                            appDb.bookCollectionDao.addBooks(
-                                collection.id,
-                                books.map { it.bookUrl }
-                            )
-                        }
-                        toastOnUi(R.string.success)
-                    }
-                }
-            }
-            cancelButton()
+        val payload = Bundle().apply {
+            putStringArrayList(ARG_BOOK_URLS, ArrayList(urls))
+            putLongArray(ARG_COLLECTION_IDS, collections.map { it.id }.toLongArray())
         }
+        showBottomList(ACTION_ADD_TO_COLLECTION, getString(R.string.add_to_collection), options, payload)
     }
 
     private fun showRemoveFromCollectionPicker(books: List<Book>) {
@@ -467,36 +489,65 @@ class BookshelfManageActivity :
             return
         }
         val options = candidates.map { it.name }
-        alert(titleResource = R.string.remove_from_collection) {
-            items(options) { dialog, _, index ->
-                dialog.dismiss()
-                val collection = candidates[index]
+        val payload = Bundle().apply {
+            putStringArrayList(ARG_BOOK_URLS, ArrayList(books.map { it.bookUrl }))
+            putLongArray(ARG_COLLECTION_IDS, candidates.map { it.id }.toLongArray())
+        }
+        showBottomList(
+            ACTION_REMOVE_FROM_COLLECTION,
+            getString(R.string.remove_from_collection),
+            options,
+            payload
+        )
+    }
+
+    private fun showCreateCollectionDialog(bookUrls: List<String>) {
+        val payload = Bundle().apply {
+            putStringArrayList(ARG_BOOK_URLS, ArrayList(bookUrls))
+        }
+        showBottomInput(
+            action = ACTION_CREATE_COLLECTION,
+            title = getString(R.string.create_collection),
+            hint = getString(R.string.collection_name),
+            allowEmpty = false,
+            emptyErrorRes = R.string.collection_name_empty,
+            payload = payload,
+        )
+    }
+
+    override fun onBottomDialogResult(action: String, payload: Bundle, result: Bundle) {
+        val urls = payload.getStringArrayList(ARG_BOOK_URLS).orEmpty()
+        when (action) {
+            ACTION_ADD_TO_COLLECTION -> {
+                val index = result.getInt(BottomListDialog.ARG_INDEX)
+                val ids = payload.getLongArray(ARG_COLLECTION_IDS) ?: longArrayOf()
+                if (index == ids.size) {
+                    showCreateCollectionDialog(urls)
+                } else {
+                    val collectionId = ids.getOrNull(index) ?: return
+                    lifecycleScope.launch {
+                        withContext(IO) {
+                            appDb.bookCollectionDao.addBooks(collectionId, urls)
+                        }
+                        toastOnUi(R.string.success)
+                    }
+                }
+            }
+
+            ACTION_REMOVE_FROM_COLLECTION -> {
+                val index = result.getInt(BottomListDialog.ARG_INDEX)
+                val ids = payload.getLongArray(ARG_COLLECTION_IDS) ?: longArrayOf()
+                val collectionId = ids.getOrNull(index) ?: return
                 lifecycleScope.launch {
                     withContext(IO) {
-                        appDb.bookCollectionDao.removeBooks(
-                            collection.id,
-                            books.map { it.bookUrl }
-                        )
+                        appDb.bookCollectionDao.removeBooks(collectionId, urls)
                     }
                     toastOnUi(R.string.success)
                 }
             }
-            cancelButton()
-        }
-    }
 
-    private fun showCreateCollectionDialog(books: List<Book>) {
-        val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
-            editView.hint = getString(R.string.collection_name)
-        }
-        alert(titleResource = R.string.create_collection) {
-            customView { alertBinding.root }
-            okButton {
-                val name = alertBinding.editView.text?.toString()?.trim().orEmpty()
-                if (name.isEmpty()) {
-                    toastOnUi(R.string.collection_name_empty)
-                    return@okButton
-                }
+            ACTION_CREATE_COLLECTION -> {
+                val name = result.getString(BottomInputDialog.ARG_RESULT_TEXT).orEmpty()
                 lifecycleScope.launch {
                     withContext(IO) {
                         val collectionId = appDb.bookCollectionDao.insert(
@@ -505,20 +556,24 @@ class BookshelfManageActivity :
                                 order = appDb.bookCollectionDao.maxOrder() + 1,
                             )
                         )
-                        appDb.bookCollectionDao.addBooks(
-                            collectionId,
-                            books.map { it.bookUrl }
-                        )
+                        appDb.bookCollectionDao.addBooks(collectionId, urls)
                     }
                     toastOnUi(R.string.success)
                 }
             }
-            cancelButton()
         }
     }
 
     override fun upSelectCount() {
-        binding.selectActionBar.upCountView(adapter.selection.size, adapter.getItems().size)
+        val selection = adapter.selection
+        val showBar = selection.isNotEmpty()
+        if (showBar && !binding.selectActionBar.isVisible) {
+            binding.selectActionBar.isVisible = true
+            binding.selectActionBar.requestApplyInsets()
+        } else if (!showBar) {
+            binding.selectActionBar.isVisible = false
+        }
+        binding.selectActionBar.upCountView(selection.size, adapter.getItems().size)
     }
 
     override fun updateBookOrder(books: List<Book>, resetAll: Boolean) {

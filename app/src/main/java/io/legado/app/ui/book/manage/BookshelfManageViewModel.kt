@@ -48,6 +48,7 @@ internal data class PersistentCoverResult(
 
 class BookshelfManageViewModel(application: Application) : BaseViewModel(application) {
     var groupId: Long = -1L
+    var collectionId: Long = -1L
     var groupName: String? = null
     val batchChangeSourceState = MutableLiveData<Boolean>()
     val batchChangeSourceProcessLiveData = MutableLiveData<String>()

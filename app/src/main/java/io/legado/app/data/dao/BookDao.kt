@@ -240,6 +240,10 @@ interface BookDao {
     @Query("UPDATE books SET `order` = :order WHERE bookUrl = :bookUrl")
     fun updateOrder(bookUrl: String, order: Int)
 
+    /** 只改置顶列：整行 update 会把适配器持有的旧快照写回，覆盖并发的进度/目录更新 */
+    @Query("UPDATE books SET top = :top WHERE bookUrl = :bookUrl")
+    fun updateTop(bookUrl: String, top: Boolean)
+
     @Transaction
     fun updateOrder(books: List<Book>) {
         books.forEach { updateOrder(it.bookUrl, it.order) }
@@ -394,6 +398,7 @@ interface BookDao {
                 customCoverUrl = customCoverUrl,
                 persistedCoverUrl = persistedCoverUrl,
                 readConfig = readConfig,
+                top = oldBook.top || newBook.top,
             )
         )
         if (oldBook.bookUrl != newBook.bookUrl) {

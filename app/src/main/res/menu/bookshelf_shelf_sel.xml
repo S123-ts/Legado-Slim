@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/menu_shelf_top"
+        android:title="@string/to_top" />
+
+    <item
+        android:id="@+id/menu_shelf_untop"
+        android:title="@string/cancel_top" />
+
+    <item
+        android:id="@+id/menu_shelf_remove_collection"
+        android:title="@string/remove_from_collection" />
+
+    <item
+        android:id="@+id/menu_del_selection"
+        android:title="@string/delete" />
+
+</menu>

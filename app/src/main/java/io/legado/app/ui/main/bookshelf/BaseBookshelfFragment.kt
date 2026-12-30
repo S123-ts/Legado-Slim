@@ -2,6 +2,7 @@ package io.legado.app.ui.main.bookshelf
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -36,7 +37,11 @@ import io.legado.app.ui.config.ReaderWebDialog
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.main.MainFragmentInterface
 import io.legado.app.ui.main.MainViewModel
+import io.legado.app.ui.widget.dialog.BottomDialogHost
+import io.legado.app.ui.widget.dialog.BottomInputDialog
 import io.legado.app.ui.widget.dialog.WaitDialog
+import io.legado.app.ui.widget.dialog.restoreBottomDialogs
+import io.legado.app.ui.widget.dialog.showBottomInput
 import io.legado.app.utils.checkByIndex
 import io.legado.app.utils.flowWithLifecycleAndDatabaseChangeFirst
 import io.legado.app.utils.getCheckedIndex
@@ -58,8 +63,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+private const val ACTION_ADD_BOOK_BY_URL = "bookshelf_add_book_by_url"
+private const val ARG_GROUP_ID = "groupId"
+
 abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfViewModel>(layoutId),
-    MainFragmentInterface {
+    MainFragmentInterface, BookshelfConfigDialog.CallBack, BottomDialogHost {
 
     override val position: Int? get() = arguments?.getInt("position")
 
@@ -107,6 +115,12 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
     private var shelfHeaderBinding: ViewBookshelfHeaderBinding? = null
     private var continueBook: Book? = null
     private var shelfHeaderFlowJob: Job? = null
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // 界面重建后为恢复出来的底部面板重新绑定回调（P2-10）
+        restoreBottomDialogs()
+    }
 
     override fun onDestroyView() {
         shelfHeaderFlowJob?.cancel()
@@ -212,6 +226,7 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             R.id.menu_add_url -> showAddBookByUrlAlert()
             R.id.menu_bookshelf_manage -> startActivity<BookshelfManageActivity> {
                 putExtra("groupId", groupId)
+                putExtra("collectionId", -1L)
             }
 
             R.id.menu_download -> startActivity<CacheActivity> {
@@ -256,123 +271,93 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
 
     @SuppressLint("InflateParams")
     fun showAddBookByUrlAlert() {
-        alert(titleResource = R.string.add_book_url) {
-            val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
-                editView.hint = "url"
-            }
-            customView { alertBinding.root }
-            okButton {
-                alertBinding.editView.text?.toString()?.let {
-                    waitDialog.setText("添加中...")
-                    waitDialog.show()
-                    viewModel.addBookByUrl(it, groupId)
-                }
-            }
-            cancelButton()
+        val payload = Bundle().apply { putLong(ARG_GROUP_ID, groupId) }
+        showBottomInput(
+            action = ACTION_ADD_BOOK_BY_URL,
+            title = getString(R.string.add_book_url),
+            hint = "url",
+            payload = payload,
+        )
+    }
+
+    override fun onBottomDialogResult(action: String, payload: Bundle, result: Bundle) {
+        if (action == ACTION_ADD_BOOK_BY_URL) {
+            val url = result.getString(BottomInputDialog.ARG_RESULT_TEXT).orEmpty()
+            waitDialog.setText("添加中...")
+            waitDialog.show()
+            viewModel.addBookByUrl(url, payload.getLong(ARG_GROUP_ID))
         }
     }
 
-    @SuppressLint("InflateParams")
     fun configBookshelf() {
-        alert(titleResource = R.string.bookshelf_layout) {
-            var bookshelfLayout = AppConfig.bookshelfLayout
-            var bookshelfSort = AppConfig.bookshelfSort
-            var showBookname = AppConfig.showBookname
-            var readProgressMode = AppConfig.bookshelfReadProgressMode
-            val alertBinding =
-                DialogBookshelfConfigBinding.inflate(layoutInflater)
-                    .apply {
-                        if (bookshelfSort !in rgSort.indices) {
-                            bookshelfSort = 0
-                            AppConfig.bookshelfSort = 0
-                        }
-                        if (showBookname !in rgbLayout.indices) {
-                            showBookname = 0
-                            AppConfig.showBookname = 0
-                        }
-                        if (readProgressMode !in 0..<spReadProgress.count) {
-                            readProgressMode = 1
-                            AppConfig.bookshelfReadProgressMode = readProgressMode
-                        }
-                        spReadProgress.setSelection(readProgressMode)
-                        swShowUnread.isChecked = AppConfig.showUnread
-                        swShowLastUpdateTime.isChecked = AppConfig.showLastUpdateTime
-                        swShowWaitUpBooks.isChecked = AppConfig.showWaitUpCount
-                        swShowBookshelfFastScroller.isChecked = AppConfig.showBookshelfFastScroller
-                        swShowRecentReading.isChecked = AppConfig.showBookshelfRecentReading
-                        swShowBookshelfStats.isChecked = AppConfig.showBookshelfStats
-                        rgLayout.checkByIndex(if (bookshelfLayout >= 2) 1 else 0)
-                        rgbLayout.checkByIndex(showBookname)
-                        if (bookshelfLayout < 2) {
-                            bookNameChoice.visibility = View.GONE
-                        }
-                        rgLayout.setOnCheckedChangeListener { group, checkedId ->
-                            val index = group.getCheckedIndex()
-                            bookNameChoice.visibility = if (index > 0) View.VISIBLE else View.GONE
-                        }
-                        rgSort.checkByIndex(bookshelfSort)
-                        margin.progress = AppConfig.bookshelfMargin
-                    }
-            customView { alertBinding.root }
-            okButton {
-                alertBinding.apply {
-                    var recreate = false
-                    if (showBookname != rgbLayout.getCheckedIndex()) {
-                        AppConfig.showBookname = rgbLayout.getCheckedIndex()
-                        recreate = true
-                    }
-                    if (AppConfig.bookshelfMargin != margin.progress) {
-                        AppConfig.bookshelfMargin = margin.progress
-                        recreate = true
-                    }
-                    if (AppConfig.showUnread != swShowUnread.isChecked) {
-                        AppConfig.showUnread = swShowUnread.isChecked
-                        postEvent(EventBus.BOOKSHELF_REFRESH, "")
-                    }
-                    if (AppConfig.showLastUpdateTime != swShowLastUpdateTime.isChecked) {
-                        AppConfig.showLastUpdateTime = swShowLastUpdateTime.isChecked
-                        postEvent(EventBus.BOOKSHELF_REFRESH, "")
-                    }
-                    if (readProgressMode != spReadProgress.selectedItemPosition) {
-                        AppConfig.bookshelfReadProgressMode = spReadProgress.selectedItemPosition
-                        postEvent(EventBus.BOOKSHELF_REFRESH, "")
-                    }
-                    if (AppConfig.showWaitUpCount != swShowWaitUpBooks.isChecked) {
-                        AppConfig.showWaitUpCount = swShowWaitUpBooks.isChecked
-                        activityViewModel.postUpBooksLiveData(true)
-                    }
-                    if (AppConfig.showBookshelfFastScroller != swShowBookshelfFastScroller.isChecked) {
-                        AppConfig.showBookshelfFastScroller = swShowBookshelfFastScroller.isChecked
-                        postEvent(EventBus.BOOKSHELF_REFRESH, "")
-                    }
-                    if (AppConfig.showBookshelfRecentReading != swShowRecentReading.isChecked) {
-                        AppConfig.showBookshelfRecentReading = swShowRecentReading.isChecked
-                        recreate = true
-                    }
-                    if (AppConfig.showBookshelfStats != swShowBookshelfStats.isChecked) {
-                        AppConfig.showBookshelfStats = swShowBookshelfStats.isChecked
-                        recreate = true
-                    }
-                    if (bookshelfSort != rgSort.getCheckedIndex()) {
-                        AppConfig.bookshelfSort = rgSort.getCheckedIndex()
-                        upSort()
-                    }
-                    val newLayout = if (rgLayout.getCheckedIndex() == 0) 0 else 3
-                    if (bookshelfLayout != newLayout) {
-                        AppConfig.bookshelfLayout = newLayout
-                        if (newLayout < 2) {
-                            activityViewModel.booksGridRecycledViewPool.clear()
-                        } else {
-                            activityViewModel.booksListRecycledViewPool.clear()
-                        }
-                        recreate = true
-                    }
-                    if (recreate) {
-                        postEvent(EventBus.RECREATE, "")
-                    }
-                }
+        showDialogFragment(BookshelfConfigDialog())
+    }
+
+    override fun applyBookshelfConfig(
+        layout: Int,
+        sort: Int,
+        showBookname: Int,
+        readProgressMode: Int,
+        margin: Int,
+        showUnread: Boolean,
+        showLastUpdateTime: Boolean,
+        showWaitUpCount: Boolean,
+        showFastScroller: Boolean,
+        showRecentReading: Boolean,
+        showStats: Boolean,
+    ) {
+        var recreate = false
+        if (AppConfig.showBookname != showBookname) {
+            AppConfig.showBookname = showBookname
+            recreate = true
+        }
+        if (AppConfig.bookshelfMargin != margin) {
+            AppConfig.bookshelfMargin = margin
+            recreate = true
+        }
+        if (AppConfig.showUnread != showUnread) {
+            AppConfig.showUnread = showUnread
+            postEvent(EventBus.BOOKSHELF_REFRESH, "")
+        }
+        if (AppConfig.showLastUpdateTime != showLastUpdateTime) {
+            AppConfig.showLastUpdateTime = showLastUpdateTime
+            postEvent(EventBus.BOOKSHELF_REFRESH, "")
+        }
+        if (AppConfig.bookshelfReadProgressMode != readProgressMode) {
+            AppConfig.bookshelfReadProgressMode = readProgressMode
+            postEvent(EventBus.BOOKSHELF_REFRESH, "")
+        }
+        if (AppConfig.showWaitUpCount != showWaitUpCount) {
+            AppConfig.showWaitUpCount = showWaitUpCount
+            activityViewModel.postUpBooksLiveData(true)
+        }
+        if (AppConfig.showBookshelfFastScroller != showFastScroller) {
+            AppConfig.showBookshelfFastScroller = showFastScroller
+            postEvent(EventBus.BOOKSHELF_REFRESH, "")
+        }
+        if (AppConfig.showBookshelfRecentReading != showRecentReading) {
+            AppConfig.showBookshelfRecentReading = showRecentReading
+            recreate = true
+        }
+        if (AppConfig.showBookshelfStats != showStats) {
+            AppConfig.showBookshelfStats = showStats
+            recreate = true
+        }
+        if (AppConfig.bookshelfSort != sort) {
+            AppConfig.bookshelfSort = sort
+            upSort()
+        }
+        if (AppConfig.bookshelfLayout != layout) {
+            AppConfig.bookshelfLayout = layout
+            if (layout < 2) {
+                activityViewModel.booksGridRecycledViewPool.clear()
+            } else {
+                activityViewModel.booksListRecycledViewPool.clear()
             }
-            cancelButton()
+            recreate = true
+        }
+        if (recreate) {
+            postEvent(EventBus.RECREATE, "")
         }
     }
 

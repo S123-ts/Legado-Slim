@@ -14,6 +14,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.saveReadRecordSnapshot
+import io.legado.app.data.entities.replaceBookRow
 import io.legado.app.help.DefaultData
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.addType
@@ -259,7 +260,7 @@ class MainViewModel(application: Application) : BaseViewModel(application) {
                     book.removeType(BookType.updateError)
                     if (book.bookUrl != bookUrl) {
                         replacedBook = currentBook
-                        appDb.bookDao.replace(currentBook, book)
+                        replaceBookRow(currentBook, book)
                     } else {
                         book.update()
                     }

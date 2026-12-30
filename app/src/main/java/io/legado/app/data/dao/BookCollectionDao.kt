@@ -25,6 +25,9 @@ interface BookCollectionDao {
     @Query("SELECT * FROM book_collection_books")
     fun flowAllLinks(): Flow<List<BookCollectionBook>>
 
+    @Query("SELECT * FROM book_collection_books")
+    fun getAllLinks(): List<BookCollectionBook>
+
     @Query("SELECT COALESCE(MAX(`order`), 0) FROM book_collections")
     fun maxOrder(): Int
 
@@ -48,6 +51,19 @@ interface BookCollectionDao {
 
     @Query("DELETE FROM book_collection_books WHERE bookUrl IN (:bookUrls)")
     fun deleteLinksByBookUrls(bookUrls: List<String>)
+
+    @Query("UPDATE OR IGNORE book_collection_books SET bookUrl = :newBookUrl WHERE bookUrl = :oldBookUrl")
+    fun moveBookLinks(oldBookUrl: String, newBookUrl: String)
+
+    /**
+     * 换源后 bookUrl 变化时迁移书组关联；目标组已含新 URL 时丢弃旧关联。
+     */
+    @Transaction
+    fun replaceBookUrl(oldBookUrl: String, newBookUrl: String) {
+        if (oldBookUrl == newBookUrl) return
+        moveBookLinks(oldBookUrl, newBookUrl)
+        deleteLinksByBookUrls(listOf(oldBookUrl))
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertLink(link: BookCollectionBook): Long

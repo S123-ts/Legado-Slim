@@ -63,6 +63,34 @@
                 app:layout_constraintEnd_toEndOf="@+id/iv_cover"
                 tools:ignore="RtlHardcoded,RtlSymmetry" />
 
+            <ImageView
+                android:id="@+id/iv_top"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_pin_badge"
+                android:contentDescription="@string/to_top"
+                android:padding="4dp"
+                android:src="@drawable/ic_pin"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                tools:visibility="visible" />
+
+            <ImageView
+                android:id="@+id/iv_selected"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_selected_badge"
+                android:contentDescription="@string/select_action"
+                android:padding="4dp"
+                android:src="@drawable/ic_check"
+                android:tint="@android:color/white"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+
             <io.legado.app.ui.widget.text.BadgeView
                 android:id="@+id/bv_unread"
                 android:layout_width="wrap_content"

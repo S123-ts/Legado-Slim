@@ -124,7 +124,10 @@ data class Book(
     @ColumnInfo(defaultValue = "0")
     var syncTime: Long = 0L,
     // 保存到本地的网络封面
-    var persistedCoverUrl: String? = null
+    var persistedCoverUrl: String? = null,
+    // 置顶
+    @ColumnInfo(defaultValue = "0")
+    var top: Boolean = false
 ) : Parcelable, BaseBook {
 
     override fun equals(other: Any?): Boolean {
@@ -450,6 +453,7 @@ data class Book(
         newBook.customTag = customTag
         newBook.canUpdate = canUpdate
         newBook.readConfig = readConfig
+        newBook.top = top
         return newBook
     }
 
@@ -509,7 +513,9 @@ data class Book(
         var playSpeed: Float = 1.0f,     //音频播放速度
         var useGlobalAudioSkip: Boolean = false,
         // 阅读页手动选择的替换规则；旧书籍配置缺失时保持空集合。
-        var manualReplaceRuleIds: List<Long> = emptyList()
+        var manualReplaceRuleIds: List<Long> = emptyList(),
+        // 本书启用手动替换：正文只用手动选中的规则；false 用全局所有启用规则。
+        var manualReplaceRuleEnabled: Boolean = false
     ) : Parcelable
 
     class Converters {

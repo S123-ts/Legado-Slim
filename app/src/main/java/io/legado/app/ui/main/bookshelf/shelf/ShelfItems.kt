@@ -45,13 +45,23 @@ internal fun Book.toBookshelfBook(): BookshelfBook {
 }
 
 internal fun sortShelfBooks(books: List<Book>, sort: Int): List<Book> {
+    val topFirst = compareByDescending<Book> { it.top }
     return when (sort) {
-        1 -> books.sortedByDescending { it.latestChapterTime }
-        2 -> books.sortedWith { first, second -> first.name.cnCompare(second.name) }
-        3 -> books.sortedBy { it.order }
-        4 -> books.sortedByDescending { max(it.latestChapterTime, it.durChapterTime) }
-        5 -> books.sortedWith { first, second -> first.author.cnCompare(second.author) }
-        else -> books.sortedByDescending { it.durChapterTime }
+        1 -> books.sortedWith(topFirst.thenByDescending { it.latestChapterTime })
+        2 -> books.sortedWith(
+            topFirst.then { first, second -> first.name.cnCompare(second.name) }
+        )
+
+        3 -> books.sortedWith(topFirst.thenBy { it.order })
+        4 -> books.sortedWith(
+            topFirst.thenByDescending { max(it.latestChapterTime, it.durChapterTime) }
+        )
+
+        5 -> books.sortedWith(
+            topFirst.then { first, second -> first.author.cnCompare(second.author) }
+        )
+
+        else -> books.sortedWith(topFirst.thenByDescending { it.durChapterTime })
     }
 }
 
