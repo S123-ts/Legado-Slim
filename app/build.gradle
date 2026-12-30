@@ -102,7 +102,9 @@ android {
         }
     }
     buildFeatures {
-        buildConfig = true
+        // 关闭 AGP 生成的 BuildConfig：它带 VERSION_NAME/VERSION_CODE，每次出包版本号变化都会改 Java 源，
+        // 触发 KSP/Kotlin 全量重编；源码只用 DEBUG 与 APPLICATION_ID，由 src/<buildType>/java 下的 BuildConfig 提供
+        buildConfig = false
         viewBinding = true
     }
     buildTypes {
@@ -359,4 +361,11 @@ dependencies {
     implementation(platform(libs.soraEditor.bom))
     implementation(libs.soraEditor.core)
     implementation(libs.soraEditor.language.textmate)
+}
+
+// 共享样式副本校验（根项目 verifySharedCss）接入构建前置，避免 reader-shared.css 漂移
+tasks.configureEach { task ->
+    if (task.name == 'preBuild') {
+        task.dependsOn rootProject.tasks.named('verifySharedCss')
+    }
 }

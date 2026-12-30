@@ -156,6 +156,20 @@ cn.hutool.core.util.**{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebPrefs{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebPrefsResponse{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebAloudControlRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplaceRuleItem{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplaceRulesResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplaceRuleRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplaceRuleIdRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebSearchMatch{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebSearchResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplacePreviewRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebReplacePreviewResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAiConfig{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAiConfigResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAiRuleRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebAiRuleResponse{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebPreloadChapter{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebPreloadResponse{*;}
 
 # Throwable
 -keepnames class * extends java.lang.Throwable

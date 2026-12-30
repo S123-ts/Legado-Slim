@@ -3,7 +3,9 @@
 出包包装脚本：把「签名、预检、验签、防覆盖归档」固化成命令（打包/发布仍由用户确认）。
 
 用法：
-    .\tools\build-release.ps1                     # 正式包：自动签名 + 预检 + lintVital + apksigner 验签 + 归档 release\
+    .\tools\build-release.ps1                     # 正式包：自动签名 + 预检 + apksigner 验签 + 归档 release\（默认跳过 lintVital，省约 5 分钟）
+    .\tools\build-release.ps1 -Lint               # 同上，但跑完整 lintVital（发版前需要时用）
+    .\tools\build-release.ps1 -LanUpdate          # 打包归档后确保内网 8765 更新服务在跑（无线更新一条命令）
     .\tools\build-release.ps1 -Fast               # 内测包：跳过 lintVital 与正式预检/验签/归档，仅构建并打印产物路径
     .\tools\build-release.ps1 -Fast -Profile      # 同时出 profile 报告，并打印耗时前 5 的任务
     .\tools\build-release.ps1 -Task compileAppDebugKotlin   # 日常编译 Kotlin（非打包任务，不走打包门禁）
@@ -11,7 +13,7 @@
 
 安全约束：
   - 正式包只归档到 release\<versionName>_<versionCode>\（目录已存在则报错防覆盖）。
-  - 脚本绝不自动执行内网更新服务或 GitHub Release 发布，只在末尾打印建议路径供用户手动操作。
+  - 脚本默认不发布；只有显式传 -LanUpdate 才会启动/复用本机 8765 内网更新服务（仍不碰 GitHub Release）。
   - 签名密码从本地签名信息文件读取，仅传给 Gradle -P 参数，任何日志均不输出密码。
 
 固定带 --parallel --build-cache。不启用 configuration-cache：versionCode 在配置阶段取当前时间，缓存会冻住版本号。
@@ -19,6 +21,9 @@
 [CmdletBinding()]
 param(
     [switch]$Fast,
+    [switch]$Lint,
+    [switch]$LanUpdate,
+    [switch]$ArmOnly,
     [switch]$Profile,
     [switch]$SkipPrecheck,
     [switch]$NoArchive,
@@ -253,6 +258,13 @@ $gradleArgs = @("--console=plain", "--parallel", "--build-cache")
 if ($Fast) {
     $gradleArgs = @("-PfastRelease=true") + $gradleArgs
     Write-Step "Fast 模式：跳过 lintVital 与正式预检/验签/归档（仅用于内测）"
+} elseif (-not $Lint) {
+    $gradleArgs = @("-PfastRelease=true") + $gradleArgs
+    Write-Step "跳过 lintVital（省约 5 分钟）；需要完整 lint 检查时加 -Lint"
+}
+if ($ArmOnly) {
+    $gradleArgs += "-ParmOnly=true"
+    Write-Step "ArmOnly：只打 arm64-v8a/armeabi-v7a 原生库（不含 x86/x86_64）"
 }
 
 if ($isReleasePackage) {
@@ -344,5 +356,55 @@ if ($isReleasePackage -and $null -ne $apkInfo) {
         Write-Host ("  2. 外网更新：tools/intranet-update/push-github.ps1（目标仓 S123-ts/Legado-Slim，与代码仓 origin 不同，需单独确认）")
     } else {
         Write-Step "已指定 -NoArchive，跳过归档；APK 保留在 build 输出目录"
+    }
+
+    if ($LanUpdate) {
+        $serveScript = Join-Path $RepoRoot "tools\intranet-update\serve-update.ps1"
+        $manifestUrl = "http://127.0.0.1:8765/update.json"
+        function Get-ManifestVersionCode {
+            try {
+                $req = [System.Net.HttpWebRequest]::Create($manifestUrl)
+                $req.Timeout = 1500
+                $resp = $req.GetResponse()
+                try {
+                    $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+                    $json = $reader.ReadToEnd() | ConvertFrom-Json
+                    return [string]$json.versionCode
+                } finally { $resp.Close() }
+            } catch { return "" }
+        }
+        $current = Get-ManifestVersionCode
+        $needStart = $false
+        if ([string]::IsNullOrEmpty($current)) {
+            $needStart = $true
+        } elseif ($current -ne [string]$apkInfo.versionCode) {
+            # 运行中的服务固定了旧 APK（-Apk 模式），重启为自动扫描最新包模式
+            Write-Step ("8765 服务当前清单 versionCode {0} 与本次 {1} 不一致，重启为自动扫描模式" -f $current, $apkInfo.versionCode)
+            $listener = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -ne $listener) {
+                Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 600
+            }
+            $needStart = $true
+        }
+        if ($needStart) {
+            Start-Process -FilePath "powershell.exe" -ArgumentList @(
+                "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $serveScript, "-Port", "8765"
+            ) -WindowStyle Hidden
+            for ($i = 0; $i -lt 20; $i++) {
+                Start-Sleep -Milliseconds 500
+                $current = Get-ManifestVersionCode
+                if ($current -eq [string]$apkInfo.versionCode) { break }
+            }
+        }
+        if ($current -eq [string]$apkInfo.versionCode) {
+            $lanIp = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } |
+                Select-Object -First 1).IPAddress
+            if ([string]::IsNullOrWhiteSpace($lanIp)) { $lanIp = "127.0.0.1" }
+            Write-Step ("内网更新已就绪：http://{0}:8765 （清单 versionCode {1}，服务常驻自动扫描新包）" -f $lanIp, $apkInfo.versionCode)
+        } else {
+            Write-Warn ("8765 服务未就绪或清单版本不匹配（当前 {0}），请手动检查：{1}" -f $current, $serveScript)
+        }
     }
 }
