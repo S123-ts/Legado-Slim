@@ -1,6 +1,7 @@
 package io.legado.app.ui.replace
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -11,11 +12,14 @@ import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.databinding.ItemReplaceRuleBinding
-import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.prefs.Preference
+import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.ui.widget.popupActionMenu
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.utils.ColorUtils
+import io.legado.app.utils.visible
 
 
 class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
@@ -47,6 +51,12 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
             if (oldItem.isEnabled != newItem.isEnabled) {
                 return false
             }
+            if (oldItem.pattern != newItem.pattern
+                || oldItem.replacement != newItem.replacement
+                || oldItem.isRegex != newItem.isRegex
+            ) {
+                return false
+            }
             return true
         }
 
@@ -54,6 +64,9 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
             val payload = Bundle()
             if (oldItem.name != newItem.name
                 || oldItem.group != newItem.group
+                || oldItem.pattern != newItem.pattern
+                || oldItem.replacement != newItem.replacement
+                || oldItem.isRegex != newItem.isRegex
             ) {
                 payload.putBoolean("upName", true)
             }
@@ -91,6 +104,15 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
         callBack.upCountView()
     }
 
+    fun clearSelection() {
+        if (selected.isEmpty()) return
+        selected.clear()
+        notifyItemRangeChanged(0, itemCount, Bundle().apply {
+            putString("selected", null)
+        })
+        callBack.upCountView()
+    }
+
     override fun getViewBinding(parent: ViewGroup): ItemReplaceRuleBinding {
         return ItemReplaceRuleBinding.inflate(inflater, parent, false)
     }
@@ -107,18 +129,21 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
     ) {
         binding.run {
             if (payloads.isEmpty()) {
-                root.setBackgroundColor(ColorUtils.withAlpha(context.backgroundColor, 0.5f))
-                cbName.text = item.getDisplayNameGroup()
+                Preference.applyCardBackground(root.context, root)
+                upRuleContent(binding, item)
                 swtEnabled.isChecked = item.isEnabled
-                cbName.isChecked = selected.contains(item)
+                cbSelect.isChecked = selected.contains(item)
             } else {
                 for (i in payloads.indices) {
                     val bundle = payloads[i] as Bundle
                     bundle.keySet().forEach {
                         when (it) {
-                            "selected" -> cbName.isChecked = selected.contains(item)
-                            "upName" -> cbName.text = item.getDisplayNameGroup()
-                            "enabled" -> swtEnabled.isChecked = item.isEnabled
+                            "selected" -> cbSelect.isChecked = selected.contains(item)
+                            "upName" -> upRuleContent(binding, item)
+                            "enabled" -> {
+                                swtEnabled.isChecked = item.isEnabled
+                                upRuleContent(binding, item)
+                            }
                         }
                     }
                 }
@@ -126,21 +151,93 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
         }
     }
 
+    private fun upRuleContent(binding: ItemReplaceRuleBinding, item: ReplaceRule) {
+        binding.run {
+            val pattern = formatPattern(item.pattern)
+            tvName.text = item.name.ifBlank { pattern }
+            tvRegexBadge.visible(item.isRegex)
+            val group = item.group?.trim().orEmpty()
+            if (group.isEmpty()) {
+                tvGroup.visible(false)
+            } else {
+                tvGroup.visible(true)
+                tvGroup.text = group
+                tvGroup.setTextColor(root.context.accentTextColor)
+                tvGroup.background = GradientDrawable().apply {
+                    cornerRadius = 6 * root.resources.displayMetrics.density
+                    setColor(ColorUtils.withAlpha(root.context.accentColor, 0.12f))
+                }
+            }
+            val replacement = item.replacement.replace('\n', ' ').trim()
+            tvRuleSummary.text = when {
+                pattern.isEmpty() -> replacement
+                replacement.isEmpty() -> pattern
+                else -> "$pattern → $replacement"
+            }
+            tvRuleSummary.visible(tvRuleSummary.text.isNotEmpty())
+            val contentAlpha = if (item.isEnabled) 1f else 0.4f
+            tvName.alpha = contentAlpha
+            tvRegexBadge.alpha = contentAlpha
+            tvGroup.alpha = contentAlpha
+            tvRuleSummary.alpha = contentAlpha
+        }
+    }
+
+    /** 摘要用的单行正则：去掉行内标志与 # 注释行，折叠换行和多余空白 */
+    private fun formatPattern(pattern: String): String {
+        val lines = pattern.lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (lines.isEmpty()) return pattern.replace('\n', ' ').trim()
+        return lines.joinToString(" ")
+            .replace(Regex("""^\(\?[a-zA-Z]+\)\s*"""), "")
+            .replace(Regex("""\s+"""), " ")
+            .replace("(?: ", "(?:")
+            .replace(" |", "|")
+            .replace("| ", "|")
+            .trim()
+    }
+
+    private fun toggleSelection(position: Int, item: ReplaceRule) {
+        if (selected.contains(item)) {
+            selected.remove(item)
+        } else {
+            selected.add(item)
+        }
+        notifyItemChanged(position, Bundle().apply { putString("selected", null) })
+        callBack.upCountView()
+    }
+
+    override fun onSwiped(adapterPosition: Int) {
+        val rule = getItem(adapterPosition) ?: return
+        notifyItemChanged(adapterPosition)
+        callBack.delete(rule)
+    }
+
     override fun registerListener(holder: ItemViewHolder, binding: ItemReplaceRuleBinding) {
         binding.apply {
+            root.setOnClickListener {
+                getItem(holder.layoutPosition)?.let {
+                    callBack.edit(it)
+                }
+            }
+            root.setOnLongClickListener {
+                // 可拖拽排序时长按归拖拽，不做多选（多选走左侧复选框）
+                if (callBack.canDrag()) return@setOnLongClickListener false
+                val position = holder.layoutPosition
+                getItem(position)?.let { item ->
+                    toggleSelection(position, item)
+                    true
+                } ?: false
+            }
             swtEnabled.setOnUserCheckedChangeListener { isChecked ->
                 getItem(holder.layoutPosition)?.let {
                     callBack.enable(isChecked, it)
                 }
             }
-            ivEdit.setOnClickListener {
+            cbSelect.setOnClickListener {
                 getItem(holder.layoutPosition)?.let {
-                    callBack.edit(it)
-                }
-            }
-            cbName.setOnClickListener {
-                getItem(holder.layoutPosition)?.let {
-                    if (cbName.isChecked) {
+                    if (cbSelect.isChecked) {
                         selected.add(it)
                     } else {
                         selected.remove(it)
@@ -166,8 +263,8 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
                 "top" -> callBack.toTop(item)
                 "bottom" -> callBack.toBottom(item)
                 "delete" -> {
+                    // 确认与删除成功由宿主/Flow 刷新收口；这里不动选中集，避免取消确认后状态不一致
                     callBack.delete(item)
-                    selected.remove(item)
                 }
             }
         }
@@ -253,6 +350,7 @@ class ReplaceRuleAdapter(context: Context, var callBack: CallBack) :
         }
 
     interface CallBack {
+        fun canDrag(): Boolean
         fun enable(enable: Boolean, rule: ReplaceRule)
         fun delete(rule: ReplaceRule)
         fun edit(rule: ReplaceRule)

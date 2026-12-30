@@ -4,6 +4,7 @@ import android.app.Application
 import io.legado.app.base.BaseViewModel
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.ReplaceRule
+import io.legado.app.help.DefaultData
 import io.legado.app.help.config.ReplacePreviewConfig
 import io.legado.app.utils.renameGroupExact
 import io.legado.app.utils.moveRelativeTo
@@ -26,6 +27,7 @@ class ReplaceRuleViewModel(application: Application) : BaseViewModel(application
 
     fun delete(rule: ReplaceRule) {
         execute {
+            DefaultData.markReplaceRuleRemoved(listOf(rule.id))
             appDb.replaceRuleDao.delete(rule)
             ReplacePreviewConfig.removeSample(rule.id)
         }
@@ -110,6 +112,7 @@ class ReplaceRuleViewModel(application: Application) : BaseViewModel(application
 
     fun delSelection(rules: List<ReplaceRule>) {
         execute {
+            DefaultData.markReplaceRuleRemoved(rules.map { it.id })
             appDb.replaceRuleDao.delete(*rules.toTypedArray())
             rules.forEach { ReplacePreviewConfig.removeSample(it.id) }
         }

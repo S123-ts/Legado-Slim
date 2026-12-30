@@ -19,7 +19,7 @@ import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemGroupManageBinding
 import io.legado.app.lib.dialogs.alert
-import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.widget.recycler.VerticalDivider
@@ -53,7 +53,7 @@ class GroupManageDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.addItemDecoration(VerticalDivider(requireContext()))
         recyclerView.adapter = adapter
-        tvOk.setTextColor(requireContext().accentColor)
+        tvOk.setTextColor(requireContext().accentTextColor)
         tvOk.visible()
         tvOk.setOnClickListener {
             dismissAllowingStateLoss()

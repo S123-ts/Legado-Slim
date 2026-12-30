@@ -1,5 +1,6 @@
 package io.legado.app.ui.font
 
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -11,7 +12,6 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogFontSelectBinding
@@ -20,11 +20,13 @@ import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.ui.file.HandleFileContract
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.RealPathUtil
+import io.legado.app.utils.applyActionTextTint
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.cnCompare
 import io.legado.app.utils.externalFiles
@@ -34,13 +36,12 @@ import io.legado.app.utils.list
 import io.legado.app.utils.listFileDocs
 import io.legado.app.utils.openInputStream
 import io.legado.app.utils.putPrefString
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.launch
 import java.io.File
 
-class FontSelectDialog : BaseDialogFragment(R.layout.dialog_font_select),
+class FontSelectDialog : AppBottomSheetDialogFragment(R.layout.dialog_font_select),
     Toolbar.OnMenuItemClickListener,
     FontAdapter.CallBack {
     private val fontRegex = Regex("(?i).*\\.[ot]tf")
@@ -73,16 +74,15 @@ class FontSelectDialog : BaseDialogFragment(R.layout.dialog_font_select),
         it.uri?.let(::importFont)
     }
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, 0.9f)
-    }
+    override val heightRatio: Float = 0.75f
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setTitle(R.string.select_font)
         binding.toolBar.inflateMenu(R.menu.font_select)
-        binding.toolBar.menu.applyTint(requireContext())
+        binding.toolBar.menu.applyTint(requireContext(), transparentBar = true)
+        binding.toolBar.applyActionTextTint(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setOnMenuItemClickListener(this)
         binding.recyclerView.layoutManager = LinearLayoutManager(context)
         binding.recyclerView.adapter = adapter

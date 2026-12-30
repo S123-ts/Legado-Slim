@@ -11,7 +11,7 @@ import io.legado.app.ui.config.RankConfigFragment
  * 删除榜单模块时删本包与共享层对 RankModule 的引用即可。
  */
 object RankModule {
-    const val SETTINGS_PREF_KEY = "rankSetting"   // 对应 pref_main.xml 的 android:key
+    const val SETTINGS_PREF_KEY = "rankSetting"   // 对应 pref_config_advanced.xml 的 android:key
     const val SETTINGS_TAG = "rankConfig"         // 对应 ConfigActivity 的 configTag
 
     /** 订阅页头部「榜单」入口：打开独立榜单页（Activity 上下文同任务栈启动，返回回原页） */

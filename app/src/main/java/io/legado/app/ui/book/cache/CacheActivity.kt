@@ -79,6 +79,7 @@ class CacheActivity : VMBaseActivity<ActivityCacheBookBinding, CacheViewModel>()
     private var booksFlowJob: Job? = null
     private var menu: Menu? = null
     private var groupId: Long = -1
+    private var bookUrl: String? = null
 
     private val exportDir = registerForActivityResult(HandleFileContract()) { result ->
         var isReadyPath = false
@@ -108,10 +109,16 @@ class CacheActivity : VMBaseActivity<ActivityCacheBookBinding, CacheViewModel>()
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         groupId = intent.getLongExtra("groupId", -1)
+        bookUrl = intent.getStringExtra("bookUrl")
         lifecycleScope.launch {
             binding.titleBar.subtitle = withContext(IO) {
-                appDb.bookGroupDao.getByID(groupId)?.groupName
-                    ?: getString(R.string.no_group)
+                val url = bookUrl
+                if (url != null) {
+                    appDb.bookDao.getBook(url)?.name ?: getString(R.string.cache_export)
+                } else {
+                    appDb.bookGroupDao.getByID(groupId)?.groupName
+                        ?: getString(R.string.no_group)
+                }
             }
         }
         initRecyclerView()
@@ -225,7 +232,7 @@ class CacheActivity : VMBaseActivity<ActivityCacheBookBinding, CacheViewModel>()
         booksFlowJob = lifecycleScope.launch {
             appDb.bookDao.flowByGroup(groupId).map { books ->
                 val booksDownload = books.filter {
-                    !it.isAudio
+                    !it.isAudio && (bookUrl == null || it.bookUrl == bookUrl)
                 }
                 when (AppConfig.getBookSortByGroupId(groupId)) {
                     1 -> booksDownload.sortedByDescending { it.latestChapterTime }

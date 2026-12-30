@@ -3,11 +3,14 @@ package io.legado.app.help
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.data.entities.KeyboardAssist
+import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.TxtTocRule
+import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.config.LocalConfig
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ThemeConfig
@@ -16,6 +19,7 @@ import io.legado.app.help.source.BuiltinSourceRegistry
 import io.legado.app.help.source.BuiltinSourceSync
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.source.clearSharedGlobalState
+import io.legado.app.model.ReadBook
 import io.legado.app.utils.GSON
 import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.fromJsonArray
@@ -56,6 +60,20 @@ object DefaultData {
                 }
                 if (LocalConfig.needUpThemeConfigs) {
                     importDefaultThemeConfigs()
+                }
+                if (LocalConfig.needUpReadConfigColors) {
+                    ReadBookConfig.upBuiltinConfigTextColors(readConfigs)
+                }
+                if (LocalConfig.needUpReplaceRules) {
+                    importDefaultReplaceRules()
+                    // 内置规则是启动后异步补入的，阅读页/Web 端可能已先建好 ContentProcessor，
+                    // 不刷新则本进程内替换一直用导入前的空规则列表
+                    ContentProcessor.upReplaceRules()
+                    ReadBook.clearTextChapter()
+                    ReadBook.loadContent(resetPageOffset = false)
+                }
+                if (LocalConfig.needUpBookManualReplaceRule) {
+                    migrateBookManualReplaceRule()
                 }
             }.onError {
                 it.printOnDebug()
@@ -133,6 +151,14 @@ object DefaultData {
                 .readBytes()
         )
         GSON.fromJsonArray<RssSource>(json).getOrDefault(emptyList())
+    }
+
+    val replaceRules: List<ReplaceRule> by lazy {
+        val json = String(
+            appCtx.assets.open("defaultData${File.separator}replaceRule.json")
+                .readBytes()
+        )
+        GSON.fromJsonArray<ReplaceRule>(json).getOrNull() ?: emptyList()
     }
 
     val keyboardAssists: List<KeyboardAssist> by lazy {
@@ -323,6 +349,160 @@ object DefaultData {
         // 只删历史内置的两条，避免误删用户自己放进 legado 分组的 RSS 源
         removedDefaultRssSourceUrls.forEach { appDb.rssSourceDao.delete(it) }
         appDb.rssSourceDao.insert(*rssSources.toTypedArray())
+    }
+
+    /** 当前包内置替换规则的 id 集合 */
+    private val builtinReplaceRuleIds: Set<Long> by lazy {
+        replaceRules.map { it.id }.toSet()
+    }
+
+    /** 用户主动删除的内置替换规则 id（只记录内置规则，自建规则不记） */
+    private fun removedBuiltinReplaceRuleIds(): Set<Long> =
+        runCatching {
+            GSON.fromJsonArray<Long>(LocalConfig.removedBuiltinReplaceRuleIds)
+                .getOrDefault(emptyList()).toSet()
+        }.getOrElse { emptySet() }
+
+    /**
+     * 删除替换规则时调用：内置规则被用户删除后记入黑名单，
+     * 以后升级补导内置数据时不再自动恢复。
+     */
+    fun markReplaceRuleRemoved(ids: Collection<Long>) {
+        val removed = ids.filter { it in builtinReplaceRuleIds }.toSet()
+        if (removed.isEmpty()) return
+        LocalConfig.removedBuiltinReplaceRuleIds =
+            GSON.toJson((removedBuiltinReplaceRuleIds() + removed).toList())
+    }
+
+    /**
+     * 旧版内置「删除网址行」(id 1000002) 把网址/裸域名/孤立符号三合一；
+     * 拆分为三条独立规则后，库里的 pattern 必须与旧合并版完整逐字相等才视为未被用户改过，可升级
+     * （旧版按后缀判定会误覆盖「改了前段但保留尾部」的用户自定义规则，P2-15）。
+     */
+    private const val LEGACY_URL_RULE_ID = 1000002L
+    private const val LEGACY_URL_RULE_PATTERN =
+        "(?mi)(?:^[ \\t\\u3000]*(?:[>＞》»][ \\t\\u3000]*)?(?:https?://|www\\.)[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=% \\t\\u3000-]*(?:[ \\t\\u3000]*\\n(?=[ \\t\\u3000]*[^\\s\\u3000\\u4e00-\\u9fff]*[./?=&#_%-])[ \\t\\u3000]*[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+)*[。，,.;；)）】]*[ \\t\\u3000]*$\\n?|^[ \\t\\u3000]*(?:[>＞》»][ \\t\\u3000]*)?(?:[A-Za-z0-9-]+\\.)+(?:com|net|org|cn|cc|tv|info|xyz|top|vip|me|io|la|co|club|site|online|wang|ink|link|live|life|shop|icu|biz|pro|us|uk|jp|tw|hk)(?::\\d+)?[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=% \\t\\u3000-]*(?:[ \\t\\u3000]*\\n(?=[ \\t\\u3000]*[^\\s\\u3000\\u4e00-\\u9fff]*[./?=&#_%-])[ \\t\\u3000]*[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+)*[。，,.;；)）】]*[ \\t\\u3000]*$\\n?|^[ \\t\\u3000]*[>＞》»]+[ \\t\\u3000]*$\\n?)"
+
+    private fun isLegacyBuiltinUrlRule(rule: ReplaceRule): Boolean =
+        rule.id == LEGACY_URL_RULE_ID && rule.pattern == LEGACY_URL_RULE_PATTERN
+
+    /**
+     * 旧版内置「删除孤立符号行」(id 1000004) 只删 >＞》» 系符号；
+     * 扩成含引号/括号（整行仅符号与空白）后，库里的 pattern 仍是这个旧版才视为未被用户改过，可升级。
+     */
+    private const val ISOLATED_SYMBOL_RULE_ID = 1000004L
+    private const val LEGACY_ISOLATED_SYMBOL_PATTERN =
+        "(?mi)^[ \\t\\u3000]*[>＞》»]+[ \\t\\u3000]*\$\\n?"
+
+    /**
+     * 上一版内置「删除网址行」(id 1000002) 只匹配行首网址；
+     * 改为「行内任意位置含网址即删整行」后，库里的 pattern 仍是上一版才视为未被用户改过，可升级。
+     */
+    private const val PREVIOUS_URL_LINE_PATTERN =
+        "(?mi)^[ \\t\\u3000]*(?:[>＞》»][ \\t\\u3000]*)?(?:https?://|www\\.)[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=% \\t\\u3000-]*(?:[ \\t\\u3000]*\\n(?=[ \\t\\u3000]*[^\\s\\u3000\\u4e00-\\u9fff]*[./?=&#_%-])[ \\t\\u3000]*[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+)*[。，,.;；)）】]*[ \\t\\u3000]*$\\n?"
+
+    /**
+     * 上一版内置「删除裸域名行」(id 1000003) 只匹配行首裸域名；
+     * 改为「行内任意位置含裸域名即删整行」后，库里的 pattern 仍是上一版才视为未被用户改过，可升级。
+     */
+    private const val BARE_DOMAIN_RULE_ID = 1000003L
+    private const val PREVIOUS_BARE_DOMAIN_PATTERN =
+        "(?mi)^[ \\t\\u3000]*(?:[>＞》»][ \\t\\u3000]*)?(?!www\\.)(?:[A-Za-z0-9-]+\\.)+(?:com|net|org|cn|cc|tv|info|xyz|top|vip|me|io|la|co|club|site|online|wang|ink|link|live|life|shop|icu|biz|pro|us|uk|jp|tw|hk)(?::\\d+)?[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=% \\t\\u3000-]*(?:[ \\t\\u3000]*\\n(?=[ \\t\\u3000]*[^\\s\\u3000\\u4e00-\\u9fff]*[./?=&#_%-])[ \\t\\u3000]*[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+)*[。，,.;；)）】]*[ \\t\\u3000]*$\\n?"
+
+    /**
+     * 内置替换规则只在版本戳未达时导入一次；之后用户可自由修改、删除，不再覆盖或复活：
+     * 同 id 已存在（含被用户改过的）跳过，已删除的记在 removedBuiltinReplaceRuleIds 里跳过。
+     * 首次导入排到列表最前（sortOrder 最小），并保持 json 中的先后顺序。
+     * 旧版合并的「删除网址行」若未被改过，升级为只删网址，新拆出的裸域名/孤立符号规则紧随其后；
+     * 旧版「删除孤立符号行」若未被改过，升级为含引号/括号的版本；
+     * 上一版「删除网址行」「删除裸域名行」若未被改过，升级为行内任意位置含网址/裸域名即删整行。
+     */
+    fun importDefaultReplaceRules() {
+        val existing = appDb.replaceRuleDao.all
+        val existingById = existing.associateBy { it.id }
+        val existingIds = existingById.keys
+        val existingPatterns = existing.map { it.pattern }.toSet()
+        val removedIds = removedBuiltinReplaceRuleIds()
+        val baseOrder = if (existing.isEmpty()) {
+            0
+        } else {
+            val minOrder = appDb.replaceRuleDao.minOrder
+            if (minOrder > Int.MIN_VALUE) minOrder - 1 else minOrder
+        }
+        // 旧合并版升级：只改 name/pattern，保留用户改过的启用状态、分组与排序
+        val legacyUrlOrder = existingById[LEGACY_URL_RULE_ID]
+            ?.takeIf(::isLegacyBuiltinUrlRule)
+            ?.also { old ->
+                replaceRules.firstOrNull { it.id == LEGACY_URL_RULE_ID }?.let { new ->
+                    appDb.replaceRuleDao.update(old.copy(name = new.name, pattern = new.pattern))
+                }
+            }?.order
+        // 旧孤立符号行升级：只改 pattern，保留启用状态、分组与排序
+        existingById[ISOLATED_SYMBOL_RULE_ID]
+            ?.takeIf { it.pattern == LEGACY_ISOLATED_SYMBOL_PATTERN }
+            ?.also { old ->
+                replaceRules.firstOrNull { it.id == ISOLATED_SYMBOL_RULE_ID }?.let { new ->
+                    appDb.replaceRuleDao.update(old.copy(pattern = new.pattern))
+                }
+            }
+        // 上一版网址行/裸域名行升级：改为行内任意位置含网址/裸域名即删整行，只改 pattern
+        existingById[LEGACY_URL_RULE_ID]
+            ?.takeIf { it.pattern == PREVIOUS_URL_LINE_PATTERN }
+            ?.also { old ->
+                replaceRules.firstOrNull { it.id == LEGACY_URL_RULE_ID }?.let { new ->
+                    appDb.replaceRuleDao.update(old.copy(pattern = new.pattern))
+                }
+            }
+        existingById[BARE_DOMAIN_RULE_ID]
+            ?.takeIf { it.pattern == PREVIOUS_BARE_DOMAIN_PATTERN }
+            ?.also { old ->
+                replaceRules.firstOrNull { it.id == BARE_DOMAIN_RULE_ID }?.let { new ->
+                    appDb.replaceRuleDao.update(old.copy(pattern = new.pattern))
+                }
+            }
+        val pending = replaceRules
+            .filter {
+                it.id !in existingIds && it.id !in removedIds && it.pattern !in existingPatterns
+            }
+        // 保持 json 里的先后顺序：数组越靠前 sortOrder 越小；升级时新拆出的规则紧跟在 1000002 之后
+        pending.forEachIndexed { index, rule ->
+            val order = if (legacyUrlOrder != null && rule.id > LEGACY_URL_RULE_ID) {
+                legacyUrlOrder + (rule.id - LEGACY_URL_RULE_ID).toInt()
+            } else {
+                baseOrder - (pending.size - 1 - index)
+            }
+            appDb.replaceRuleDao.insert(rule.copy(order = order))
+        }
+    }
+
+    /**
+     * 旧版全局「手动替换」（AppConfig.manualReplaceRule）迁移到书级 manualReplaceRuleEnabled：
+     * 只有手动勾过规则的书保留手动模式；没选过规则的书回到全局启用规则，
+     * 避免旧开关误开时整本书静默不替换。旧开关本身不再生效。
+     * 版本 2：手动模式是显式启用净化，补齐书级总开关（EPUB/图片书默认关闭会把规则拦掉）。
+     */
+    private fun migrateBookManualReplaceRule() {
+        val oldManualEnabled = appCtx.defaultSharedPreferences.getBoolean(PreferKey.manualReplaceRule, false)
+        val converters = Book.Converters()
+        appDb.bookDao.all.forEach { book ->
+            val config = book.config
+            if (config.manualReplaceRuleIds.isEmpty()) return@forEach
+            var changed = false
+            if (oldManualEnabled && !config.manualReplaceRuleEnabled) {
+                config.manualReplaceRuleEnabled = true
+                changed = true
+            }
+            if (config.manualReplaceRuleEnabled && config.useReplaceRule != true) {
+                config.useReplaceRule = true
+                changed = true
+            }
+            if (changed) {
+                appDb.bookDao.updateReadConfigJson(
+                    book.bookUrl,
+                    converters.readConfigToString(config)
+                )
+            }
+        }
     }
 
 }

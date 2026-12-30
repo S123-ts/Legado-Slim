@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -51,11 +52,16 @@ import io.legado.app.ui.config.CheckSourceConfig
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.qrcode.QrCodeResult
 import io.legado.app.ui.widget.SelectActionBar
+import io.legado.app.ui.widget.dialog.BottomDialogHost
+import io.legado.app.ui.widget.dialog.BottomListDialog
+import io.legado.app.ui.widget.dialog.restoreBottomDialogs
+import io.legado.app.ui.widget.dialog.showBottomList
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.ACache
 import io.legado.app.utils.NetworkUtils
+import io.legado.app.utils.applyNavigationBarPadding
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.cnCompare
 import io.legado.app.utils.dpToPx
@@ -86,6 +92,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val BOOK_SOURCE_GROUP_QUERY_PREFIX = "group:"
+private const val ACTION_ADD_SOURCE = "book_source_add"
 
 internal fun isMissingBookSourceGroupFilter(
     query: CharSequence?,
@@ -100,7 +107,8 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
     PopupMenu.OnMenuItemClickListener,
     BookSourceAdapter.CallBack,
     SelectActionBar.CallBack,
-    SearchView.OnQueryTextListener {
+    SearchView.OnQueryTextListener,
+    BottomDialogHost {
     override val binding by viewBinding(ActivityBookSourceBinding::inflate)
     override val viewModel by viewModels<BookSourceViewModel>()
     private val importRecordKey = "bookSourceRecordKey"
@@ -171,6 +179,7 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
+        restoreBottomDialogs()
         binding.checkStatusFilter.visibility = if (showCheckStatus) View.VISIBLE else View.GONE
         adapter.showCheckStatus = showCheckStatus
         initRecyclerView()
@@ -231,17 +240,8 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
 
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.menu_add_book_source -> startActivity<BookSourceEditActivity>()
-            R.id.menu_add_js_source -> startActivity<JsSourceEditActivity>()
-            R.id.menu_import_qr -> qrResult.launch()
+            R.id.menu_add_source -> showAddSourceSheet()
             R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
-            R.id.menu_import_local -> importDoc.launch {
-                mode = HandleFileContract.FILE
-                allowExtensions = arrayOf("txt", "json", "js")
-            }
-
-            R.id.menu_import_onLine -> showImportDialog()
-
             R.id.menu_sort_desc -> {
                 sortAscending = !sortAscending
                 item.isChecked = !sortAscending
@@ -356,8 +356,41 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
         return super.onCompatOptionsItemSelected(item)
     }
 
+    private fun showAddSourceSheet() {
+        val options = listOf(
+            getString(R.string.add_book_source),
+            getString(R.string.js_source_new),
+            getString(R.string.import_local),
+            getString(R.string.import_on_line),
+            getString(R.string.import_by_qr_code),
+        )
+        showBottomList(ACTION_ADD_SOURCE, getString(R.string.add), options)
+    }
+
+    private fun handleAddSourceOption(index: Int) {
+        when (index) {
+            0 -> startActivity<BookSourceEditActivity>()
+            1 -> startActivity<JsSourceEditActivity>()
+            2 -> importDoc.launch {
+                mode = HandleFileContract.FILE
+                allowExtensions = arrayOf("txt", "json", "js")
+            }
+
+            3 -> showImportDialog()
+            4 -> qrResult.launch()
+        }
+    }
+
+    override fun onBottomDialogResult(action: String, payload: Bundle, result: Bundle) {
+        if (action == ACTION_ADD_SOURCE) {
+            handleAddSourceOption(result.getInt(BottomListDialog.ARG_INDEX))
+        }
+    }
+
     private fun initRecyclerView() {
         binding.recyclerView.setEdgeEffectColor(primaryColor)
+        binding.recyclerView.clipToPadding = false
+        binding.recyclerView.applyNavigationBarPadding(withInitialPadding = true)
         binding.recyclerView.addItemDecoration(VerticalDivider(this))
         binding.recyclerView.adapter = adapter
         binding.recyclerView.recycledViewPool.setMaxRecycledViews(0, 15)
@@ -367,6 +400,7 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
         dragSelectTouchHelper.attachToRecyclerView(binding.recyclerView)
         dragSelectTouchHelper.activeSlideSelect()
         // Note: need judge selection first, so add ItemTouchHelper after it.
+        itemTouchCallback.isCanSwipe = true
         ItemTouchHelper(itemTouchCallback).attachToRecyclerView(binding.recyclerView)
     }
 
@@ -812,8 +846,15 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
     }
 
     override fun upCountView() {
-        binding.selectActionBar
-            .upCountView(adapter.selection.size, adapter.itemCount)
+        val selection = adapter.selection
+        val showBar = selection.isNotEmpty()
+        if (showBar && !binding.selectActionBar.isVisible) {
+            binding.selectActionBar.isVisible = true
+            binding.selectActionBar.requestApplyInsets()
+        } else if (!showBar) {
+            binding.selectActionBar.isVisible = false
+        }
+        binding.selectActionBar.upCountView(selection.size, adapter.itemCount)
     }
 
     override fun getSourceHost(origin: String): String {
@@ -853,6 +894,8 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
             putExtra("sourceUrl", bookSource.bookSourceUrl)
         }
     }
+
+    override fun canDrag(): Boolean = sort == BookSourceSort.Default && !groupSourcesByDomain
 
     override fun move(sourceUrl: String, targetUrl: String, after: Boolean, onFinally: () -> Unit) {
         viewModel.move(sourceUrl, targetUrl, if (sortAscending) after else !after, onFinally)

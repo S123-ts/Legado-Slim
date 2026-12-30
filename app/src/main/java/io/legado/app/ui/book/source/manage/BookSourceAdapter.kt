@@ -121,7 +121,7 @@ class BookSourceAdapter(
         binding.run {
             if (payloads.isEmpty()) {
                 root.setBackgroundColor(ColorUtils.withAlpha(context.backgroundColor, 0.5f))
-                cbBookSource.text = item.getDisPlayNameGroup()
+                tvBookSourceName.text = item.getDisPlayNameGroup()
                 swtEnabled.isChecked = item.enabled
                 cbBookSource.isChecked = selected.contains(item)
                 upBookshelfCount(binding, item)
@@ -142,7 +142,7 @@ class BookSourceAdapter(
                     bundle.keySet().forEach {
                         when (it) {
                             "enabled" -> swtEnabled.isChecked = bundle.getBoolean("enabled")
-                            "upName" -> cbBookSource.text = item.getDisPlayNameGroup()
+                            "upName" -> tvBookSourceName.text = item.getDisPlayNameGroup()
                             "upExplore" -> upShowExplore(ivExplore, item)
                             "upJs" -> tvJsBadge.gone(!item.hasJs)
                             "bookshelfCount" -> upBookshelfCount(binding, item)
@@ -158,6 +158,20 @@ class BookSourceAdapter(
 
     override fun registerListener(holder: ItemViewHolder, binding: ItemBookSourceBinding) {
         binding.apply {
+            root.setOnClickListener {
+                getItem(holder.layoutPosition)?.let {
+                    callBack.edit(it)
+                }
+            }
+            root.setOnLongClickListener {
+                // 可拖拽排序时长按归拖拽，不做多选（多选走左侧复选框）
+                if (callBack.canDrag()) return@setOnLongClickListener false
+                val position = holder.layoutPosition
+                getItem(position)?.let { item ->
+                    toggleSelection(position, item)
+                    true
+                } ?: false
+            }
             swtEnabled.setOnUserCheckedChangeListener { checked ->
                 getItem(holder.layoutPosition)?.let {
                     it.enabled = checked
@@ -194,6 +208,22 @@ class BookSourceAdapter(
                 })
             }
         }
+    }
+
+    private fun toggleSelection(position: Int, item: BookSourcePart) {
+        if (selected.contains(item)) {
+            selected.remove(item)
+        } else {
+            selected.add(item)
+        }
+        notifyItemChanged(position, Bundle().apply { putString("selected", null) })
+        callBack.upCountView()
+    }
+
+    override fun onSwiped(adapterPosition: Int) {
+        val source = getItem(adapterPosition) ?: return
+        notifyItemChanged(adapterPosition)
+        callBack.del(source)
     }
 
     private fun showMenu(view: View, position: Int) {
@@ -432,6 +462,7 @@ class BookSourceAdapter(
 
     interface CallBack {
         val sort: BookSourceSort
+        fun canDrag(): Boolean
         fun del(bookSource: BookSourcePart)
         fun edit(bookSource: BookSourcePart)
         fun toTop(bookSource: BookSourcePart)

@@ -18,6 +18,7 @@ import io.legado.app.databinding.ViewLoadMoreBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.ui.widget.recycler.LoadMoreView
@@ -152,7 +153,7 @@ class ExploreShowActivity : VMBaseActivity<ActivityExploreShowBinding, ExploreSh
                 tabGravity = TabLayout.GRAVITY_START
                 minimumHeight = 40.dpToPx()
                 setPadding(0, 0, 0, 0)
-                setTabTextColors(getCompatColor(R.color.primaryText), accentColor)
+                setTabTextColors(getCompatColor(R.color.primaryText), accentTextColor)
                 setSelectedTabIndicatorColor(accentColor)
                 setTabIndicatorFullWidth(false)
             }

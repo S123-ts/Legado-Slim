@@ -23,6 +23,7 @@ import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.rank.RankFollows
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.gone
+import io.legado.app.utils.ColorUtils as AppColorUtils
 
 class RankAdapter(
     context: Context,
@@ -35,10 +36,13 @@ class RankAdapter(
     private val primaryColor = context.primaryColor
     private val accentColor = context.accentColor
     private val summaryColor = context.getCompatColor(R.color.tv_text_summary)
+    private val cardColor = context.getCompatColor(R.color.rank_surface)
+    private val accentTextColor = AppColorUtils.ensureContrast(accentColor, cardColor)
+    private val followColor = AppColorUtils.ensureContrast(primaryColor, cardColor)
 
     // 胶囊背景按主题色缓存，convert 内不重复创建（主题切换会重建 Activity/Adapter）
     private val pillFollowOn by lazy {
-        pill(primaryColor, ColorUtils.setAlphaComponent(primaryColor, 0x1F))
+        pill(followColor, ColorUtils.setAlphaComponent(followColor, 0x1F))
     }
     private val pillNormal by lazy {
         pill(
@@ -110,7 +114,7 @@ class RankAdapter(
                 val span = SpannableString(readLine)
                 val end = start + ratingText.length
                 span.setSpan(
-                    ForegroundColorSpan(accentColor),
+                    ForegroundColorSpan(accentTextColor),
                     start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
                 span.setSpan(
@@ -139,9 +143,9 @@ class RankAdapter(
         tvFollow.text = context.getString(
             if (followed) R.string.rank_followed else R.string.rank_follow
         )
-        tvFollow.setTextColor(if (followed) primaryColor else summaryColor)
+        tvFollow.setTextColor(if (followed) followColor else summaryColor)
         tvFollow.background = buttonBg(if (followed) pillFollowOn else pillNormal)
-        tvBlock.setTextColor(accentColor)
+        tvBlock.setTextColor(accentTextColor)
         tvBlock.background = buttonBg(pillDanger)
     }
 

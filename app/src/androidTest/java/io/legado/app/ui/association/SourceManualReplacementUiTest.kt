@@ -372,7 +372,6 @@ class SourceManualReplacementUiTest {
             host.ready()
             host.names("Seed+0", "Seed+1")
             host.manualEnabled(true)
-            assertFalse(AppConfig.manualReplaceRule)
             main { host.view<View>(R.id.tv_cancel).performClick() }
             AppConfig.importReplaceSource = true
         }

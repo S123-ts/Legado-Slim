@@ -1,6 +1,5 @@
 package io.legado.app.ui.main.my
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -8,14 +7,10 @@ import android.view.View
 import androidx.preference.Preference
 import io.legado.app.R
 import io.legado.app.base.BaseFragment
-import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.FragmentMyConfigBinding
-import io.legado.app.help.config.ThemeConfig
-import io.legado.app.lib.prefs.NameListPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.about.AboutActivity
-import io.legado.app.ui.about.AppUpdatePreferences
 import io.legado.app.ui.about.ReadRecordActivity
 import io.legado.app.ui.book.bookmark.AllBookmarkActivity
 import io.legado.app.ui.book.source.manage.BookSourceActivity
@@ -25,10 +20,8 @@ import io.legado.app.ui.config.ConfigTag
 import io.legado.app.ui.config.ReaderWebDialog
 import io.legado.app.ui.file.FileManageActivity
 import io.legado.app.ui.main.MainFragmentInterface
-import io.legado.app.ui.main.rank.RankModule
 import io.legado.app.ui.replace.ReplaceRuleActivity
 import io.legado.app.utils.FileUtils
-import io.legado.app.utils.LogUtils
 import io.legado.app.utils.externalCache
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.showDialogFragment
@@ -67,18 +60,10 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
         }
     }
 
-    class MyPreferenceFragment : PreferenceFragment(),
-        SharedPreferences.OnSharedPreferenceChangeListener {
+    class MyPreferenceFragment : PreferenceFragment() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             addPreferencesFromResource(R.xml.pref_main)
-            AppUpdatePreferences.refreshSummary(this)
-            findPreference<NameListPreference>(PreferKey.themeMode)?.let {
-                it.setOnPreferenceChangeListener { _, _ ->
-                    view?.post { ThemeConfig.applyDayNight(requireContext()) }
-                    true
-                }
-            }
         }
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -86,37 +71,10 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
             listView.setEdgeEffectColor(primaryColor)
         }
 
-        override fun onResume() {
-            super.onResume()
-            AppUpdatePreferences.refreshSummary(this)
-            preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-        }
-
-        override fun onPause() {
-            preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-            super.onPause()
-        }
-
-        override fun onSharedPreferenceChanged(
-            sharedPreferences: SharedPreferences?,
-            key: String?
-        ) {
-            when (key) {
-                "recordLog" -> LogUtils.upLevel()
-            }
-        }
-
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
-            if (AppUpdatePreferences.onPreferenceClick(this, preference.key)) {
-                return true
-            }
             when (preference.key) {
-                "readConfig" -> startActivity<ConfigActivity> {
-                    putExtra("configTag", ConfigTag.READ_CONFIG)
-                }
-
-                "aloudConfig" -> startActivity<ConfigActivity> {
-                    putExtra("configTag", ConfigTag.ALOUD_CONFIG)
+                "readAloudConfig" -> startActivity<ConfigActivity> {
+                    putExtra("configTag", ConfigTag.READ_ALOUD_CONFIG)
                 }
 
                 "backup_restore" -> startActivity<ConfigActivity> {
@@ -134,10 +92,6 @@ class MyFragment() : BaseFragment(R.layout.fragment_my_config), MainFragmentInte
 
                 "theme_setting" -> startActivity<ConfigActivity> {
                     putExtra("configTag", ConfigTag.THEME_CONFIG)
-                }
-
-                RankModule.SETTINGS_PREF_KEY -> startActivity<ConfigActivity> {
-                    putExtra("configTag", RankModule.SETTINGS_TAG)
                 }
 
                 "fileManage" -> startActivity<FileManageActivity> {

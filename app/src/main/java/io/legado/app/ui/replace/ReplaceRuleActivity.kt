@@ -3,20 +3,31 @@ package io.legado.app.ui.replace
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
-import android.view.SubMenu
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.AppPattern
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.databinding.ActivityReplaceRuleBinding
@@ -24,11 +35,13 @@ import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.SourceSharePassphrase
 import io.legado.app.help.book.ContentProcessor
-import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReplacePreviewConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.sourceSharePassphraseButton
+import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.cardBackgroundColor
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.ui.association.ImportReplaceRuleDialog
@@ -38,9 +51,11 @@ import io.legado.app.ui.replace.edit.ReplaceEditActivity
 import io.legado.app.ui.widget.SelectActionBar
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
-import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.ACache
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.GSON
+import io.legado.app.utils.applyNavigationBarMargin
+import io.legado.app.utils.applyNavigationBarPadding
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.isAbsUrl
@@ -53,7 +68,6 @@ import io.legado.app.utils.showHelp
 import io.legado.app.utils.splitNotBlank
 import io.legado.app.utils.stackTraceStr
 import io.legado.app.utils.toastOnUi
-import io.legado.app.utils.transaction
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
@@ -95,7 +109,10 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         binding.titleBar.findViewById(R.id.search_view)
     }
     private var groups = arrayListOf<String>()
-    private var groupMenu: SubMenu? = null
+    private val chipFilters = arrayListOf<Pair<RuleFilter, TextView>>()
+    private var currentFilter: RuleFilter = RuleFilter.All
+    private var searchQuery = ""
+    private var allRules: List<ReplaceRule> = emptyList()
     private var replaceRuleFlowJob: Job? = null
     private var dataInit = false
 
@@ -149,8 +166,145 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         initRecyclerView()
         initSearchView()
         initSelectActionView()
+        initFilterChips()
+        initEmptyView()
+        initFab()
         observeReplaceRuleData()
         observeGroupData()
+    }
+
+    private fun initEmptyView() {
+        binding.btnEmptyAdd.background = GradientDrawable().apply {
+            cornerRadius = 24 * resources.displayMetrics.density
+            setColor(accentColor)
+        }
+        binding.btnEmptyAdd.setTextColor(ColorUtils.ensureContrast(Color.WHITE, accentColor))
+        binding.btnEmptyAdd.setOnClickListener { addReplaceRule() }
+    }
+
+    private fun initFilterChips() {
+        upFilterChips()
+    }
+
+    private fun upFilterChips() {
+        val scrollX = binding.scrollFilter.scrollX
+        chipFilters.clear()
+        binding.llFilter.removeAllViews()
+        val filterReset = if (currentFilter is RuleFilter.Group &&
+            groups.none { it == (currentFilter as RuleFilter.Group).name }
+        ) {
+            currentFilter = RuleFilter.All
+            true
+        } else false
+        val filters = arrayListOf<RuleFilter>(
+            RuleFilter.All,
+            RuleFilter.Enabled,
+            RuleFilter.Disabled,
+            RuleFilter.NoGroup
+        )
+        groups.forEach { filters.add(RuleFilter.Group(it)) }
+        filters.forEach { filter ->
+            val pill = createFilterChip(filter)
+            chipFilters.add(filter to pill)
+            binding.llFilter.addView(pill.parent as FrameLayout)
+        }
+        updateFilterChipStyles()
+        binding.scrollFilter.post { binding.scrollFilter.scrollTo(scrollX, 0) }
+        // 选中的分组已不存在被重置为「全部」：立即重过滤，否则列表停在旧分组的空态且点「全部」无响应
+        if (filterReset) applyFilter()
+    }
+
+    private fun createFilterChip(filter: RuleFilter): TextView {
+        val label = filterLabel(filter)
+        val container = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                48.dpToPx()
+            )
+            isClickable = true
+            isFocusable = true
+            contentDescription = label
+            setOnClickListener { selectFilter(filter) }
+            val outValue = TypedValue()
+            if (theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    outValue,
+                    true
+                ) && outValue.resourceId != 0
+            ) {
+                foreground = ContextCompat.getDrawable(this@ReplaceRuleActivity, outValue.resourceId)
+            }
+        }
+        val pill = TextView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                36.dpToPx(),
+                Gravity.CENTER
+            )
+            gravity = Gravity.CENTER
+            text = label
+            textSize = 13f
+            includeFontPadding = false
+            setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
+            isSingleLine = true
+        }
+        container.addView(pill)
+        return pill
+    }
+
+    private fun updateFilterChipStyles() {
+        val selectedText = ColorUtils.ensureContrast(Color.WHITE, accentColor)
+        val normalBg = cardBackgroundColor()
+        val normalText = ThemeStore.textColorPrimary(this)
+        chipFilters.forEach { (filter, pill) ->
+            val selected = filter == currentFilter
+            pill.background = GradientDrawable().apply {
+                cornerRadius = 18 * resources.displayMetrics.density
+                setColor(if (selected) accentColor else normalBg)
+            }
+            pill.setTextColor(if (selected) selectedText else normalText)
+        }
+    }
+
+    private fun filterLabel(filter: RuleFilter): String = when (filter) {
+        RuleFilter.All -> getString(R.string.all)
+        RuleFilter.Enabled -> getString(R.string.enabled)
+        RuleFilter.Disabled -> getString(R.string.disabled)
+        RuleFilter.NoGroup -> getString(R.string.no_group)
+        is RuleFilter.Group -> filter.name
+    }
+
+    private fun selectFilter(filter: RuleFilter) {
+        if (currentFilter == filter) return
+        currentFilter = filter
+        adapter.clearSelection()
+        updateFilterChipStyles()
+        applyFilter()
+        scrollToTop()
+    }
+
+    private fun scrollToTop() {
+        binding.recyclerView.post { binding.recyclerView.scrollToPosition(0) }
+    }
+
+    private fun initFab() {
+        binding.fabAdd.applyNavigationBarMargin(true)
+        binding.fabAdd.backgroundTintList = ColorStateList.valueOf(accentColor)
+        binding.fabAdd.imageTintList = ColorStateList.valueOf(
+            ColorUtils.ensureContrast(Color.WHITE, accentColor)
+        )
+        binding.fabAdd.setOnClickListener { addReplaceRule() }
+    }
+
+    private fun addReplaceRule() {
+        editActivity.launch(
+            ReplaceEditActivity.startIntent(
+                this,
+                scope = bookName,
+                bookName = bookName,
+                bookUrl = bookUrl
+            )
+        )
     }
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
@@ -158,20 +312,14 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         return super.onCompatCreateOptionsMenu(menu)
     }
 
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        groupMenu = menu.findItem(R.id.menu_group)?.subMenu
-        menu.findItem(R.id.menu_manual_replace_rule)?.isChecked = AppConfig.manualReplaceRule
-        upGroupMenu()
-        return super.onPrepareOptionsMenu(menu)
-    }
-
     private fun initRecyclerView() {
         binding.recyclerView.setEdgeEffectColor(primaryColor)
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
-        binding.recyclerView.addItemDecoration(VerticalDivider(this))
+        binding.recyclerView.applyNavigationBarPadding(withInitialPadding = true)
         val itemTouchCallback = ItemTouchCallback(adapter)
         itemTouchCallback.isCanDrag = true
+        itemTouchCallback.isCanSwipe = true
         val dragSelectTouchHelper: DragSelectTouchHelper =
             DragSelectTouchHelper(adapter.dragSelectCallback).setSlideArea(16, 50)
         dragSelectTouchHelper.attachToRecyclerView(binding.recyclerView)
@@ -184,7 +332,7 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
 
     private fun initSearchView() {
         searchView.applyTint(primaryTextColor)
-        searchView.queryHint = getString(R.string.replace_purify_search)
+        searchView.queryHint = getString(R.string.search)
         searchView.setOnQueryTextListener(this)
     }
 
@@ -214,46 +362,46 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         binding.selectActionBar.setCallBack(this)
     }
 
-    private fun observeReplaceRuleData(searchKey: String? = null) {
+    private fun observeReplaceRuleData() {
         dataInit = false
         replaceRuleFlowJob?.cancel()
         replaceRuleFlowJob = lifecycleScope.launch {
-            when {
-                searchKey.isNullOrEmpty() -> {
-                    appDb.replaceRuleDao.flowAll()
+            appDb.replaceRuleDao.flowAll()
+                .catch {
+                    AppLog.put("替换规则管理界面更新数据出错", it)
+                }.flowOn(IO).conflate().collect {
+                    if (dataInit) {
+                        setResult(RESULT_OK)
+                    }
+                    allRules = it
+                    applyFilter()
+                    dataInit = true
+                    upCountView()
+                    delay(100)
                 }
-
-                searchKey == getString(R.string.enabled) -> {
-                    appDb.replaceRuleDao.flowEnabled()
-                }
-
-                searchKey == getString(R.string.disabled) -> {
-                    appDb.replaceRuleDao.flowDisabled()
-                }
-
-                searchKey == getString(R.string.no_group) -> {
-                    appDb.replaceRuleDao.flowNoGroup()
-                }
-
-                searchKey.startsWith("group:") -> {
-                    val groupName = searchKey.substringAfter("group:")
-                    appDb.replaceRuleDao.flowGroupSearch(groupName)
-                }
-
-                else -> {
-                    appDb.replaceRuleDao.flowSearch("%$searchKey%")
-                }
-            }.catch {
-                AppLog.put("替换规则管理界面更新数据出错", it)
-            }.flowOn(IO).conflate().collect {
-                if (dataInit) {
-                    setResult(RESULT_OK)
-                }
-                adapter.setItems(it, adapter.diffItemCallBack)
-                dataInit = true
-                delay(100)
-            }
         }
+    }
+
+    private fun applyFilter() {
+        val query = searchQuery.trim()
+        val filtered = allRules.filter { rule ->
+            val matchFilter = when (val filter = currentFilter) {
+                RuleFilter.All -> true
+                RuleFilter.Enabled -> rule.isEnabled
+                RuleFilter.Disabled -> !rule.isEnabled
+                RuleFilter.NoGroup -> rule.group.isNullOrBlank()
+                is RuleFilter.Group -> rule.group
+                    ?.splitNotBlank(AppPattern.splitGroupRegex)
+                    ?.contains(filter.name) == true
+            }
+            if (!matchFilter) return@filter false
+            if (query.isEmpty()) return@filter true
+            rule.name.contains(query, true) ||
+                rule.group?.contains(query, true) == true ||
+                rule.pattern.contains(query, true) ||
+                rule.replacement.contains(query, true)
+        }
+        adapter.setItems(filtered, adapter.diffItemCallBack)
     }
 
     override fun onResume() {
@@ -269,39 +417,17 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
     private fun observeGroupData() {
         lifecycleScope.launch {
             appDb.replaceRuleDao.flowGroups().collect {
+                if (groups == it) return@collect
                 groups.clear()
                 groups.addAll(it)
-                upGroupMenu()
+                upFilterChips()
             }
         }
     }
 
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.menu_add_replace_rule ->
-                editActivity.launch(
-                    ReplaceEditActivity.startIntent(
-                        this,
-                        scope = bookName,
-                        bookName = bookName,
-                        bookUrl = bookUrl
-                    )
-                )
-
-            R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
-            R.id.menu_manual_replace_rule -> {
-                AppConfig.manualReplaceRule = !AppConfig.manualReplaceRule
-                item.isChecked = AppConfig.manualReplaceRule
-                setResult(RESULT_OK)
-                invalidateOptionsMenu()
-            }
-            R.id.menu_enabled_group -> {
-                searchView.setQuery(getString(R.string.enabled), true)
-            }
-
-            R.id.menu_disabled_group -> {
-                searchView.setQuery(getString(R.string.disabled), true)
-            }
+            R.id.menu_group -> showDialogFragment<GroupManageDialog>()
             R.id.menu_del_selection -> viewModel.delSelection(adapter.selection)
             R.id.menu_import_onLine -> showImportDialog()
             R.id.menu_import_local -> importDoc.launch {
@@ -311,13 +437,6 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
 
             R.id.menu_import_qr -> qrCodeResult.launch()
             R.id.menu_help -> showHelp("replaceRuleHelp")
-            R.id.menu_group_null -> {
-                searchView.setQuery(getString(R.string.no_group), true)
-            }
-
-            else -> if (item.groupId == R.id.replace_group) {
-                searchView.setQuery("group:${item.title}", true)
-            }
         }
         return super.onCompatOptionsItemSelected(item)
     }
@@ -397,13 +516,6 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         }
     }
 
-    private fun upGroupMenu() = groupMenu?.transaction { menu ->
-        menu.removeGroup(R.id.replace_group)
-        groups.forEach {
-            menu.add(R.id.replace_group, Menu.NONE, Menu.NONE, it)
-        }
-    }
-
     @SuppressLint("InflateParams")
     private fun showImportDialog() {
         val aCache = ACache.get(cacheDir = false)
@@ -438,7 +550,12 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
     }
 
     override fun onQueryTextChange(newText: String?): Boolean {
-        observeReplaceRuleData(newText)
+        val query = newText.orEmpty()
+        if (searchQuery == query) return false
+        searchQuery = query
+        adapter.clearSelection()
+        applyFilter()
+        scrollToTop()
         return false
     }
 
@@ -452,11 +569,27 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
     }
 
     override fun upCountView() {
-        binding.selectActionBar.upCountView(
-            adapter.selection.size,
-            adapter.itemCount
+        val selection = adapter.selection
+        val selectionEmpty = selection.isEmpty()
+        val showBar = !selectionEmpty
+        if (showBar && !binding.selectActionBar.isVisible) {
+            binding.selectActionBar.isVisible = true
+            binding.selectActionBar.requestApplyInsets()
+        } else if (!showBar) {
+            binding.selectActionBar.isVisible = false
+        }
+        binding.fabAdd.isVisible = selectionEmpty && adapter.itemCount > 0
+        val empty = dataInit && adapter.itemCount == 0
+        binding.llEmpty.isVisible = empty
+        binding.tvEmpty.setText(
+            if (allRules.isEmpty()) R.string.replace_rule_empty
+            else R.string.replace_rule_no_match
         )
+        binding.btnEmptyAdd.isVisible = allRules.isEmpty()
+        binding.selectActionBar.upCountView(selection.size, adapter.itemCount)
     }
+
+    override fun canDrag(): Boolean = true
 
     override fun enable(enable: Boolean, rule: ReplaceRule) {
         setResult(RESULT_OK)
@@ -501,5 +634,13 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
         viewModel.move(ruleId, targetId, after, onFinally)
     }
 
-    override fun reload() = observeReplaceRuleData(searchView.query.toString())
+    override fun reload() = observeReplaceRuleData()
+}
+
+private sealed class RuleFilter {
+    object All : RuleFilter()
+    object Enabled : RuleFilter()
+    object Disabled : RuleFilter()
+    object NoGroup : RuleFilter()
+    data class Group(val name: String) : RuleFilter()
 }
