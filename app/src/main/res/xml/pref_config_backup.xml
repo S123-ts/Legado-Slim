@@ -9,13 +9,15 @@
         app:iconSpaceReserved="false"
         app:layout="@layout/view_preference_category">
 
-        <io.legado.app.lib.prefs.Preference
+        <io.legado.app.lib.prefs.ActionPreference
             android:key="backupNow"
+            android:summary="@string/action_execute"
             android:title="@string/backup_now"
             app:iconSpaceReserved="false" />
 
-        <io.legado.app.lib.prefs.Preference
+        <io.legado.app.lib.prefs.ActionPreference
             android:key="restoreNow"
+            android:summary="@string/action_execute"
             android:title="@string/restore"
             app:iconSpaceReserved="false" />
 

@@ -52,6 +52,7 @@ object PreferKey {
     const val precisionSearch = "precisionSearch"
     const val searchResultFilter = "searchResultFilter"
     const val readAloudStart = "readAloudStart"
+    const val systemSpeechPunctuation = "systemSpeechPunctuation"
     const val readAloudByPage = "readAloudByPage"
     const val readAloudFollowManualPage = "readAloudFollowManualPage"
     const val readAloudControlsRealtime = "readAloudControlsRealtime"
@@ -64,6 +65,9 @@ object PreferKey {
 
     /** 用户主动关闭了全局朗读悬浮球；下一次开始朗读时清除 */
     const val globalReadAloudBallHidden = "globalReadAloudBallHidden"
+
+    /** 是否显示全局朗读悬浮球（设置项，默认显示）；与「本次隐藏」的 globalReadAloudBallHidden 区分 */
+    const val globalReadAloudBallShow = "globalReadAloudBallShow"
     const val ttsEngine = "appTtsEngine"
     const val ttsFollowSys = "ttsFollowSys"
     const val ttsSpeechRate = "ttsSpeechRate"
@@ -132,6 +136,8 @@ object PreferKey {
     const val readRecordCover = "readRecordCover"
     const val readRecordCoverDark = "readRecordCoverDark"
     const val replaceEnableDefault = "replaceEnableDefault"
+
+    /** 旧版全局「手动替换」开关，已下沉为书级配置；仅保留 key 供升级迁移读取 */
     const val manualReplaceRule = "manualReplaceRule"
     const val showFloatingButton = "showFloatingButton"
     const val autoClearExpired = "autoClearExpired"

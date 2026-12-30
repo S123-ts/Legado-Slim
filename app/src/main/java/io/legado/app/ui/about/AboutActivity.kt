@@ -1,5 +1,6 @@
 package io.legado.app.ui.about
 
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Spannable
 import android.text.SpannableString
@@ -9,8 +10,9 @@ import android.view.MenuItem
 import io.legado.app.R
 import io.legado.app.base.BaseActivity
 import io.legado.app.databinding.ActivityAboutBinding
-import io.legado.app.lib.theme.accentColor
-import io.legado.app.lib.theme.filletBackground
+import io.legado.app.lib.theme.accentTextColor
+import io.legado.app.lib.theme.cardBackgroundColor
+import io.legado.app.utils.applyMaxContentWidth
 import io.legado.app.utils.openUrl
 import io.legado.app.utils.share
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -21,7 +23,11 @@ class AboutActivity : BaseActivity<ActivityAboutBinding>() {
     override val binding by viewBinding(ActivityAboutBinding::inflate)
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
-        binding.llAbout.background = filletBackground
+        binding.root.applyMaxContentWidth()
+        binding.llAbout.background = GradientDrawable().apply {
+            cornerRadius = 12f * resources.displayMetrics.density
+            setColor(binding.llAbout.context.cardBackgroundColor())
+        }
         val fTag = "aboutFragment"
         var aboutFragment = supportFragmentManager.findFragmentByTag(fTag)
         if (aboutFragment == null) aboutFragment = AboutFragment()
@@ -30,7 +36,7 @@ class AboutActivity : BaseActivity<ActivityAboutBinding>() {
             .commit()
         binding.tvAppSummary.post {
             kotlin.runCatching {
-                val span = ForegroundColorSpan(accentColor)
+                val span = ForegroundColorSpan(accentTextColor)
                 val spannableString = SpannableString(binding.tvAppSummary.text)
                 val gzh = getString(R.string.legado_gzh)
                 val start = spannableString.indexOf(gzh)

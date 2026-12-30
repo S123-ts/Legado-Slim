@@ -9,7 +9,7 @@
     <color name="divider">#66666666</color>
 
 
-    <color name="error">#eb4333</color>
+    <color name="error">#C9372A</color>
     <color name="success">#439b53</color>
 
 
@@ -23,6 +23,11 @@
     <color name="transparent30">#30000000</color>
     <color name="transparent50">#50000000</color>
     <color name="photo_viewer_scrim">#E6000000</color>
+    <!-- 图上暗底：压在封面/背景图上承载白色文字与图标，日夜同值（夜间不转白蒙层） -->
+    <color name="overlay_audio_bg">#90000000</color>
+    <color name="overlay_book_info_bg">#50000000</color>
+    <color name="overlay_pin_badge">#99000000</color>
+    <color name="overlay_chip_dark">#73000000</color>
 
     <color name="highlight">#d3321b</color>
 
@@ -35,13 +40,13 @@
 
     <color name="primaryText">#de000000</color>
     <color name="secondaryText">#8a000000</color>
-    <color name="tv_text_summary">#8A2C2C2C</color>
+    <color name="tv_text_summary">#666666</color>
     <color name="menu_color_default">#383838</color>
 
 
 
-    <color name="rank_gender_male_text">#4A90D9</color>
-    <color name="rank_gender_female_text">#D96A8A</color>
+    <color name="rank_gender_male_text">#2360A8</color>
+    <color name="rank_gender_female_text">#A34264</color>
     <!-- 榜单页卡片/头部表面色：与默认日间背景（灰 100）拉开层次 -->
     <color name="rank_surface">#FFFFFF</color>
 

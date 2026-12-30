@@ -12,6 +12,9 @@ import androidx.preference.PreferenceFragmentCompat
 import io.legado.app.lib.prefs.EditTextPreferenceDialog
 import io.legado.app.lib.prefs.ListPreferenceDialog
 import io.legado.app.lib.prefs.MultiSelectListPreferenceDialog
+import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.lib.theme.readerSheetBackgroundColor
+import io.legado.app.ui.widget.dialog.ReaderBottomSheetDialogFragment
 import io.legado.app.utils.applyNavigationBarPadding
 
 abstract class PreferenceFragment : PreferenceFragmentCompat() {
@@ -21,7 +24,23 @@ abstract class PreferenceFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.clipToPadding = false
-        listView.applyNavigationBarPadding()
+        // 底部面板壳已给根视图垫过 nav inset，内嵌偏好页不再重复垫
+        if (parentFragment !is ReaderBottomSheetDialogFragment) {
+            listView.applyNavigationBarPadding()
+        }
+        // 卡片基色随宿主：阅读页底部面板跟随面板底色，设置页跟随页面底色（按宿主入栈）
+        val hostColor =
+            if (parentFragment is ReaderBottomSheetDialogFragment) {
+                requireContext().readerSheetBackgroundColor()
+            } else {
+                requireContext().backgroundColor
+            }
+        io.legado.app.lib.prefs.Preference.pushHostCardBaseColor(this, hostColor)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        io.legado.app.lib.prefs.Preference.removeHostCardBaseColor(this)
     }
 
     @SuppressLint("RestrictedApi")

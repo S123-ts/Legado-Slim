@@ -88,6 +88,35 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         // 2026-12-28 重做内置「典雅蓝 / 黑白 / A屏黑」配色，老用户升级时按主题名覆盖一次
         get() = !isLastVersion(1, "themeConfigVersion")
 
+    val needUpReadConfigColors: Boolean
+        // 2026-12-29 内置阅读预设正文/强调文字色提到 4.5:1 以上（预设3/4 正文、夜间强调 #FF8A80 等），
+        // 老用户升级时按预设名覆盖一次
+        get() = !isLastVersion(1, "readConfigColorVersion")
+
+    val needUpReplaceRules: Boolean
+        // 2026-12-29 提到 2：内置「删除广告行」「删除网址行」两条替换规则，首次补入置顶；之后用户可改可删，不再覆盖
+        // 2026-12-29 提到 3：网址行/裸域名行/孤立符号行拆成三条独立规则（1000002~1000004），旧合并版 1000002 未被改过时升级
+        // 2026-12-29 提到 4：「删除孤立符号行」扩展引号/括号（整行仅符号与空白），旧版 1000004 未被改过时升级
+        // 2026-12-29 提到 5：新增「删除乱码噪声行」（1000005，整行仅标点/数字且含问号的短行），补入置顶
+        // 2026-12-30 提到 6：网址行/裸域名行改为「行内任意位置含网址/裸域名即删整行」，上一版 1000002/1000003 未被改过时升级
+        get() = !isLastVersion(6, "replaceRuleVersion")
+
+    val needUpBookManualReplaceRule: Boolean
+        // 2026-12-29 手动替换由全局开关下沉为每本书配置：旧开关打开时把手动选过规则的书迁成书级手动，
+        // 没选过规则的书回到全局启用规则（旧开关误开曾导致整本书静默不替换）
+        // 2026-12-30 提到 2：手动模式补齐书级总开关（useReplaceRule=true），修复 EPUB/图片书手动规则被拦
+        get() = !isLastVersion(2, "bookManualReplaceRuleVersion")
+
+    /**
+     * 用户主动删除的内置替换规则 id（JSON 数组）。
+     * 升级/版本戳提升补导内置规则时跳过，避免删掉后又被自动导回来。
+     */
+    var removedBuiltinReplaceRuleIds: String
+        get() = getString("removedBuiltinReplaceRuleIds", "[]") ?: "[]"
+        set(value) {
+            edit { putString("removedBuiltinReplaceRuleIds", value) }
+        }
+
     /**
      * 在线书源包已应用的版本。未设置时回退到内置版本戳，
      * 这样新装用户不会因为在线清单版本等于内置版本而被误提示更新。

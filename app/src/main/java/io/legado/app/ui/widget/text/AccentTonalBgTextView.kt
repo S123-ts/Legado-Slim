@@ -6,6 +6,7 @@ import androidx.appcompat.widget.AppCompatTextView
 import io.legado.app.R
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatColor
@@ -43,6 +44,8 @@ class AccentTonalBgTextView @JvmOverloads constructor(
             .setDefaultBgColor(ColorUtils.adjustAlpha(accentColor, 0.12f))
             .setPressedBgColor(ColorUtils.adjustAlpha(accentColor, 0.22f))
             .create()
-        setTextColor(accentColor)
+        setTextColor(
+            if (isInEditMode) accentColor else context.accentTextColor
+        )
     }
 }

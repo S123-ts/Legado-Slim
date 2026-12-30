@@ -247,6 +247,56 @@ object ReadBookConfig {
         saveNow()
     }
 
+    /**
+     * 迁移：按预设名把内置预设的正文/强调文字色修正到 ≥4.5:1，其余设置保留。
+     * 只覆盖「当前值仍等于旧内置默认色」的字段，用户改过的配色不被静默抹掉（P2-4）。
+     */
+    internal fun upBuiltinConfigTextColors(defaults: List<Config>) {
+        val defaultsByName = defaults.associateBy { it.name }
+        var changed = false
+        configList.forEach { config ->
+            val def = defaultsByName[config.name] ?: return@forEach
+            val legacy = legacyBuiltinTextColors[config.name]
+            if (config.applyTextColorsFrom(def, legacy)) {
+                changed = true
+            }
+        }
+        if (changed) {
+            saveNow()
+            ResourceThemeGeneration.changed()
+        }
+    }
+
+    /** 12-29 配色修正前的内置默认色（仅列发生变化的预设）；未列的字段不参与迁移 */
+    internal data class LegacyTextColors(
+        val textColor: String? = null,
+        val textColorNight: String? = null,
+        val textAccentColor: String? = null,
+        val textAccentColorNight: String? = null,
+    )
+
+    private val legacyBuiltinTextColors: Map<String, LegacyTextColors> = mapOf(
+        "预设1" to LegacyTextColors(textAccentColor = "#E53935"),
+        "预设2" to LegacyTextColors(
+            textAccentColor = "#834E00",
+            textAccentColorNight = "#FE4D55",
+        ),
+        "预设3" to LegacyTextColors(
+            textColor = "#596C44",
+            textAccentColor = "#E53935",
+            textAccentColorNight = "#FE4D55",
+        ),
+        "预设4" to LegacyTextColors(textColor = "#68516C"),
+        "预设5" to LegacyTextColors(
+            textAccentColor = "#E53935",
+            textAccentColorNight = "#FE4D55",
+        ),
+        "我的" to LegacyTextColors(
+            textAccentColor = "#834E00",
+            textAccentColorNight = "#FE4D55",
+        ),
+    )
+
     @Synchronized
     fun getConfig(index: Int): Config {
         if (configList.size < 5) {
@@ -915,8 +965,8 @@ object ReadBookConfig {
         private var textColor: String = "#3E3D3B",//白天文字颜色
         private var textColorNight: String = "#ADADAD",//夜间文字颜色
         private var textColorEInk: String = "#000000",
-        private var textAccentColor: String = "#E53935",//白天强调文字颜色
-        private var textAccentColorNight: String = "#FE4D55",//夜间强调文字颜色
+        private var textAccentColor: String = "#C62828",//白天强调文字颜色
+        private var textAccentColorNight: String = "#FF8A80",//夜间强调文字颜色
         private var textAccentColorEInk: String = "#000000",
         private var pageAnim: Int = 0,//翻页动画
         private var pageAnimEInk: Int = 4,
@@ -1083,6 +1133,47 @@ object ReadBookConfig {
                 AppConfig.isNightTheme -> textAccentColorIntNight
                 else -> textAccentColorInt
             }
+        }
+
+        /**
+         * 用内置预设的正文/强调文字色修正本配置（迁移用），返回是否有变化。
+         * 仅当字段当前值等于 [legacy] 记录的旧内置默认色时才覆盖，未记录旧值的字段保持不动。
+         */
+        internal fun applyTextColorsFrom(other: Config, legacy: LegacyTextColors?): Boolean {
+            var changed = false
+            if (legacy?.textColor != null &&
+                textColor != other.textColor &&
+                textColor.equals(legacy.textColor, ignoreCase = true)
+            ) {
+                textColor = other.textColor
+                changed = true
+            }
+            if (legacy?.textColorNight != null &&
+                textColorNight != other.textColorNight &&
+                textColorNight.equals(legacy.textColorNight, ignoreCase = true)
+            ) {
+                textColorNight = other.textColorNight
+                changed = true
+            }
+            if (legacy?.textAccentColor != null &&
+                textAccentColor != other.textAccentColor &&
+                textAccentColor.equals(legacy.textAccentColor, ignoreCase = true)
+            ) {
+                textAccentColor = other.textAccentColor
+                changed = true
+            }
+            if (legacy?.textAccentColorNight != null &&
+                textAccentColorNight != other.textAccentColorNight &&
+                textAccentColorNight.equals(legacy.textAccentColorNight, ignoreCase = true)
+            ) {
+                textAccentColorNight = other.textAccentColorNight
+                changed = true
+            }
+            if (changed) {
+                initColorInt = false
+                initAccentColorInt = false
+            }
+            return changed
         }
 
         fun setCurStatusIconDark(isDark: Boolean) {

@@ -23,6 +23,7 @@ import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.databinding.ItemPopupActionBinding
 import io.legado.app.databinding.PopupActionBinding
 import io.legado.app.lib.dialogs.SelectItem
+import io.legado.app.lib.theme.errorTextColor
 import io.legado.app.lib.theme.secondaryDisabledTextColor
 import io.legado.app.utils.applyMd3PopupStyle
 import io.legado.app.utils.dpToPx
@@ -85,7 +86,8 @@ class PopupAction(private val context: Context) :
 
     private fun updateMenuLayout(items: List<PopupActionItem>) {
         reserveIconColumn = isVertical && items.any { it.icon != null }
-        reserveCheckColumn = isVertical && items.any { it.checkable }
+        // 仅当确有勾选项时才预留勾选列，避免未勾选时右侧无故留白
+        reserveCheckColumn = isVertical && items.any { it.checked }
         binding.recyclerView.updateLayoutParams {
             width = if (isVertical) {
                 measureVerticalMenuWidth(items)
@@ -242,7 +244,7 @@ class PopupAction(private val context: Context) :
                 }
                 val textColor = when {
                     !enabled -> context.secondaryDisabledTextColor
-                    item.value in dangerValues -> context.getCompatColor(R.color.error)
+                    item.value in dangerValues -> context.errorTextColor
                     else -> context.getCompatColor(R.color.primaryText)
                 }
                 textView.setTextColor(textColor)

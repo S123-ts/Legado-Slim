@@ -27,6 +27,7 @@
     <string name="draw">Warning</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
+    <string name="delete_success">削除しました</string>
     <string name="delete_select_group">Delete Select Group</string>
     <string name="delete_all">Delete all</string>
     <string name="replace">Replace</string>
@@ -149,6 +150,8 @@
     <string name="import_local">Import local</string>
     <string name="import_on_line">Import online</string>
     <string name="replace_rule_title">Replacement</string>
+    <string name="replace_rule_empty">置換ルールがありません</string>
+    <string name="replace_rule_no_match">一致するルールがありません</string>
     <string name="replace_rule_edit">Edit replacement rule</string>
     <string name="replace_rule">Pattern</string>
     <string name="replace_to">Replacement</string>
@@ -899,4 +902,9 @@
     <string name="padding_display_cutouts">Padding display cutouts</string>
     <string name="sure_cache_book">是否确认开始缓存？</string>
     <string name="sys_image_picker">系统图片选择器</string>
+    <string name="global_read_aloud_ball_show">読み上げフローティングボタンを表示</string>
+    <string name="action_execute">実行</string>
+    <string name="backup_selected_count">%1$d/%2$d 選択</string>
+    <string name="theme_color_custom">現在のテーマの色をカスタマイズ</string>
+    <string name="appearance_experiments">外観の実験</string>
 </resources>

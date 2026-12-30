@@ -16,14 +16,15 @@ import androidx.fragment.app.DialogFragment
 import io.legado.app.lib.theme.Selector
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.lib.theme.filletBackground
 import splitties.systemservices.windowManager
 
 fun AlertDialog.applyTint(): AlertDialog {
     window?.setBackgroundDrawable(context.filletBackground)
     val colorStateList = Selector.colorBuild()
-        .setDefaultColor(ThemeStore.accentColor(context))
-        .setPressedColor(ColorUtils.darkenColor(ThemeStore.accentColor(context)))
+        .setDefaultColor(context.accentTextColor)
+        .setPressedColor(ColorUtils.darkenColor(context.accentTextColor))
         .create()
     if (getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
         getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(colorStateList)

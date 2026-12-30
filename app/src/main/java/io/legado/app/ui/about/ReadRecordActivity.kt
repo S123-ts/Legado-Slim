@@ -36,6 +36,7 @@ import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.ui.book.search.SearchActivity
 import io.legado.app.utils.applyNavigationBarPadding
@@ -238,7 +239,7 @@ class ReadRecordActivity : BaseActivity<ActivityReadRecordBinding>() {
         binding.enhancedSummary.tvBookCount.text = SpannableString(label).apply {
             val start = label.indexOf(count)
             if (start >= 0) {
-                setSpan(ForegroundColorSpan(accentColor), start, start + count.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(accentTextColor), start, start + count.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(RelativeSizeSpan(1.4f), start, start + count.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }

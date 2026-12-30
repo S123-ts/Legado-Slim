@@ -5,12 +5,8 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.widget.SeekBar
-import androidx.core.view.MenuProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import io.legado.app.R
@@ -18,7 +14,6 @@ import io.legado.app.base.AppContextWrapper
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.PreferKey
-import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.DialogImageBlurringBinding
 import io.legado.app.help.LauncherIconHelp
 import io.legado.app.help.config.AppConfig
@@ -28,21 +23,16 @@ import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.selector
-import io.legado.app.lib.prefs.ColorPreference
-import io.legado.app.lib.prefs.SwitchPreference
+import io.legado.app.lib.prefs.NameListPreference
 import io.legado.app.lib.prefs.fragment.PreferenceFragment
-import io.legado.app.lib.theme.WallpaperTheme
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.ui.file.HandleFileContract
 import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.ui.widget.seekbar.SeekBarChangeListener
-import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.MD5Utils
-import io.legado.app.utils.applyTint
 import io.legado.app.utils.externalFiles
-import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.getPrefString
 import io.legado.app.utils.inputStream
@@ -62,8 +52,7 @@ import kotlin.math.roundToInt
 
 @Suppress("SameParameterValue")
 class ThemeConfigFragment : PreferenceFragment(),
-    SharedPreferences.OnSharedPreferenceChangeListener,
-    MenuProvider {
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val requestCodeBgLight = 121
     private val requestCodeBgDark = 122
@@ -86,67 +75,22 @@ class ThemeConfigFragment : PreferenceFragment(),
         if (Build.VERSION.SDK_INT < 26) {
             preferenceScreen.removePreferenceRecursively(PreferKey.launcherIcon)
         }
-        if (!WallpaperTheme.isAvailable()) {
-            preferenceScreen.removePreferenceRecursively(PreferKey.wallpaperColorFollow)
-            preferenceScreen.removePreferenceRecursively(PreferKey.wallpaperColorAutoUpdate)
-        }
         upPreferenceSummary(PreferKey.bgImage, getPrefString(PreferKey.bgImage))
         upPreferenceSummary(PreferKey.bgImageN, getPrefString(PreferKey.bgImageN))
         upPreferenceSummary(PreferKey.barElevation, AppConfig.elevation.toString())
         upPreferenceSummary(PreferKey.fontScale)
-        findPreference<ColorPreference>(PreferKey.cBackground)?.let {
-            it.onSaveColor = { color ->
-                if (!ColorUtils.isColorLight(color)) {
-                    toastOnUi(R.string.day_background_too_dark)
-                    true
-                } else {
-                    false
-                }
-            }
-        }
-        findPreference<ColorPreference>(PreferKey.cNBackground)?.let {
-            it.onSaveColor = { color ->
-                if (ColorUtils.isColorLight(color)) {
-                    toastOnUi(R.string.night_background_too_light)
-                    true
-                } else {
-                    false
-                }
-            }
-        }
-        findPreference<SwitchPreference>(PreferKey.wallpaperColorFollow)
-            ?.setOnPreferenceChangeListener { _, newValue ->
-                val enabled = newValue as Boolean
-                val autoUpdate = getPrefBoolean(PreferKey.wallpaperColorAutoUpdate, true)
-                if (!WallpaperTheme.setFollow(requireContext(), enabled, autoUpdate)) {
-                    toastOnUi(R.string.wallpaper_colors_unavailable)
-                    false
-                } else {
-                    true
-                }
-            }
-        findPreference<SwitchPreference>(PreferKey.wallpaperColorAutoUpdate)
-            ?.setOnPreferenceChangeListener { _, newValue ->
-                if (getPrefBoolean(PreferKey.wallpaperColorFollow)) {
-                    val updated = WallpaperTheme.setFollow(
-                        requireContext(),
-                        enabled = true,
-                        autoUpdate = newValue as Boolean,
-                    )
-                    if (!updated) {
-                        toastOnUi(R.string.wallpaper_colors_unavailable)
-                        return@setOnPreferenceChangeListener false
-                    }
-                }
+        findPreference<NameListPreference>(PreferKey.themeMode)?.let {
+            it.setOnPreferenceChangeListener { _, _ ->
+                view?.post { ThemeConfig.applyDayNight(requireContext()) }
                 true
             }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        activity?.setTitle(R.string.theme_setting)
+        activity?.setTitle(R.string.theme_appearance)
         listView.setEdgeEffectColor(primaryColor)
-        activity?.addMenuProvider(this, viewLifecycleOwner)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,55 +103,12 @@ class ThemeConfigFragment : PreferenceFragment(),
         preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.theme_config, menu)
-        menu.applyTint(requireContext())
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        when (menuItem.itemId) {
-            R.id.menu_theme_mode -> {
-                AppConfig.isNightTheme = !AppConfig.isNightTheme
-                ThemeConfig.applyDayNight(requireContext())
-                return true
-            }
-        }
-        return false
-    }
-
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         sharedPreferences ?: return
         when (key) {
             PreferKey.launcherIcon -> LauncherIconHelp.changeIcon(getPrefString(key))
-            PreferKey.wallpaperColorFollow ->
-                findPreference<SwitchPreference>(PreferKey.wallpaperColorFollow)?.isChecked =
-                    getPrefBoolean(PreferKey.wallpaperColorFollow)
             PreferKey.transparentStatusBar,
-            PreferKey.immNavigationBar,
-            PreferKey.disablePredictiveBack -> recreateActivities()
-            PreferKey.cPrimary,
-            PreferKey.cAccent,
-            PreferKey.cBackground,
-            PreferKey.cBBackground,
-            PreferKey.tNavBar -> {
-                if (WallpaperTheme.isApplyingColors) return
-                if (key != PreferKey.tNavBar) {
-                    WallpaperTheme.onColorPreferenceChanged(requireContext())
-                }
-                upTheme(false)
-            }
-
-            PreferKey.cNPrimary,
-            PreferKey.cNAccent,
-            PreferKey.cNBackground,
-            PreferKey.cNBBackground,
-            PreferKey.tNavBarN -> {
-                if (WallpaperTheme.isApplyingColors) return
-                if (key != PreferKey.tNavBarN) {
-                    WallpaperTheme.onColorPreferenceChanged(requireContext())
-                }
-                upTheme(true)
-            }
+            PreferKey.immNavigationBar -> recreateActivities()
 
             PreferKey.bgImage,
             PreferKey.bgImageN -> {
@@ -219,7 +120,7 @@ class ThemeConfigFragment : PreferenceFragment(),
 
     @SuppressLint("PrivateResource")
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        when (val key = preference.key) {
+        when (preference.key) {
             PreferKey.barElevation -> NumberPickerDialog(requireContext())
                 .setTitle(getString(R.string.bar_elevation))
                 .setMaxValue(32)
@@ -255,9 +156,11 @@ class ThemeConfigFragment : PreferenceFragment(),
             PreferKey.bgImage -> selectBgAction(false)
             PreferKey.bgImageN -> selectBgAction(true)
             "themeList" -> ThemeListDialog().show(childFragmentManager, "themeList")
+            "themeColor" -> startActivity<ConfigActivity> {
+                putExtra("configTag", ConfigTag.THEME_COLOR_CONFIG)
+            }
+
             PreferKey.bottomBarSkin -> startActivity<BottomBarSkinActivity>()
-            "saveDayTheme",
-            "saveNightTheme" -> alertSaveTheme(key)
 
             "coverConfig" -> startActivity<ConfigActivity> {
                 putExtra("configTag", ConfigTag.COVER_CONFIG)
@@ -268,30 +171,6 @@ class ThemeConfigFragment : PreferenceFragment(),
             }
         }
         return super.onPreferenceTreeClick(preference)
-    }
-
-    @SuppressLint("InflateParams")
-    private fun alertSaveTheme(key: String) {
-        alert(R.string.theme_name) {
-            val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
-                editView.hint = "name"
-            }
-            customView { alertBinding.root }
-            okButton {
-                alertBinding.editView.text?.toString()?.let { themeName ->
-                    when (key) {
-                        "saveDayTheme" -> {
-                            ThemeConfig.saveDayTheme(requireContext(), themeName)
-                        }
-
-                        "saveNightTheme" -> {
-                            ThemeConfig.saveNightTheme(requireContext(), themeName)
-                        }
-                    }
-                }
-            }
-            cancelButton()
-        }
     }
 
     private fun selectBgAction(isNight: Boolean) {
@@ -377,7 +256,7 @@ class ThemeConfigFragment : PreferenceFragment(),
         val preference = findPreference<Preference>(preferenceKey) ?: return
         when (preferenceKey) {
             PreferKey.barElevation -> preference.summary =
-                getString(R.string.bar_elevation_s, value)
+                getString(R.string.bar_elevation_s, "${value}dp")
 
             PreferKey.fontScale -> {
                 val fontScale = AppContextWrapper.getFontScale(requireContext())

@@ -4,14 +4,23 @@ package io.legado.app.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.ImageButton
+import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.view.menu.SubMenuBuilder
+import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.SearchView
+import androidx.appcompat.widget.Toolbar
 import androidx.core.view.forEach
 import io.legado.app.R
 import io.legado.app.constant.Theme
@@ -45,6 +54,51 @@ fun Menu.applyTint(
         }
     }
     return menu
+}
+
+/**
+ * 透明工具栏上的纯文字 action 菜单项按文字色着色（[applyTint] 只处理图标）。
+ * 直接改 TextView 颜色会被菜单项后续的 textAppearance 覆盖，这里同时给菜单标题套前景色 Span。
+ */
+fun Toolbar.applyActionTextTint(@ColorInt color: Int) {
+    menu.forEach { item ->
+        val title = item.title ?: return@forEach
+        val alreadyTinted = title is Spanned && title.getSpans(
+            0, title.length, ForegroundColorSpan::class.java
+        ).isNotEmpty()
+        if (!alreadyTinted) {
+            item.title = SpannableString(title).apply {
+                setSpan(
+                    ForegroundColorSpan(color),
+                    0, length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+    }
+    fun tint(view: View) {
+        when (view) {
+            is TextView -> view.setTextColor(color)
+            is ViewGroup -> for (i in 0 until view.childCount) tint(view.getChildAt(i))
+        }
+    }
+    val apply: () -> Boolean = {
+        var applied = false
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child is ActionMenuView && child.childCount > 0) {
+                applied = true
+                tint(child)
+            }
+        }
+        applied
+    }
+    if (apply()) return
+    viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+        override fun onGlobalLayout() {
+            if (apply()) viewTreeObserver.removeOnGlobalLayoutListener(this)
+        }
+    })
 }
 
 @SuppressLint("RestrictedApi")

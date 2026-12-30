@@ -27,6 +27,7 @@
     <string name="draw">Aviso</string>
     <string name="edit">Editar</string>
     <string name="delete">Excluir</string>
+    <string name="delete_success">Excluído</string>
     <string name="delete_select_group">Excluir grupo selecionado</string>
     <string name="delete_all">Excluir tudo</string>
     <string name="replace">Substituir</string>
@@ -149,6 +150,8 @@
     <string name="import_local">Importar localmente</string>
     <string name="import_on_line">Importar on-line</string>
     <string name="replace_rule_title">Substituição</string>
+    <string name="replace_rule_empty">Nenhuma regra de substituição</string>
+    <string name="replace_rule_no_match">Nenhuma regra correspondente</string>
     <string name="replace_rule_edit">Editar regra de substituição</string>
     <string name="replace_rule">Modelo</string>
     <string name="replace_to">Substituição</string>
@@ -899,4 +902,9 @@
     <string name="padding_display_cutouts">Padding display cutouts</string>
     <string name="sure_cache_book">是否确认开始缓存？</string>
     <string name="sys_image_picker">系统图片选择器</string>
+    <string name="global_read_aloud_ball_show">Mostrar botão flutuante de leitura em voz alta</string>
+    <string name="action_execute">Executar</string>
+    <string name="backup_selected_count">%1$d/%2$d selecionados</string>
+    <string name="theme_color_custom">Personalizar cores do tema atual</string>
+    <string name="appearance_experiments">Experimentos de aparência</string>
 </resources>

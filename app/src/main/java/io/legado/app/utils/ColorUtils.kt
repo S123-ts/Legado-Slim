@@ -47,12 +47,12 @@ object ColorUtils {
 
     /**
      * 夜间卡片背景：深色底上乘法提亮几乎无效（纯黑乘 1.08 仍为黑），
-     * 亮度提升不足时改为固定加亮，保证卡片与页面有层次。
+     * 与底色对比不足时改为固定加亮，保证卡片与页面有层次。
      */
     @ColorInt
     fun nightCardColor(@ColorInt color: Int): Int {
         val shifted = shiftColor(color, 1.08f)
-        if (Color.red(shifted) - Color.red(color) >= 4) return shifted
+        if (contrastRatio(shifted, color) >= NIGHT_CARD_MIN_CONTRAST) return shifted
         return Color.argb(
             Color.alpha(color),
             (Color.red(color) + NIGHT_CARD_LIFT).coerceAtMost(255),
@@ -61,7 +61,43 @@ object ColorUtils {
         )
     }
 
-    private const val NIGHT_CARD_LIFT = 0x10
+    private const val NIGHT_CARD_LIFT = 0x18
+    private const val NIGHT_CARD_MIN_CONTRAST = 1.25
+
+    /** WCAG 2.x 对比度（忽略 alpha，按不透明色计算） */
+    fun contrastRatio(@ColorInt foreground: Int, @ColorInt background: Int): Double {
+        val l1 = androidx.core.graphics.ColorUtils.calculateLuminance(stripAlpha(foreground))
+        val l2 = androidx.core.graphics.ColorUtils.calculateLuminance(stripAlpha(background))
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    /**
+     * 文字可读性兜底：对比度不足 [minRatio] 时按明度逐步调整（浅底压暗、深底提亮），
+     * 保持色相不变，直到达标或到端点。用于「强调色当文字」等场景。
+     */
+    @ColorInt
+    fun ensureContrast(
+        @ColorInt color: Int,
+        @ColorInt background: Int,
+        minRatio: Double = 5.0
+    ): Int {
+        val fg = stripAlpha(color)
+        val bg = stripAlpha(background)
+        if (contrastRatio(fg, bg) >= minRatio) return fg
+        val lightBg = androidx.core.graphics.ColorUtils.calculateLuminance(bg) >= 0.5
+        val hsv = FloatArray(3)
+        Color.colorToHSV(fg, hsv)
+        val step = if (lightBg) -0.02f else 0.02f
+        var v = hsv[2]
+        repeat(60) {
+            if (v !in 0f..1f) return if (lightBg) Color.BLACK else Color.WHITE
+            hsv[2] = v
+            val candidate = Color.HSVToColor(hsv)
+            if (contrastRatio(candidate, bg) >= minRatio) return candidate
+            v += step
+        }
+        return if (lightBg) Color.BLACK else Color.WHITE
+    }
 
     @ColorInt
     fun invertColor(@ColorInt color: Int): Int {

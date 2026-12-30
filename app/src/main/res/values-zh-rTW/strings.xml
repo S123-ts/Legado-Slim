@@ -21,6 +21,7 @@
     <string name="draw">提醒</string>
     <string name="edit">編輯</string>
     <string name="delete">刪除</string>
+    <string name="delete_success">已刪除</string>
     <string name="delete_select_group">刪除當前分組</string>
     <string name="delete_all">刪除所有</string>
     <string name="replace">取代</string>
@@ -153,6 +154,8 @@
     <string name="import_local">本機匯入</string>
     <string name="import_on_line">網路匯入</string>
     <string name="replace_rule_title">取代管理</string>
+    <string name="replace_rule_empty">暫無取代規則</string>
+    <string name="replace_rule_no_match">沒有符合的規則</string>
     <string name="replace_rule_edit">取代規則編輯</string>
     <string name="replace_rule">取代規則</string>
     <string name="replace_to">取代為</string>
@@ -601,7 +604,8 @@
     <string name="all_read_time">總閱讀時間</string>
     <string name="import_str">匯入</string>
     <string name="export_str">匯出</string>
-    <string name="save_theme_config">儲存主題配置</string>
+    <string name="save_theme_config">儲存為自訂主題</string>
+    <string name="category_entries">入口</string>
     <string name="save_day_theme_summary">儲存白天主題配置以供呼叫和分享</string>
     <string name="save_night_theme_summary">儲存夜間主題配置以供呼叫和分享</string>
     <string name="theme_list">主題列表</string>
@@ -1010,4 +1014,13 @@
     <string name="webview_ssl_error_message">站點憑證驗證失敗，繼續訪問可能洩露登入資訊。是否仍然繼續？</string>
     <string name="import_url_rejected">導入地址被拒絕：僅允許公開的 http(s) 地址</string>
     <string name="encrypted_backup_password_required">該備份含加密設定，請填寫備份密碼後恢復</string>
+    <string name="global_read_aloud_ball_show">顯示全域朗讀懸浮球</string>
+    <string name="all_read_settings">進階閱讀設定</string>
+    <string name="all_aloud_settings">進階聽書設定</string>
+    <string name="category_page_turn">翻頁與手勢</string>
+    <string name="category_touch">觸控與按鍵</string>
+    <string name="action_execute">執行</string>
+    <string name="backup_selected_count">已選 %1$d/%2$d</string>
+    <string name="theme_color_custom">自訂目前主題顏色</string>
+    <string name="appearance_experiments">外觀實驗</string>
 </resources>

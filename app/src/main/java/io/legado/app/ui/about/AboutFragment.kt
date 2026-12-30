@@ -1,21 +1,31 @@
 package io.legado.app.ui.about
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import com.jeremyliao.liveeventbus.LiveEventBus
 import io.legado.app.R
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogEditTextBinding
+import io.legado.app.help.AppFreezeMonitor
 import io.legado.app.help.CrashHandler
+import io.legado.app.help.DispatchersMonitor
 import io.legado.app.help.LogUpload
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.dialogs.alert
+import io.legado.app.lib.prefs.fragment.PreferenceFragment
+import io.legado.app.model.CheckSource
+import io.legado.app.ui.config.CheckSourceConfig
+import io.legado.app.ui.config.DirectLinkUploadConfig
 import io.legado.app.ui.widget.dialog.TextDialog
+import io.legado.app.ui.widget.number.NumberPickerDialog
 import io.legado.app.utils.FileDoc
+import io.legado.app.utils.LogUtils
 import io.legado.app.utils.compress.ZipUtils
 import io.legado.app.utils.createFileIfNotExist
 import io.legado.app.utils.createFolderIfNotExist
@@ -23,6 +33,7 @@ import io.legado.app.utils.delete
 import io.legado.app.utils.externalCache
 import io.legado.app.utils.externalFiles
 import io.legado.app.utils.find
+import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.list
 import io.legado.app.utils.openInputStream
 import io.legado.app.utils.openOutputStream
@@ -34,18 +45,81 @@ import kotlinx.coroutines.delay
 import splitties.init.appCtx
 import java.io.File
 
-class AboutFragment : PreferenceFragmentCompat() {
+class AboutFragment : PreferenceFragment(),
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.about)
+        upDebugSummary(PreferKey.checkSource, CheckSource.summary)
+        upDebugSummary(PreferKey.sourceEditMaxLine, AppConfig.sourceEditMaxLine.toString())
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        when (key) {
+            PreferKey.recordLog -> {
+                AppConfig.recordLog = appCtx.getPrefBoolean(PreferKey.recordLog)
+                LogUtils.upLevel()
+                LogUtils.logDeviceInfo()
+                LiveEventBus.config().enableLogger(AppConfig.recordLog)
+                AppFreezeMonitor.init(appCtx)
+                DispatchersMonitor.init()
+            }
+
+            PreferKey.checkSource -> listView.post {
+                upDebugSummary(PreferKey.checkSource, CheckSource.summary)
+            }
+
+            PreferKey.sourceEditMaxLine -> {
+                upDebugSummary(key, AppConfig.sourceEditMaxLine.toString())
+            }
+        }
+    }
+
+    private fun upDebugSummary(preferenceKey: String, value: String?) {
+        val preference = findPreference<Preference>(preferenceKey) ?: return
+        when (preferenceKey) {
+            PreferKey.sourceEditMaxLine -> preference.summary =
+                if (AppConfig.sourceEditMaxLine == Int.MAX_VALUE) {
+                    getString(R.string.no_limit)
+                } else {
+                    getString(R.string.source_edit_max_line_summary, value)
+                }
+
+            else -> preference.summary = value
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.overScrollMode = View.OVER_SCROLL_NEVER
+        // 调试分组默认隐藏，长按顶部应用卡切换显示
+        findPreference<Preference>("debugCategory")?.isVisible = false
+        requireActivity().findViewById<View>(R.id.ll_about)?.setOnLongClickListener {
+            val debug = findPreference<Preference>("debugCategory") ?: return@setOnLongClickListener false
+            debug.isVisible = !debug.isVisible
+            true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdatePreferences.refreshSummary(this)
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
+        if (AppUpdatePreferences.onPreferenceClick(this, preference.key)) {
+            return true
+        }
         when (preference.key) {
             "mail" -> requireContext().sendMail(getString(R.string.email))
             "license" -> showMdFile(getString(R.string.license), "LICENSE.md")
@@ -56,6 +130,17 @@ class AboutFragment : PreferenceFragmentCompat() {
             "saveLog" -> saveLog()
             "uploadLog" -> uploadLog()
             "createHeapDump" -> createHeapDump()
+            PreferKey.sourceEditMaxLine -> NumberPickerDialog(requireContext())
+                .setTitle(getString(R.string.source_edit_text_max_line))
+                .setMaxValue(Int.MAX_VALUE)
+                .setMinValue(10)
+                .setValue(AppConfig.sourceEditMaxLine)
+                .show {
+                    AppConfig.sourceEditMaxLine = it
+                }
+
+            PreferKey.checkSource -> showDialogFragment<CheckSourceConfig>()
+            PreferKey.uploadRule -> showDialogFragment<DirectLinkUploadConfig>()
         }
         return super.onPreferenceTreeClick(preference)
     }
@@ -95,7 +180,7 @@ class AboutFragment : PreferenceFragmentCompat() {
     private fun saveLog() {
         Coroutine.async {
             if (!AppConfig.recordLog) {
-                appCtx.toastOnUi("未开启日志记录，请去其他设置里打开记录日志")
+                appCtx.toastOnUi("未开启日志记录，请长按顶部应用卡展开调试设置后打开记录日志")
                 delay(3000)
             }
             val doc = logOutputDir()
@@ -155,7 +240,7 @@ class AboutFragment : PreferenceFragmentCompat() {
     private fun createHeapDump() {
         Coroutine.async {
             if (!AppConfig.recordHeapDump) {
-                appCtx.toastOnUi("未开启堆转储记录，请去其他设置里打开记录堆转储")
+                appCtx.toastOnUi("未开启堆转储记录，请长按顶部应用卡展开调试设置后打开记录堆转储")
                 delay(3000)
             }
             appCtx.toastOnUi("开始创建堆转储")

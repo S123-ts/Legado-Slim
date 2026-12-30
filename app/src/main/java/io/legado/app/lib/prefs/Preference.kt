@@ -16,10 +16,11 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.preference.PreferenceViewHolder
 import io.legado.app.R
-import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.bottomBackground
+import io.legado.app.lib.theme.cardBackgroundColor
+import io.legado.app.lib.theme.errorTextColor
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.lib.theme.getSecondaryTextColor
 import io.legado.app.utils.ColorUtils
@@ -31,11 +32,13 @@ open class Preference(context: Context, attrs: AttributeSet) :
 
     private var onLongClick: ((preference: Preference) -> Boolean)? = null
     private val isBottomBackground: Boolean
+    private val isDanger: Boolean
 
     init {
         layoutResource = R.layout.view_preference
         val typedArray = context.obtainStyledAttributes(attrs, R.styleable.Preference)
         isBottomBackground = typedArray.getBoolean(R.styleable.Preference_isBottomBackground, false)
+        isDanger = typedArray.getBoolean(R.styleable.Preference_isDanger, false)
         typedArray.recycle()
     }
 
@@ -51,7 +54,8 @@ open class Preference(context: Context, attrs: AttributeSet) :
             viewId: Int? = null,
             weightWidth: Int = 0,
             weightHeight: Int = 0,
-            isBottomBackground: Boolean = false
+            isBottomBackground: Boolean = false,
+            isDanger: Boolean = false
         ): T? {
             if (viewHolder == null) return null
             val tvTitle = viewHolder.findViewById(R.id.preference_title) as? TextView
@@ -65,16 +69,21 @@ open class Preference(context: Context, attrs: AttributeSet) :
                 tvSummary.isGone = summary.isNullOrEmpty()
             }
             if (isBottomBackground && !viewHolder.itemView.isInEditMode) {
-                val isLight = ColorUtils.isColorLight(context.bottomBackground)
+                val isLight = ColorUtils.isColorLight(cardBaseColor(context, true))
                 val pTextColor = context.getPrimaryTextColor(isLight)
                 tvTitle?.setTextColor(pTextColor)
                 val sTextColor = context.getSecondaryTextColor(isLight)
                 tvSummary?.setTextColor(sTextColor)
             }
+            if (isDanger && !viewHolder.itemView.isInEditMode) {
+                val dangerColor = context.errorTextColor
+                tvTitle?.setTextColor(dangerColor)
+                tvSummary?.setTextColor(dangerColor)
+            }
             val iconView = viewHolder.findViewById(R.id.preference_icon)
             if (iconView is ImageView) {
                 iconView.setImageDrawable(icon)
-                iconView.setColorFilter(context.accentColor)
+                iconView.setColorFilter(if (isDanger) context.errorTextColor else context.accentColor)
                 val targetVisible = icon != null
                 if (iconView.isVisible != targetVisible) {
                     iconView.animate().cancel()
@@ -134,23 +143,40 @@ open class Preference(context: Context, attrs: AttributeSet) :
         private const val CARD_MARGIN_H_DP = 6f
         private const val CARD_MARGIN_V_DP = 2f
 
-        /** 统一设置项卡片圆角背景（主题色派生 + 水波纹），底部弹窗内按底部背景派生。 */
+        /**
+         * 宿主页面 / 面板的卡片基色：由 [io.legado.app.lib.prefs.fragment.PreferenceFragment] 在
+         * 视图创建时按宿主入栈（设置页取页面底色，阅读页底部面板取面板底色），
+         * 视图销毁时按宿主出栈——阅读页停留在后台时打开 ConfigActivity 不会清掉面板的宿主色；
+         * 栈空时回退 [Context.backgroundColor] / [Context.bottomBackground]。
+         */
+        private val hostCardBaseStack = ArrayList<Pair<Any, Int>>()
+
+        val hostCardBaseColor: Int?
+            get() = hostCardBaseStack.lastOrNull()?.second
+
+        fun pushHostCardBaseColor(owner: Any, color: Int) {
+            hostCardBaseStack.removeAll { it.first === owner }
+            hostCardBaseStack.add(owner to color)
+        }
+
+        fun removeHostCardBaseColor(owner: Any) {
+            hostCardBaseStack.removeAll { it.first === owner }
+        }
+
+        internal fun cardBaseColor(context: Context, isBottomBackground: Boolean): Int {
+            hostCardBaseColor?.let { return it }
+            return if (isBottomBackground) context.bottomBackground else context.backgroundColor
+        }
+
+        /** 统一设置项卡片圆角背景（宿主底色派生 + 水波纹）。 */
         fun applyCardBackground(
             context: Context,
             itemView: View,
             isBottomBackground: Boolean = false,
         ) {
             val density = context.resources.displayMetrics.density
-            val baseColor = if (isBottomBackground) {
-                context.bottomBackground
-            } else {
-                context.backgroundColor
-            }
-            val cardColor = if (AppConfig.isNightTheme) {
-                ColorUtils.nightCardColor(baseColor)
-            } else {
-                ColorUtils.shiftColor(baseColor, 0.97f)
-            }
+            val baseColor = cardBaseColor(context, isBottomBackground)
+            val cardColor = context.cardBackgroundColor(baseColor)
             val content = GradientDrawable().apply {
                 cornerRadius = CARD_RADIUS_DP * density
                 setColor(cardColor)
@@ -187,7 +213,8 @@ open class Preference(context: Context, attrs: AttributeSet) :
     open fun onBindView(holder: PreferenceViewHolder) {
         bindView<View>(
             context, holder, icon, title, summary,
-            isBottomBackground = isBottomBackground
+            isBottomBackground = isBottomBackground,
+            isDanger = isDanger
         )
     }
 

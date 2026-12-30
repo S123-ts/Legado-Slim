@@ -5,7 +5,7 @@
     app:allowDividerBelow="false">
 
     <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/category_read_content"
+        android:title="@string/category_read_plain"
         app:allowDividerAbove="false"
         app:allowDividerBelow="false"
         app:iconSpaceReserved="false"
@@ -13,32 +13,20 @@
 
         <io.legado.app.lib.prefs.Preference
             android:icon="@drawable/ic_interface_setting"
-            android:key="readConfig"
-            android:title="@string/read_setting"
+            android:key="readAloudConfig"
+            android:title="@string/read_and_aloud"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_read_aloud"
-            android:key="aloudConfig"
-            android:title="@string/aloud_setting"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_source"
-            android:key="bookSourceManage"
-            android:title="@string/book_source_manage"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_source"
-            android:key="txtTocRuleManage"
-            android:title="@string/txt_toc_rule"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_replace"
+            android:icon="@drawable/ic_find_replace"
             android:key="replaceManage"
             android:title="@string/replace_purify"
+            app:iconSpaceReserved="false" />
+
+        <io.legado.app.lib.prefs.Preference
+            android:icon="@drawable/ic_history"
+            android:key="readRecord"
+            android:title="@string/read_record"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
@@ -47,10 +35,25 @@
             android:title="@string/bookmark"
             app:iconSpaceReserved="false" />
 
+    </io.legado.app.lib.prefs.PreferenceCategory>
+
+    <io.legado.app.lib.prefs.PreferenceCategory
+        android:title="@string/category_content_tools"
+        app:allowDividerAbove="false"
+        app:allowDividerBelow="false"
+        app:iconSpaceReserved="false"
+        app:layout="@layout/view_preference_category">
+
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_history"
-            android:key="readRecord"
-            android:title="@string/read_record"
+            android:icon="@drawable/ic_cfg_source"
+            android:key="bookSourceManage"
+            android:title="@string/book_source_manage"
+            app:iconSpaceReserved="false" />
+
+        <io.legado.app.lib.prefs.Preference
+            android:icon="@drawable/ic_toc"
+            android:key="txtTocRuleManage"
+            android:title="@string/txt_toc_rule"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
@@ -62,35 +65,20 @@
     </io.legado.app.lib.prefs.PreferenceCategory>
 
     <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/category_appearance"
+        android:title="@string/category_appearance_service"
         app:allowDividerAbove="false"
         app:allowDividerBelow="false"
         app:iconSpaceReserved="false"
         app:layout="@layout/view_preference_category">
 
-        <io.legado.app.lib.prefs.NameListPreference
-            android:defaultValue="0"
-            android:entries="@array/theme_mode"
-            android:entryValues="@array/theme_mode_v"
-            android:icon="@drawable/ic_cfg_theme"
-            android:key="themeMode"
-            android:title="@string/theme_mode"
-            app:iconSpaceReserved="false" />
-
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_theme"
+            android:icon="@drawable/ic_palette"
             android:key="theme_setting"
-            android:title="@string/theme_setting"
+            android:title="@string/theme_appearance"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_other"
-            android:key="rankSetting"
-            android:title="@string/rank_setting"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_network_check"
+            android:icon="@drawable/ic_web_outline"
             android:key="readerWeb"
             android:title="@string/reader_web"
             app:iconSpaceReserved="false" />
@@ -98,55 +86,28 @@
     </io.legado.app.lib.prefs.PreferenceCategory>
 
     <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/category_system"
+        android:title="@string/category_system_about"
         app:allowDividerAbove="false"
         app:allowDividerBelow="false"
         app:iconSpaceReserved="false"
         app:layout="@layout/view_preference_category">
 
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_cfg_other"
+            android:icon="@drawable/ic_settings"
             android:key="setting"
-            android:title="@string/other_setting"
+            android:title="@string/general_setting"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_import"
+            android:icon="@drawable/ic_restore"
             android:key="backup_restore"
             android:title="@string/backup_restore"
-            app:iconSpaceReserved="false" />
-
-    </io.legado.app.lib.prefs.PreferenceCategory>
-
-    <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/category_update_about"
-        app:allowDividerAbove="false"
-        app:allowDividerBelow="false"
-        app:iconSpaceReserved="false"
-        app:layout="@layout/view_preference_category">
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_refresh_black_24dp"
-            android:key="app_update"
-            android:title="@string/app_update"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_refresh_black_24dp"
-            android:key="booksource_update"
-            android:title="@string/booksource_update"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:icon="@drawable/ic_description"
-            android:key="update_log"
-            android:title="@string/update_log"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
             android:icon="@drawable/ic_cfg_about"
             android:key="about"
-            android:title="@string/about"
+            android:title="@string/about_and_update"
             app:iconSpaceReserved="false" />
 
     </io.legado.app.lib.prefs.PreferenceCategory>
@@ -155,6 +116,7 @@
         android:icon="@drawable/ic_exit"
         android:key="exit"
         android:title="@string/exit"
-        app:iconSpaceReserved="false" />
+        app:iconSpaceReserved="false"
+        app:isDanger="true" />
 
 </androidx.preference.PreferenceScreen>

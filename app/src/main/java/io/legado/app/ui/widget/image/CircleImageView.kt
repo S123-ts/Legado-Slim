@@ -198,7 +198,17 @@ class CircleImageView @JvmOverloads constructor(
         text?.let {
             textPaint.color = textColor
             textPaint.isFakeBoldText = textBold
-            textPaint.textSize = 15f.spToPx()
+            var textSize = 15f.spToPx()
+            textPaint.textSize = textSize
+            // 圆片宽度固定，多字（如「微信读书」）时按可用宽度等比缩字号，避免被裁
+            val available = width - paddingLeft - paddingRight - 4f.spToPx()
+            if (available > 0) {
+                val textWidth = textPaint.measureText(it)
+                if (textWidth > available) {
+                    textSize = (textSize * available / textWidth).coerceAtLeast(9f.spToPx())
+                    textPaint.textSize = textSize
+                }
+            }
             val fm = textPaint.fontMetrics
             canvas.drawText(
                 it,

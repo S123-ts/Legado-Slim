@@ -30,11 +30,10 @@ import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.transparentNavBar
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.activity
+import io.legado.app.utils.applyActionTextTint
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.setOnApplyWindowInsetsListenerCompat
-import splitties.views.bottomPadding
-import splitties.views.topPadding
 
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 class TitleBar @JvmOverloads constructor(
@@ -181,11 +180,15 @@ class TitleBar @JvmOverloads constructor(
             if (fitStatusBar || fitNavigationBar) {
                 setOnApplyWindowInsetsListenerCompat { _, windowInsets ->
                     val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                    if (fitStatusBar) {
-                        topPadding = insets.top
-                    }
-                    if (fitNavigationBar) {
-                        bottomPadding = insets.bottom
+                    val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                    val left = maxOf(insets.left, cutout.left)
+                    val right = maxOf(insets.right, cutout.right)
+                    val top = if (fitStatusBar) maxOf(insets.top, cutout.top) else paddingTop
+                    val bottom = if (fitNavigationBar) insets.bottom else paddingBottom
+                    if (paddingLeft != left || paddingTop != top ||
+                        paddingRight != right || paddingBottom != bottom
+                    ) {
+                        setPadding(left, top, right, bottom)
                     }
                     windowInsets
                 }
@@ -246,6 +249,7 @@ class TitleBar @JvmOverloads constructor(
         toolbar.menu.forEach { item ->
             (item.actionView as? SearchView)?.applyTint(color)
         }
+        toolbar.applyActionTextTint(color)
     }
 
     fun setNavigationOnClickListener(clickListener: ((View) -> Unit)) {

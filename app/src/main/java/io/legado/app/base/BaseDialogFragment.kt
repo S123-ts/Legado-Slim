@@ -58,9 +58,13 @@ abstract class BaseDialogFragment(
             // 修改gravity的时机一般在子类的onStart方法中, 因此需要在onStart之后执行.
             lifecycle.addObserver(LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_START) {
-                    when (dialog?.window?.attributes?.gravity) {
-                        Gravity.TOP -> view?.setBackgroundResource(R.drawable.bg_eink_border_bottom)
-                        Gravity.BOTTOM -> view?.setBackgroundResource(R.drawable.bg_eink_border_top)
+                    // 底部面板常带 CENTER_HORIZONTAL（0x51），按位判断避免落到四边边框分支
+                    val gravity = dialog?.window?.attributes?.gravity ?: 0
+                    when {
+                        gravity == Gravity.TOP ->
+                            view?.setBackgroundResource(R.drawable.bg_eink_border_bottom)
+                        (gravity and Gravity.BOTTOM) == Gravity.BOTTOM ->
+                            view?.setBackgroundResource(R.drawable.bg_eink_border_top)
                         else -> {
                             val padding = 2.dpToPx();
                             view?.setPadding(padding, padding, padding, padding)

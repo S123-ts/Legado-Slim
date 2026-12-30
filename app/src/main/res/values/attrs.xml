@@ -3,6 +3,7 @@
 
     <attr name="radius" format="dimension" />
     <attr name="isBottomBackground" format="boolean" />
+    <attr name="isDanger" format="boolean" />
     <attr name="themeMode" format="enum">
         <enum name="dark" value="1" />
         <enum name="light" value="2" />
@@ -203,6 +204,7 @@
 
     <declare-styleable name="Preference">
         <attr name="isBottomBackground" />
+        <attr name="isDanger" />
     </declare-styleable>
 
     <!--斜角标签-->

@@ -10,6 +10,7 @@ import android.graphics.Picture
 import android.os.Build
 import android.text.Spanned
 import android.text.style.ImageSpan
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.GONE
@@ -20,6 +21,8 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EdgeEffect
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Spinner
@@ -446,6 +449,25 @@ fun View.applyNavigationBarPadding(withInitialPadding: Boolean = false) {
         bottomPadding = initialPadding + windowInsets.navigationBarHeight
         windowInsets
     }
+}
+
+/** 宽屏（平板 / 折叠屏展开态）下把内容根限宽 [maxWidthDp] 并水平居中，避免设置页整行过长。 */
+fun View.applyMaxContentWidth(maxWidthDp: Int = 640) {
+    val maxWidth = maxWidthDp.dpToPx()
+    val screenWidth = resources.displayMetrics.widthPixels
+    if (screenWidth <= maxWidth) return
+    val lp = layoutParams ?: return
+    lp.width = maxWidth
+    when (lp) {
+        is FrameLayout.LayoutParams -> lp.gravity = Gravity.CENTER_HORIZONTAL
+        is LinearLayout.LayoutParams -> lp.gravity = Gravity.CENTER_HORIZONTAL
+        is ViewGroup.MarginLayoutParams -> {
+            val margin = (screenWidth - maxWidth) / 2
+            lp.marginStart = margin
+            lp.marginEnd = margin
+        }
+    }
+    layoutParams = lp
 }
 
 fun View.applyNavigationBarMargin(withInitialMargin: Boolean = false) {

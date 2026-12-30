@@ -2,9 +2,12 @@ package io.legado.app.lib.prefs
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -14,11 +17,15 @@ import androidx.preference.PreferenceViewHolder
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
+import io.legado.app.help.config.AppConfig
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemIconPreferenceBinding
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.lib.theme.backgroundColor
+import io.legado.app.utils.ColorUtils
+import io.legado.app.utils.dpToPx
 import io.legado.app.utils.getCompatDrawable
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
@@ -130,11 +137,47 @@ class IconListPreference(context: Context, attrs: AttributeSet) : ListPreference
 
         override fun onStart() {
             super.onStart()
-            setLayout(0.8f, ViewGroup.LayoutParams.WRAP_CONTENT)
+            val window = dialog?.window ?: return
+            if (AppConfig.isEInkMode) {
+                setLayout(0.8f, ViewGroup.LayoutParams.WRAP_CONTENT)
+                return
+            }
+            window.setBackgroundDrawableResource(R.color.transparent)
+            window.decorView.setPadding(0, 0, 0, 0)
+            val attr = window.attributes
+            attr.gravity = Gravity.BOTTOM
+            attr.dimAmount = 0.35f
+            window.attributes = attr
+            window.setWindowAnimations(R.style.DialogAnimBottomSheet)
+            val ta = requireContext().theme.obtainStyledAttributes(
+                intArrayOf(
+                    android.R.attr.listPreferredItemHeight,
+                    androidx.appcompat.R.attr.actionBarSize
+                )
+            )
+            val itemHeight = ta.getDimensionPixelSize(0, 56.dpToPx())
+            val barHeight = ta.getDimensionPixelSize(1, 56.dpToPx())
+            ta.recycle()
+            val rows = dialogEntryValues?.size ?: 0
+            val maxHeight = (resources.displayMetrics.heightPixels * 0.7f).toInt()
+            val height = (rows * itemHeight + barHeight)
+                .coerceIn(barHeight + itemHeight, maxHeight)
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, height)
         }
 
         override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-            binding.toolBar.setBackgroundColor(primaryColor)
+            if (!AppConfig.isEInkMode) {
+                val bgColor = requireContext().backgroundColor
+                val radius = 24.dpToPx().toFloat()
+                view.background = GradientDrawable().apply {
+                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                    setColor(
+                        if (AppConfig.isNightTheme) ColorUtils.nightCardColor(bgColor) else bgColor
+                    )
+                }
+            }
+            binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+            binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
             binding.toolBar.setTitle(R.string.change_icon)
             binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
             val adapter = Adapter(requireContext())

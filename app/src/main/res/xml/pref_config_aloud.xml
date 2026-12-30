@@ -3,19 +3,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/aloud_config"
+        android:title="@string/aloud_setting"
         app:allowDividerAbove="false"
         app:allowDividerBelow="false"
-        app:iconSpaceReserved="false">
+        app:iconSpaceReserved="false"
+        app:layout="@layout/view_preference_category">
 
-        <io.legado.app.lib.prefs.Preference
+        <io.legado.app.lib.prefs.CapsulePreference
             android:title="@string/speak_engine"
-            android:summary="TTS"
             android:key="appTtsEngine"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
             android:title="@string/sys_tts_config"
+            android:summary="@string/sys_tts_config_summary"
             android:key="sysTtsConfig"
             app:iconSpaceReserved="false" />
 
@@ -27,70 +28,22 @@
             android:entryValues="@array/read_aloud_start_values"
             app:iconSpaceReserved="false" />
 
+        <io.legado.app.lib.prefs.NameListPreference
+            android:key="systemSpeechPunctuation"
+            android:title="@string/system_speech_punctuation"
+            android:defaultValue="auto"
+            android:entries="@array/system_speech_punctuation_entries"
+            android:entryValues="@array/system_speech_punctuation_values"
+            app:iconSpaceReserved="false" />
+
         <io.legado.app.lib.prefs.Preference
             android:key="readAloudControls"
             android:title="@string/read_aloud_controls"
             app:iconSpaceReserved="false" />
 
-    </io.legado.app.lib.prefs.PreferenceCategory>
-
-    <io.legado.app.lib.prefs.PreferenceCategory
-        android:title="@string/advanced_settings"
-        app:allowDividerAbove="false"
-        app:allowDividerBelow="false"
-        app:iconSpaceReserved="false"
-        app:layout="@layout/view_preference_category">
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:key="ignoreAudioFocus"
-            android:title="@string/ignore_audio_focus_title" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:key="pauseReadAloudWhilePhoneCalls"
-            android:title="@string/pause_read_aloud_while_phone_calls_title" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:title="@string/read_aloud_wake_lock"
-            android:key="readAloudWakeLock"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:title="@string/pref_media_button_per_next"
-            android:key="mediaButtonPerNext"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:title="@string/read_aloud_by_page"
-            android:key="readAloudByPage"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:key="readAloudFollowManualPage"
-            android:title="@string/read_aloud_follow_manual_page"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:title="@string/stream_read_aloud_audio"
-            android:key="streamReadAloudAudio"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="true"
-            android:key="mediaButtonOnExit"
-            android:title="@string/media_button_on_exit_title"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.SwitchPreference
-            android:defaultValue="false"
-            android:key="readAloudByMediaButton"
-            android:title="@string/read_aloud_by_media_button_title"
+        <io.legado.app.lib.prefs.Preference
+            android:key="aloudAdvanced"
+            android:title="@string/all_aloud_settings"
             app:iconSpaceReserved="false" />
 
     </io.legado.app.lib.prefs.PreferenceCategory>

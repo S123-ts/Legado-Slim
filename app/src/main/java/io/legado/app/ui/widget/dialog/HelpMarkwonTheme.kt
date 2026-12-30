@@ -3,6 +3,7 @@ package io.legado.app.ui.widget.dialog
 import android.content.Context
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.lib.theme.accentColor
+import io.legado.app.lib.theme.accentTextColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
@@ -15,6 +16,7 @@ internal object HelpMarkwonTheme {
 
     fun plugin(context: Context): MarkwonPlugin {
         val accentColor = context.accentColor
+        val accentTextColor = context.accentTextColor
         val textColor = ThemeStore.textColorPrimary(context)
         return object : AbstractMarkwonPlugin() {
             override fun configureTheme(builder: MarkwonTheme.Builder) {
@@ -31,7 +33,7 @@ internal object HelpMarkwonTheme {
                     .blockQuoteColor(accentColor)
                     .blockQuoteWidth(3.dpToPx())
                     .listItemColor(accentColor)
-                    .linkColor(accentColor)
+                    .linkColor(accentTextColor)
                     .thematicBreakColor(surfaceColor(context, 0.18f))
             }
         }

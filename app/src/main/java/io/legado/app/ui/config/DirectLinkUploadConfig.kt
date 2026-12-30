@@ -1,43 +1,40 @@
 package io.legado.app.ui.config
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.widget.Toolbar
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.databinding.DialogDirectLinkUploadConfigBinding
 import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.SourceSharePassphrase
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.dialogs.selector
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.GSON
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.getClipText
 import io.legado.app.utils.sendToClip
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import splitties.init.appCtx
 import splitties.views.onClick
 
-class DirectLinkUploadConfig : BaseDialogFragment(R.layout.dialog_direct_link_upload_config),
+class DirectLinkUploadConfig : AppBottomSheetDialogFragment(R.layout.dialog_direct_link_upload_config),
     Toolbar.OnMenuItemClickListener {
 
     private val binding by viewBinding(DialogDirectLinkUploadConfigBinding::bind)
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
+    override val heightRatio: Float = 0.75f
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.inflateMenu(R.menu.direct_link_upload_config)
-        binding.toolBar.menu.applyTint(requireContext())
+        binding.toolBar.menu.applyTint(requireContext(), transparentBar = true)
         binding.toolBar.setOnMenuItemClickListener(this)
         upView(DirectLinkUpload.getRule())
         binding.tvCancel.onClick {

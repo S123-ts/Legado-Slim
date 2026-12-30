@@ -10,7 +10,7 @@ import io.legado.app.utils.showDialogFragment
 
 /**
  * 「检查更新 / 更新日志」两个入口的共用逻辑。
- * 入口在设置的「我的」页「更新与关于」分组（`MyFragment` 加载），关于页不再保留这两项。
+ * 入口在「我的」——「关于与更新」（`AboutActivity` 加载）。
  */
 object AppUpdatePreferences {
 

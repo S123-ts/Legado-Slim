@@ -1,38 +1,39 @@
 package io.legado.app.ui.config
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.base.adapter.ItemViewHolder
 import io.legado.app.base.adapter.RecyclerAdapter
 import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemThemeConfigBinding
 import io.legado.app.help.config.ThemeConfig
 import io.legado.app.lib.dialogs.alert
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.ui.widget.recycler.VerticalDivider
 import io.legado.app.utils.*
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
-class ThemeListDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
+class ThemeListDialog : AppBottomSheetDialogFragment(R.layout.dialog_recycler_view),
     Toolbar.OnMenuItemClickListener {
 
     private val binding by viewBinding(DialogRecyclerViewBinding::bind)
     private val adapter by lazy { Adapter(requireContext()) }
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, 0.9f)
-    }
+    override val heightRatio: Float = 0.75f
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.toolBar.setTitle(R.string.theme_list)
         initView()
         initMenu()
@@ -48,7 +49,8 @@ class ThemeListDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
     private fun initMenu() = binding.run {
         toolBar.setOnMenuItemClickListener(this@ThemeListDialog)
         toolBar.inflateMenu(R.menu.theme_list)
-        toolBar.menu.applyTint(requireContext())
+        toolBar.menu.applyTint(requireContext(), transparentBar = true)
+        toolBar.applyActionTextTint(ThemeStore.textColorPrimary(requireContext()))
     }
 
     fun initData() {
@@ -100,6 +102,20 @@ class ThemeListDialog : BaseDialogFragment(R.layout.dialog_recycler_view),
         ) {
             binding.apply {
                 tvName.text = item.themeName
+                bindColorDot(vPrimary, item.primaryColor)
+                bindColorDot(vAccent, item.accentColor)
+                bindColorDot(vBackground, item.backgroundColor)
+                bindColorDot(vBottomBackground, item.bottomBackground)
+            }
+        }
+
+        private fun bindColorDot(view: View, colorStr: String) {
+            val color = runCatching { colorStr.toColorInt() }.getOrDefault(Color.GRAY)
+            val stroke = ColorUtils.withAlpha(ThemeStore.textColorPrimary(context), 0.25f)
+            view.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+                setStroke(1.dpToPx(), stroke)
             }
         }
 

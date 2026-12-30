@@ -117,6 +117,8 @@ class BackupConfigFragment : PreferenceFragment(),
         addPreferencesFromResource(R.xml.pref_config_backup)
         upPreferenceSummary(PreferKey.backupPath, getPrefString(PreferKey.backupPath))
         updateAutoBackupSummary()
+        updateContentSummary()
+        updateRestoreIgnoreSummary()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -275,6 +277,7 @@ class BackupConfigFragment : PreferenceFragment(),
             }
             onDismiss {
                 BackupConfig.saveIgnoreConfig()
+                updateRestoreIgnoreSummary()
             }
         }
     }
@@ -289,8 +292,21 @@ class BackupConfigFragment : PreferenceFragment(),
             }
             onDismiss {
                 BackupConfig.saveIgnoreConfig()
+                updateContentSummary()
             }
         }
+    }
+
+    private fun updateContentSummary() {
+        val selected = BackupConfig.contentKeys.count { BackupConfig.contentIsEnabled(it) }
+        findPreference<Preference>(PreferKey.backupContent)?.summary =
+            getString(R.string.backup_selected_count, selected, BackupConfig.contentKeys.size)
+    }
+
+    private fun updateRestoreIgnoreSummary() {
+        val selected = BackupConfig.ignoreKeys.count { BackupConfig.ignoreConfig[it] == true }
+        findPreference<Preference>(PreferKey.restoreIgnore)?.summary =
+            getString(R.string.backup_selected_count, selected, BackupConfig.ignoreKeys.size)
     }
 
 

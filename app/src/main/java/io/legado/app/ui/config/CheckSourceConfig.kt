@@ -1,34 +1,29 @@
 package io.legado.app.ui.config
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.PreferKey
 import io.legado.app.databinding.DialogCheckSourceConfigBinding
-import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.model.CheckSource
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.putPrefString
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import splitties.views.onClick
 
-class CheckSourceConfig : BaseDialogFragment(R.layout.dialog_check_source_config) {
+class CheckSourceConfig : AppBottomSheetDialogFragment(R.layout.dialog_check_source_config) {
 
     private val binding by viewBinding(DialogCheckSourceConfigBinding::bind)
 
     //允许的最小超时时间，秒
     private val minTimeout = 0L
 
-    override fun onStart() {
-        super.onStart()
-        setLayout(0.9f, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(Color.TRANSPARENT)
+        binding.toolBar.setTitleTextColor(ThemeStore.textColorPrimary(requireContext()))
         binding.run {
             fun disableInfoSection() {
                 checkInfo.isChecked = false

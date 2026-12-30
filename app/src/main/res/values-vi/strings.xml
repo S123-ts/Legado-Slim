@@ -27,6 +27,7 @@
     <string name="draw">Cảnh báo</string>
     <string name="edit">Chỉnh sửa</string>
     <string name="delete">Xóa</string>
+    <string name="delete_success">Đã xóa</string>
     <string name="delete_select_group">Xóa nhóm đã chọn</string>
     <string name="delete_all">Xóa tất cả</string>
     <string name="replace">Thay thế</string>
@@ -146,6 +147,8 @@
     <string name="import_local">Nhập từ máy</string>
     <string name="import_on_line">Nhập trực tuyến</string>
     <string name="replace_rule_title">Thay thế</string>
+    <string name="replace_rule_empty">Chưa có quy tắc thay thế</string>
+    <string name="replace_rule_no_match">Không có quy tắc phù hợp</string>
     <string name="replace_rule_edit">Sửa quy tắc thay thế</string>
     <string name="replace_rule">Mẫu</string>
     <string name="replace_to">Thay thế</string>
@@ -884,13 +887,18 @@
     <string name="read_aloud_read_phone_state_permission_rationale">Đọc cần đọc trạng thái điện thoại để thực hiện chức năng tạm dừng đọc trong khi gọi</string>
     <string name="read_aloud_by_media_button_title">Nút tai nghe bắt đầu đọc</string>
     <string name="read_aloud_by_media_button_summary">Bắt đầu đọc bằng nút tai nghe</string>
-    <string name="group_sources_by_domain">按域名分组显示</string>
+    <string name="group_sources_by_domain">Nhóm nguồn theo tên miền</string>
     <string name="theme_config">Cấu hình chủ đề</string>
     <string name="menu_download_after">Tải xuống chương tiếp theo</string>
     <string name="menu_download_all">Tải xuống tất cả các chương</string>
     <string name="refresh_explore">Làm mới khám phá</string>
     <string name="padding_display_cutouts">Đệm các phần cắt hiển thị</string>
     <string name="play_mode">Chế độ phát</string>
-    <string name="sure_cache_book">是否确认开始缓存？</string>
-    <string name="sys_image_picker">系统图片选择器</string>
+    <string name="sure_cache_book">Xác nhận bắt đầu lưu đệm?</string>
+    <string name="sys_image_picker">Trình chọn ảnh hệ thống</string>
+    <string name="global_read_aloud_ball_show">Hiển thị nút nổi đọc to</string>
+    <string name="action_execute">Thực hiện</string>
+    <string name="backup_selected_count">Đã chọn %1$d/%2$d</string>
+    <string name="theme_color_custom">Tùy chỉnh màu chủ đề hiện tại</string>
+    <string name="appearance_experiments">Thí nghiệm giao diện</string>
 </resources>

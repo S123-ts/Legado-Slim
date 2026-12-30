@@ -17,9 +17,13 @@ import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.EventBus
 import io.legado.app.databinding.ActivityConfigBinding
+import io.legado.app.ui.book.read.config.AloudAdvancedConfigFragment
 import io.legado.app.ui.book.read.config.AloudConfigFragment
+import io.legado.app.ui.book.read.config.ReadAdvancedConfigFragment
 import io.legado.app.ui.book.read.config.ReadConfigFragment
 import io.legado.app.ui.main.rank.RankModule
+import io.legado.app.utils.applyMaxContentWidth
+import io.legado.app.utils.applyNavigationBarPadding
 import io.legado.app.utils.observeEvent
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 
@@ -35,6 +39,8 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
     private var searchResults: List<PreferenceSearchResult> = emptyList()
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
+        binding.root.applyMaxContentWidth()
+        binding.searchResultList.applyNavigationBarPadding()
         searchAdapter = ArrayAdapter(this, R.layout.item_config_search, mutableListOf<String>())
         binding.searchResultList.adapter = searchAdapter
         binding.searchResultList.setOnItemClickListener { _, _, position, _ ->
@@ -58,9 +64,14 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
         }
         when (val configTag = intent.getStringExtra("configTag")) {
             ConfigTag.OTHER_CONFIG -> replaceFragment<OtherConfigFragment>(configTag)
+            ConfigTag.ADVANCED_CONFIG -> replaceFragment<AdvancedConfigFragment>(configTag)
             ConfigTag.READ_CONFIG -> replaceFragment<ReadConfigFragment>(configTag)
+            ConfigTag.READ_ALOUD_CONFIG -> replaceFragment<ReadAloudConfigFragment>(configTag)
+            ConfigTag.READ_ADVANCED_CONFIG -> replaceFragment<ReadAdvancedConfigFragment>(configTag)
             ConfigTag.ALOUD_CONFIG -> replaceFragment<AloudConfigFragment>(configTag)
+            ConfigTag.ALOUD_ADVANCED_CONFIG -> replaceFragment<AloudAdvancedConfigFragment>(configTag)
             ConfigTag.THEME_CONFIG -> replaceFragment<ThemeConfigFragment>(configTag)
+            ConfigTag.THEME_COLOR_CONFIG -> replaceFragment<ThemeColorConfigFragment>(configTag)
             ConfigTag.BACKUP_CONFIG -> replaceFragment<BackupConfigFragment>(configTag)
             ConfigTag.COVER_CONFIG -> replaceFragment<CoverConfigFragment>(configTag)
             ConfigTag.COVER_FONT_CONFIG -> replaceFragment<CoverFontConfigFragment>(configTag)

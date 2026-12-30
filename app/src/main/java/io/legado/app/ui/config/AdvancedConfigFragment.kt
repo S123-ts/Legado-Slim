@@ -1,0 +1,373 @@
+package io.legado.app.ui.config
+
+import android.annotation.SuppressLint
+import android.content.ComponentName
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import androidx.core.app.NotificationManagerCompat
+import androidx.fragment.app.activityViewModels
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import io.legado.app.R
+import io.legado.app.constant.EventBus
+import io.legado.app.constant.PreferKey
+import io.legado.app.databinding.DialogEditCodeBinding
+import io.legado.app.databinding.DialogEditTextBinding
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.lib.dialogs.alert
+import io.legado.app.lib.prefs.SwitchPreference
+import io.legado.app.lib.prefs.fragment.PreferenceFragment
+import io.legado.app.lib.theme.WallpaperTheme
+import io.legado.app.lib.theme.primaryColor
+import io.legado.app.model.ImageProvider
+import io.legado.app.receiver.SharedReceiverActivity
+import io.legado.app.service.AutoTaskScheduler
+import io.legado.app.ui.autoTask.AutoTaskActivity
+import io.legado.app.ui.file.HandleFileContract
+import io.legado.app.ui.main.rank.RankModule
+import io.legado.app.ui.widget.code.addJsonPattern
+import io.legado.app.ui.widget.number.NumberPickerDialog
+import io.legado.app.utils.getPrefBoolean
+import io.legado.app.utils.getPrefString
+import io.legado.app.utils.isJsonObject
+import io.legado.app.utils.postEvent
+import io.legado.app.utils.putPrefBoolean
+import io.legado.app.utils.putPrefString
+import io.legado.app.utils.removePref
+import io.legado.app.utils.setEdgeEffectColor
+import io.legado.app.utils.startActivity
+import io.legado.app.utils.supportsPromotedNotifications
+import io.legado.app.utils.toastOnUi
+import splitties.init.appCtx
+
+/**
+ * 高级设置：网络与性能、存储与内容、找书、外观实验。
+ */
+class AdvancedConfigFragment : PreferenceFragment(),
+    SharedPreferences.OnSharedPreferenceChangeListener {
+
+    private val viewModel by activityViewModels<ConfigViewModel>()
+    private val packageManager = appCtx.packageManager
+    private val componentName = ComponentName(
+        appCtx,
+        SharedReceiverActivity::class.java.name
+    )
+    private val localBookTreeSelect = registerForActivityResult(HandleFileContract()) {
+        it.uri?.let { treeUri ->
+            AppConfig.defaultBookTreeUri = treeUri.toString()
+        }
+    }
+
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        putPrefBoolean(PreferKey.processText, isProcessTextEnabled())
+        addPreferencesFromResource(R.xml.pref_config_advanced)
+        upUserAgentSummary()
+        upPreferenceSummary(PreferKey.preDownloadNum, AppConfig.preDownloadNum.toString())
+        upPreferenceSummary(PreferKey.threadCount, AppConfig.threadCount.toString())
+        upPreferenceSummary(PreferKey.defaultBookTreeUri, AppConfig.defaultBookTreeUri)
+        upPreferenceSummary(PreferKey.bitmapCacheSize, AppConfig.bitmapCacheSize.toString())
+        upPreferenceSummary(PreferKey.imageRetainNum, AppConfig.imageRetainNum.toString())
+        findPreference<Preference>(PreferKey.liveUpdateNotifications)?.isVisible =
+            canConfigurePromotedNotifications()
+        if (!WallpaperTheme.isAvailable()) {
+            preferenceScreen.removePreferenceRecursively(PreferKey.wallpaperColorFollow)
+            preferenceScreen.removePreferenceRecursively(PreferKey.wallpaperColorAutoUpdate)
+        }
+        findPreference<SwitchPreference>(PreferKey.wallpaperColorFollow)
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as Boolean
+                val autoUpdate = getPrefBoolean(PreferKey.wallpaperColorAutoUpdate, true)
+                if (!WallpaperTheme.setFollow(requireContext(), enabled, autoUpdate)) {
+                    toastOnUi(R.string.wallpaper_colors_unavailable)
+                    false
+                } else {
+                    true
+                }
+            }
+        findPreference<SwitchPreference>(PreferKey.wallpaperColorAutoUpdate)
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (getPrefBoolean(PreferKey.wallpaperColorFollow)) {
+                    val updated = WallpaperTheme.setFollow(
+                        requireContext(),
+                        enabled = true,
+                        autoUpdate = newValue as Boolean,
+                    )
+                    if (!updated) {
+                        toastOnUi(R.string.wallpaper_colors_unavailable)
+                        return@setOnPreferenceChangeListener false
+                    }
+                }
+                true
+            }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        activity?.setTitle(R.string.advanced_settings)
+        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
+        listView.setEdgeEffectColor(primaryColor)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onPreferenceTreeClick(preference: Preference): Boolean {
+        when (preference.key) {
+            "autoTaskManage" -> startActivity<AutoTaskActivity>()
+            PreferKey.userAgent -> showUserAgentDialog()
+            PreferKey.customHosts -> showCustomHostsDialog()
+            PreferKey.defaultBookTreeUri -> localBookTreeSelect.launch {
+                title = getString(R.string.select_book_folder)
+                mode = HandleFileContract.DIR_SYS
+            }
+
+            PreferKey.preDownloadNum -> NumberPickerDialog(requireContext())
+                .setTitle(getString(R.string.pre_download))
+                .setMaxValue(9999)
+                .setMinValue(0)
+                .setValue(AppConfig.preDownloadNum)
+                .show {
+                    AppConfig.preDownloadNum = it
+                }
+
+            PreferKey.threadCount -> NumberPickerDialog(requireContext())
+                .setTitle(getString(R.string.threads_num_title))
+                .setMaxValue(999)
+                .setMinValue(1)
+                .setValue(AppConfig.threadCount)
+                .show {
+                    AppConfig.threadCount = it
+                }
+
+            PreferKey.bitmapCacheSize -> {
+                NumberPickerDialog(requireContext())
+                    .setTitle(getString(R.string.bitmap_cache_size))
+                    .setMaxValue(1024)
+                    .setMinValue(1)
+                    .setValue(AppConfig.bitmapCacheSize)
+                    .show {
+                        AppConfig.bitmapCacheSize = it
+                        ImageProvider.bitmapLruCache.resize(ImageProvider.cacheSize)
+                    }
+            }
+
+            PreferKey.imageRetainNum -> NumberPickerDialog(requireContext())
+                .setTitle(getString(R.string.image_retain_number))
+                .setMaxValue(999)
+                .setMinValue(0)
+                .setValue(AppConfig.imageRetainNum)
+                .show {
+                    AppConfig.imageRetainNum = it
+                }
+
+            RankModule.SETTINGS_PREF_KEY -> startActivity<ConfigActivity> {
+                putExtra("configTag", RankModule.SETTINGS_TAG)
+            }
+
+            PreferKey.clearWebViewData -> clearWebViewData()
+            PreferKey.shrinkDatabase -> shrinkDatabase()
+        }
+        return super.onPreferenceTreeClick(preference)
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        when (key) {
+            PreferKey.autoTaskService -> {
+                val appContext = requireContext().applicationContext
+                if (appContext.getPrefBoolean(PreferKey.autoTaskService)) {
+                    Coroutine.async { AutoTaskScheduler.refresh(appContext) }
+                } else {
+                    AutoTaskScheduler.cancelAll(appContext)
+                }
+            }
+
+            PreferKey.preDownloadNum -> {
+                upPreferenceSummary(key, AppConfig.preDownloadNum.toString())
+            }
+
+            PreferKey.threadCount -> {
+                upPreferenceSummary(key, AppConfig.threadCount.toString())
+                postEvent(PreferKey.threadCount, "")
+            }
+
+            PreferKey.defaultBookTreeUri -> {
+                upPreferenceSummary(key, AppConfig.defaultBookTreeUri)
+            }
+
+            PreferKey.processText -> sharedPreferences?.let {
+                setProcessTextEnable(it.getBoolean(key, true))
+            }
+
+            PreferKey.userAgent -> listView.post {
+                upUserAgentSummary()
+            }
+
+            PreferKey.bitmapCacheSize -> {
+                upPreferenceSummary(key, AppConfig.bitmapCacheSize.toString())
+            }
+
+            PreferKey.imageRetainNum -> {
+                upPreferenceSummary(key, AppConfig.imageRetainNum.toString())
+            }
+
+            PreferKey.wallpaperColorFollow ->
+                findPreference<SwitchPreference>(PreferKey.wallpaperColorFollow)?.isChecked =
+                    getPrefBoolean(PreferKey.wallpaperColorFollow)
+
+            PreferKey.disablePredictiveBack -> postEvent(EventBus.RECREATE, "")
+
+            PreferKey.liveUpdateNotifications -> {
+                if (
+                    supportsPromotedNotifications() &&
+                    sharedPreferences?.getBoolean(key, false) == true &&
+                    !NotificationManagerCompat.from(requireContext())
+                        .canPostPromotedNotifications()
+                ) {
+                    val intent = promotedNotificationSettingsIntent()
+                    if (intent.resolveActivity(requireContext().packageManager) != null) {
+                        startActivity(intent)
+                    } else {
+                        putPrefBoolean(PreferKey.liveUpdateNotifications, false)
+                        toastOnUi(R.string.tip_cannot_jump_setting_page)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun canConfigurePromotedNotifications(): Boolean {
+        if (!supportsPromotedNotifications()) return false
+        val context = requireContext()
+        return NotificationManagerCompat.from(context).canPostPromotedNotifications() ||
+            promotedNotificationSettingsIntent().resolveActivity(context.packageManager) != null
+    }
+
+    private fun promotedNotificationSettingsIntent() =
+        Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        }
+
+    private fun upPreferenceSummary(preferenceKey: String, value: String?) {
+        val preference = findPreference<Preference>(preferenceKey) ?: return
+        when (preferenceKey) {
+            PreferKey.preDownloadNum -> preference.summary =
+                getString(R.string.pre_download_s, value)
+
+            PreferKey.threadCount -> preference.summary = getString(R.string.threads_num, value)
+            PreferKey.bitmapCacheSize -> preference.summary =
+                getString(R.string.bitmap_cache_size_summary, value)
+            PreferKey.imageRetainNum -> preference.summary =
+                getString(R.string.image_retain_number_summary, value)
+
+            PreferKey.defaultBookTreeUri -> preference.summary = treeUriLabel(value)
+
+            else -> if (preference is ListPreference) {
+                val index = preference.findIndexOfValue(value)
+                // Set the summary to reflect the new value.
+                preference.summary = if (index >= 0) preference.entries[index] else null
+            } else {
+                preference.summary = value
+            }
+        }
+    }
+
+    /** 用户代理只显示「默认 / 自定义」，完整 UA 在弹窗内编辑 */
+    private fun upUserAgentSummary() {
+        val preference = findPreference<Preference>(PreferKey.userAgent) ?: return
+        val custom = !getPrefString(PreferKey.userAgent).isNullOrBlank()
+        preference.summary = getString(if (custom) R.string.custom else R.string.text_default)
+    }
+
+    /** 保存位置只显示末级目录名，避免长 URI 截断 */
+    private fun treeUriLabel(uri: String?): String {
+        if (uri.isNullOrBlank()) return getString(R.string.default_path)
+        val decoded = Uri.decode(uri)
+        return decoded.substringAfterLast('/').substringAfterLast(':').ifBlank { decoded }
+    }
+
+    @SuppressLint("InflateParams")
+    private fun showUserAgentDialog() {
+        alert(getString(R.string.user_agent)) {
+            val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
+                editView.hint = getString(R.string.user_agent)
+                editView.setText(AppConfig.userAgent)
+            }
+            customView { alertBinding.root }
+            okButton {
+                val userAgent = alertBinding.editView.text?.toString()
+                if (userAgent.isNullOrBlank()) {
+                    removePref(PreferKey.userAgent)
+                } else {
+                    putPrefString(PreferKey.userAgent, userAgent)
+                }
+            }
+            cancelButton()
+        }
+    }
+
+    @SuppressLint("InflateParams")
+    private fun showCustomHostsDialog() {
+        alert(getString(R.string.custom_hosts)) {
+            val alertBinding = DialogEditCodeBinding.inflate(layoutInflater).apply {
+                editViewC.hint = getString(R.string.json_format)
+                editView.addJsonPattern()
+                editView.setText(AppConfig.customHosts)
+            }
+            customView { alertBinding.root }
+            okButton {
+                val customHosts = alertBinding.editView.text?.toString()
+                if (customHosts.isJsonObject()) {
+                    putPrefString(PreferKey.customHosts, customHosts!!)
+                } else {
+                    removePref(PreferKey.customHosts)
+                }
+            }
+            cancelButton()
+        }
+    }
+
+    private fun shrinkDatabase() {
+        alert(R.string.sure, R.string.shrink_database) {
+            okButton {
+                viewModel.shrinkDatabase()
+            }
+            noButton()
+        }
+    }
+
+    private fun clearWebViewData() {
+        alert(R.string.clear_webview_data, R.string.sure_del) {
+            okButton {
+                viewModel.clearWebViewData()
+            }
+            noButton()
+        }
+    }
+
+    private fun isProcessTextEnabled(): Boolean {
+        return packageManager.getComponentEnabledSetting(componentName) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }
+
+    private fun setProcessTextEnable(enable: Boolean) {
+        if (enable) {
+            packageManager.setComponentEnabledSetting(
+                componentName,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP
+            )
+        } else {
+            packageManager.setComponentEnabledSetting(
+                componentName,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP
+            )
+        }
+    }
+
+}

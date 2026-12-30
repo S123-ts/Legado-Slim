@@ -3,7 +3,6 @@ package io.legado.app.ui.widget.dialog
 import android.content.DialogInterface
 import android.content.res.Configuration
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -12,13 +11,15 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookMemo
 import io.legado.app.databinding.DialogBookMemoBinding
+import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.ui.book.read.ReadBookActivity
+import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.hideSoftInput
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.showSoftInput
@@ -35,7 +36,7 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
-class BookMemoDialog : BaseDialogFragment(R.layout.dialog_book_memo) {
+class BookMemoDialog : ReaderBottomSheetDialogFragment(R.layout.dialog_book_memo) {
     private val binding by viewBinding(DialogBookMemoBinding::bind)
     private val bookUrl get() = requireArguments().getString("bookUrl")!!
     private var memo: BookMemo? = null
@@ -47,13 +48,15 @@ class BookMemoDialog : BaseDialogFragment(R.layout.dialog_book_memo) {
     private var readerActivity: ReadBookActivity? = null
     private lateinit var markwon: Markwon
 
+    override fun sheetBackgroundColor(): Int {
+        val bg = requireContext().backgroundColor
+        return if (AppConfig.isNightTheme) ColorUtils.nightCardColor(bg) else bg
+    }
+
     override fun onStart() {
         super.onStart()
         updatePanelLayout()
-        dialog?.window?.apply {
-            setGravity(Gravity.BOTTOM)
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     override fun onDismiss(dialog: DialogInterface) {

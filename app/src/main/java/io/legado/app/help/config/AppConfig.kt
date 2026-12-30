@@ -751,14 +751,13 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
     val readAloudStartAtSentence
         get() = appCtx.getPrefString(PreferKey.readAloudStart, "sentence") != "page"
 
+    val systemSpeechPunctuation
+        get() = appCtx.getPrefString(PreferKey.systemSpeechPunctuation, "auto")
+
     val readAloudFollowManualPage
         get() = appCtx.getPrefBoolean(PreferKey.readAloudFollowManualPage, false)
 
     val replaceEnableDefault get() = appCtx.getPrefBoolean(PreferKey.replaceEnableDefault, true)
-
-    var manualReplaceRule: Boolean
-        get() = appCtx.getPrefBoolean(PreferKey.manualReplaceRule, false)
-        set(value) = appCtx.putPrefBoolean(PreferKey.manualReplaceRule, value)
 
     val recordHeapDump get() = appCtx.getPrefBoolean(PreferKey.recordHeapDump, false)
 
@@ -906,7 +905,7 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
         }
 
     var readBarStyleFollowPage: Boolean
-        get() = appCtx.getPrefBoolean(PreferKey.readBarStyleFollowPage, false)
+        get() = appCtx.getPrefBoolean(PreferKey.readBarStyleFollowPage, true)
         set(value) {
             appCtx.putPrefBoolean(PreferKey.readBarStyleFollowPage, value)
         }

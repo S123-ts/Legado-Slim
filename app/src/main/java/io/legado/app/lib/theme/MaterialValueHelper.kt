@@ -7,9 +7,11 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import io.legado.app.R
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.dpToPx
 
@@ -67,6 +69,46 @@ val Context.primaryColorDark: Int
 val Context.accentColor: Int
     get() = ThemeStore.accentColor(this)
 
+/** 强调色用于文字时的可读变体：填充 / 图标仍用 [accentColor]，文字用本值保证 ≥5:1 */
+val Context.accentTextColor: Int
+    get() = ColorUtils.ensureContrast(accentColor, backgroundColor)
+
+/** 卡片底色派生：日间压暗 3%，夜间走夜间卡片提亮（与设置卡片同源） */
+@ColorInt
+fun Context.cardBackgroundColor(@ColorInt base: Int = backgroundColor): Int {
+    return if (AppConfig.isNightTheme) {
+        ColorUtils.nightCardColor(base)
+    } else {
+        ColorUtils.shiftColor(base, 0.97f)
+    }
+}
+
+/** 危险操作文字色：错误红按当前底色兜底到 ≥4.5:1（夜间自动提亮） */
+val Context.errorTextColor: Int
+    get() = ColorUtils.ensureContrast(ContextCompat.getColor(this, R.color.error), backgroundColor, 4.5)
+
+/** 阅读页底部面板底色：沉浸菜单跟随阅读背景，否则跟随主题底部背景 */
+@ColorInt
+fun Context.readerSheetBackgroundColor(): Int {
+    val immersive = AppConfig.readBarStyleFollowPage &&
+        ReadBookConfig.durConfig.curBgType() == 0
+    return if (immersive) {
+        runCatching { ReadBookConfig.durConfig.curBgStr().toColorInt() }
+            .getOrDefault(bottomBackground)
+    } else {
+        bottomBackground
+    }
+}
+
+/** 听书浮条 / 底部朗读条底色：沉浸模式与面板同源派生，否则回退主题底部背景 */
+@ColorInt
+fun Context.readerOverlayBackgroundColor(): Int {
+    val sheet = readerSheetBackgroundColor()
+    val immersive = AppConfig.readBarStyleFollowPage &&
+        ReadBookConfig.durConfig.curBgType() == 0
+    return if (immersive) cardBackgroundColor(sheet) else sheet
+}
+
 val Context.backgroundColor: Int
     get() = ThemeStore.backgroundColor(this)
 
@@ -109,6 +151,9 @@ val Fragment.primaryColorDark: Int
 
 val Fragment.accentColor: Int
     get() = ThemeStore.accentColor(requireContext())
+
+val Fragment.accentTextColor: Int
+    get() = requireContext().accentTextColor
 
 val Fragment.backgroundColor: Int
     get() = ThemeStore.backgroundColor(requireContext())
