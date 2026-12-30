@@ -197,6 +197,25 @@ class ReaderWebServerTest {
     }
 
     @Test
+    fun `idle timeout triggers one hour after last access`() {
+        val now = System.currentTimeMillis()
+        ReaderWebState.resetAccess(now)
+        assertFalse(ReaderWebState.isIdleTimeout(now))
+        assertFalse(ReaderWebState.isIdleTimeout(now + ReaderWebState.IDLE_TIMEOUT_MS - 1))
+        assertTrue(ReaderWebState.isIdleTimeout(now + ReaderWebState.IDLE_TIMEOUT_MS))
+        // 访问刷新计时
+        ReaderWebState.touchAccess(now + 30_000L)
+        assertFalse(ReaderWebState.isIdleTimeout(now + ReaderWebState.IDLE_TIMEOUT_MS))
+        assertTrue(
+            ReaderWebState.isIdleTimeout(now + 30_000L + ReaderWebState.IDLE_TIMEOUT_MS)
+        )
+        // 重新启动服务重置计时
+        ReaderWebState.markStarting()
+        assertFalse(ReaderWebState.isIdleTimeout())
+        ReaderWebState.markStopped()
+    }
+
+    @Test
     fun `phone and web marks stay independent`() {
         val phone = ReaderWebMark(3, 120, "第三章", 1000L)
         val web = ReaderWebMark(8, 400, "第八章", 2000L)

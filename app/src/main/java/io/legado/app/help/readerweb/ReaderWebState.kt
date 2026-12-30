@@ -29,6 +29,8 @@ object ReaderWebState {
     const val PASSWORD_FAILURE_LIMIT = 5
     /** IP 封禁时长：15 分钟 */
     const val IP_BAN_MS = 15L * 60 * 1000
+    /** 超过该时长无局域网访问则自动关闭服务：1 小时 */
+    const val IDLE_TIMEOUT_MS = 60L * 60 * 1000
 
     private const val PASSWORD_LENGTH = 4
     // 去掉 0/O、1/I/l、o 等易混字符
@@ -236,11 +238,32 @@ object ReaderWebState {
         if (value.playing && now - value.updatedAt > ALOUD_STALE_MS) null else value
     }
 
+    // ---------- 访问活跃时间（无访问自动关闭） ----------
+
+    @Volatile
+    private var lastAccessAt: Long = 0L
+
+    /** 服务启动/重启时重置访问计时，避免启动即被判空闲 */
+    fun resetAccess(now: Long = System.currentTimeMillis()) {
+        lastAccessAt = now
+    }
+
+    /** 记录一次访问（服务端在通过内网与封禁校验后调用） */
+    fun touchAccess(now: Long = System.currentTimeMillis()) {
+        lastAccessAt = now
+    }
+
+    fun isIdleTimeout(now: Long = System.currentTimeMillis()): Boolean {
+        val last = lastAccessAt
+        return last > 0L && now - last >= IDLE_TIMEOUT_MS
+    }
+
     // ---------- 状态与地址 ----------
 
     fun markStarting() {
         lastError = null
         status = Status.STARTING
+        resetAccess()
     }
 
     fun markRunning(port: Int) {

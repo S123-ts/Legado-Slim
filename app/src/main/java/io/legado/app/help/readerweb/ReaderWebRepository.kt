@@ -4,13 +4,19 @@ import io.legado.app.constant.BookType
 import io.legado.app.constant.EventBus
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import android.os.SystemClock
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookProgress
+import io.legado.app.data.entities.ReplaceRule
+import io.legado.app.help.DefaultData
 import io.legado.app.help.LifecycleHelp
 import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.ContentProcessor
+import io.legado.app.help.config.ReplacePreviewConfig
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocal
@@ -28,11 +34,28 @@ import io.legado.app.ui.book.read.ReadBookActivity
 import io.legado.app.utils.postEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import splitties.init.appCtx
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.regex.Pattern
+import java.util.regex.PatternSyntaxException
 
 class ReaderWebException(val status: Int, message: String) : Exception(message)
 
@@ -181,6 +204,134 @@ data class ReaderWebPrefsResponse(
     val prefs: ReaderWebPrefs? = null,
 )
 
+/** Web 端与浏览器扩展管理替换规则时的单条规则视图 */
+data class ReaderWebReplaceRuleItem(
+    val id: Long,
+    val name: String,
+    val pattern: String,
+    val replacement: String,
+    val isRegex: Boolean,
+    val isEnabled: Boolean,
+    val scope: String? = null,
+    val bookUrl: String? = null,
+    val scopeContent: Boolean = true,
+    val scopeTitle: Boolean = false,
+    val scopeSource: Boolean = false,
+)
+
+/** GET /api/replace-rules 与保存/删除后的统一响应 */
+data class ReaderWebReplaceRulesResponse(val rules: List<ReaderWebReplaceRuleItem>)
+
+/** 新增/修改替换规则请求：id 为空或 <=0 表示新建，未传字段沿用原值或默认值 */
+data class ReaderWebReplaceRuleRequest(
+    val id: Long? = null,
+    val name: String? = null,
+    val pattern: String? = null,
+    val replacement: String? = null,
+    val isRegex: Boolean? = null,
+    val isEnabled: Boolean? = null,
+    val scope: String? = null,
+    val bookUrl: String? = null,
+)
+
+/** 删除替换规则请求 */
+data class ReaderWebReplaceRuleIdRequest(val id: Long? = null)
+
+/** 当前书全文搜索的单条命中：offset/length 为处理后正文（与 /api/content 的 content 同口径）内的字符偏移 */
+data class ReaderWebSearchMatch(
+    val index: Int,
+    val chapterTitle: String,
+    val offset: Int,
+    val length: Int,
+    val snippet: String,
+    val snippetOffset: Int,
+)
+
+/**
+ * GET /api/search 响应：只搜索已缓存章节。
+ * 支持分批搜索：searchedChapters/skippedChapters/matches 均为本批数据，
+ * nextStart 为下一批起始位置（章节列表下标），done=true 表示已到书末或命中上限。
+ */
+data class ReaderWebSearchResponse(
+    val bookUrl: String,
+    val query: String,
+    val regex: Boolean,
+    val totalChapters: Int,
+    val searchedChapters: Int,
+    val skippedChapters: Int,
+    val matches: List<ReaderWebSearchMatch>,
+    val truncated: Boolean = false,
+    val nextStart: Int = 0,
+    val done: Boolean = true,
+)
+
+/** 替换规则样本预览请求/响应：用真实替换引擎试跑，供 AI 生成或手工编辑时确认误伤范围 */
+data class ReaderWebReplacePreviewRequest(
+    val pattern: String? = null,
+    val replacement: String? = null,
+    val isRegex: Boolean? = null,
+    val sample: String? = null,
+)
+
+data class ReaderWebReplacePreviewResponse(
+    val matched: Boolean,
+    val before: String,
+    val after: String,
+)
+
+/** AI 写规则接口配置请求（apiKey 不回显；clearKey=true 清除已存 key） */
+data class ReaderWebAiConfig(
+    val baseUrl: String? = null,
+    val model: String? = null,
+    val apiKey: String? = null,
+    val clearKey: Boolean? = null,
+)
+
+data class ReaderWebAiConfigResponse(
+    val baseUrl: String = "",
+    val model: String = "",
+    val hasKey: Boolean = false,
+    val keyHint: String = "",
+)
+
+/** AI 生成规则请求：用户描述 + 样本片段（只把样本发给 AI，不发整章/整本书） */
+data class ReaderWebAiRuleRequest(
+    val description: String? = null,
+    val sample: String? = null,
+    val bookName: String? = null,
+)
+
+data class ReaderWebAiRuleResponse(
+    val name: String,
+    val pattern: String,
+    val replacement: String,
+    val isRegex: Boolean,
+)
+
+private const val MAX_SEARCH_QUERY = 200
+private const val MAX_SEARCH_MATCHES = 200
+private const val SNIPPET_RADIUS = 20
+private const val MAX_RULE_PATTERN = 500
+private const val MAX_RULE_REPLACEMENT = 200
+private const val MAX_PREVIEW_SAMPLE = 5000
+private const val PREVIEW_TIMEOUT_MS = 1000L
+private const val SEARCH_REGEX_STEP_TIMEOUT_MS = 1000L
+private const val SEARCH_REGEX_BUDGET_MS = 10_000L
+/** 分批搜索：单批最多章节数与单批处理时长上限，避免一次请求长时间占用手机 CPU */
+private const val MAX_SEARCH_BATCH_CHAPTERS = 200
+private const val SEARCH_BATCH_BUDGET_MS = 4_000L
+/** 同时运行的正则任务上限：灾难性回溯的线程无法可靠中断，只能放弃并限制数量 */
+private const val MAX_REGEX_WORKERS = 4
+private const val MAX_AI_DESC = 500
+private const val MAX_AI_SAMPLE = 800
+private const val MAX_AI_MODEL = 100
+private const val MAX_AI_KEY = 500
+private const val MAX_AI_BASE_URL = 300
+private const val AI_PREFS_FILE = "reader_web_ai"
+private const val KEY_AI_BASE_URL = "baseUrl"
+private const val KEY_AI_MODEL = "model"
+private const val KEY_AI_API_KEY = "apiKey"
+
 private const val WEB_PREFS_FILE = "reader_web_prefs_sync"
 private const val KEY_WEB_PREFS_JSON = "prefs"
 private const val KEY_WEB_PREFS_TIME = "updatedAt"
@@ -241,6 +392,67 @@ internal fun shouldWriteWebProgress(
 object ReaderWebRepository {
 
     private val tocMutex = Mutex()
+
+    /** 同一时刻只跑一个搜索批次，避免连续点搜索时多路正文处理同时抢 CPU */
+    private val searchMutex = Mutex()
+
+    /**
+     * Web 端用户输入正则（搜索/规则预览）的隔离执行器：
+     * 守护线程 + 有界并发，超时后放弃线程并返回 400；不复用 App 内替换引擎的超时路径
+     * （那条路径会弹 Toast、写崩溃日志并在 3 秒后重启 App）。
+     */
+    private val regexExecutor = ThreadPoolExecutor(
+        0,
+        MAX_REGEX_WORKERS,
+        60L,
+        TimeUnit.SECONDS,
+        SynchronousQueue<Runnable>(),
+        ThreadFactory { runnable ->
+            Thread(runnable, "readerweb-regex").apply { isDaemon = true }
+        },
+    )
+
+    private fun <T> runRegexWithTimeout(
+        timeoutMs: Long,
+        timeoutMessage: String,
+        block: () -> T,
+    ): T {
+        val future = try {
+            regexExecutor.submit(Callable { block() })
+        } catch (_: RejectedExecutionException) {
+            throw ReaderWebException(503, "正则任务繁忙，请稍后重试")
+        }
+        return try {
+            future.get(timeoutMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            future.cancel(true)
+            throw ReaderWebException(400, timeoutMessage)
+        } catch (e: ExecutionException) {
+            val cause = e.cause
+            when (cause) {
+                is ReaderWebException -> throw cause
+                // 含非法 $ 分组引用等，交给调用方转成 400 文案
+                is RuntimeException -> throw cause
+                // Error（如正则递归过深 StackOverflowError）不外抛，避免拖垮 Web 服务
+                else -> throw ReaderWebException(
+                    400,
+                    cause?.message?.let { "正则执行失败：$it" } ?: "正则执行失败",
+                )
+            }
+        } catch (_: InterruptedException) {
+            future.cancel(true)
+            Thread.currentThread().interrupt()
+            throw ReaderWebException(400, timeoutMessage)
+        }
+    }
+
+    private val aiHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
 
     private fun Book.readableInBrowser(): Boolean =
         isType(BookType.text) && !isAudio && !isImage && !isPdf
@@ -717,6 +929,551 @@ object ReaderWebRepository {
             .putLong(KEY_WEB_PREFS_TIME, updatedAt)
             .apply()
         ReaderWebPrefsResponse(updatedAt, normalized)
+    }
+
+    // ---------- 替换规则（Web 端与扩展共用，落库到手机端 replace_rules） ----------
+
+    fun replaceRulesResponse(): ReaderWebReplaceRulesResponse =
+        ReaderWebReplaceRulesResponse(appDb.replaceRuleDao.all.map(::toWebReplaceRule))
+
+    /**
+     * 新增或修改替换规则：
+     * - 匹配内容必填；正则模式校验语法（含尾随 `|` 的已知超时写法）
+     * - 新建规则默认只作用于正文（scopeContent=true）、启用、排到末尾
+     * - 修改只覆盖 Web 端可编辑字段，分组/作用范围勾选/超时等沿用原规则
+     * - 变更后刷新内存规则并让手机阅读页重载当前章节，Web 端随后清缓存重载
+     */
+    suspend fun saveReplaceRule(request: ReaderWebReplaceRuleRequest): ReaderWebReplaceRulesResponse {
+        val pattern = request.pattern?.trim().orEmpty()
+        if (pattern.isEmpty()) throw ReaderWebException(400, "匹配内容不能为空")
+        if (pattern.length > MAX_RULE_PATTERN) throw ReaderWebException(400, "匹配内容过长")
+        val id = request.id ?: 0L
+        val existing = if (id > 0) {
+            appDb.replaceRuleDao.findById(id) ?: throw ReaderWebException(404, "规则不存在")
+        } else null
+        val isRegex = request.isRegex ?: existing?.isRegex ?: false
+        val replacement = request.replacement ?: existing?.replacement.orEmpty()
+        // 与预览/AI 同口径：Web 端不允许写入 @js: 替换（App 内替换引擎会执行任意脚本）
+        if (replacement.startsWith("@js:", ignoreCase = true)) {
+            throw ReaderWebException(400, "不支持 JS 替换")
+        }
+        if (replacement.length > MAX_RULE_REPLACEMENT) throw ReaderWebException(400, "替换内容过长")
+        if (isRegex) {
+            val compiled = try {
+                Pattern.compile(pattern)
+            } catch (_: PatternSyntaxException) {
+                throw ReaderWebException(400, "正则表达式无效")
+            }
+            if (pattern.endsWith('|') && !pattern.endsWith("\\|")) {
+                throw ReaderWebException(400, "正则表达式无效")
+            }
+            // 保存前用有界隔离执行器试跑当前章片段：超时/替换写法错误直接 400，
+            // 避免保存后重载当前章走 App 内普通替换（3 秒超时重启）
+            val sample = replaceRuleTrialSample()
+            if (sample.isNotEmpty()) {
+                try {
+                    runRegexWithTimeout(PREVIEW_TIMEOUT_MS, "匹配超时，请简化正则") {
+                        compiled.matcher(sample).replaceAll(replacement)
+                    }
+                } catch (_: IndexOutOfBoundsException) {
+                    throw ReaderWebException(400, "替换内容中的 $ 或 \\ 写法无效")
+                } catch (_: IllegalArgumentException) {
+                    throw ReaderWebException(400, "替换内容中的 $ 或 \\ 写法无效")
+                }
+            }
+        }
+        val scope = request.scope?.trim()?.takeIf { it.isNotEmpty() }
+        val bookUrl = request.bookUrl?.trim()?.takeIf { it.isNotEmpty() }
+        val name = request.name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: existing?.name?.takeIf { it.isNotBlank() }
+            ?: deriveReplaceRuleName(pattern)
+        if (existing != null) {
+            appDb.replaceRuleDao.update(
+                existing.copy(
+                    name = name,
+                    pattern = pattern,
+                    replacement = replacement,
+                    isRegex = isRegex,
+                    isEnabled = request.isEnabled ?: existing.isEnabled,
+                    scope = scope,
+                    bookUrl = bookUrl,
+                )
+            )
+        } else {
+            val rule = ReplaceRule(
+                name = name,
+                pattern = pattern,
+                replacement = replacement,
+                isRegex = isRegex,
+                isEnabled = request.isEnabled ?: true,
+                scope = scope,
+                bookUrl = bookUrl,
+                scopeContent = true,
+                order = appDb.replaceRuleDao.maxOrder + 1,
+            )
+            appDb.replaceRuleDao.insert(rule).firstOrNull()?.let { rowId -> rule.id = rowId }
+        }
+        refreshAfterReplaceRuleChange()
+        return replaceRulesResponse()
+    }
+
+    suspend fun deleteReplaceRule(request: ReaderWebReplaceRuleIdRequest): ReaderWebReplaceRulesResponse {
+        val id = request.id ?: throw ReaderWebException(400, "id required")
+        val existing = appDb.replaceRuleDao.findById(id)
+            ?: throw ReaderWebException(404, "规则不存在")
+        // 内置规则删除后记入黑名单，避免以后提升 replaceRuleVersion 时被重新导回
+        DefaultData.markReplaceRuleRemoved(listOf(existing.id))
+        appDb.replaceRuleDao.delete(existing)
+        ReplacePreviewConfig.removeSample(existing.id)
+        refreshAfterReplaceRuleChange()
+        return replaceRulesResponse()
+    }
+
+    private fun toWebReplaceRule(rule: ReplaceRule): ReaderWebReplaceRuleItem =
+        ReaderWebReplaceRuleItem(
+            id = rule.id,
+            name = rule.name,
+            pattern = rule.pattern,
+            replacement = rule.replacement,
+            isRegex = rule.isRegex,
+            isEnabled = rule.isEnabled,
+            scope = rule.scope,
+            bookUrl = rule.bookUrl,
+            scopeContent = rule.scopeContent,
+            scopeTitle = rule.scopeTitle,
+            scopeSource = rule.scopeSource,
+        )
+
+    /** 未填名称时取匹配内容首行前 24 字作规则名 */
+    private fun deriveReplaceRuleName(pattern: String): String {
+        val firstLine = pattern.lineSequence().firstOrNull()?.trim().orEmpty()
+        return firstLine.take(24).ifBlank { "替换规则" }
+    }
+
+    /** 保存正则规则前的试跑样本：当前打开章节的正文片段（≤ 预览上限）；未打开书时返回空串跳过试跑 */
+    private fun replaceRuleTrialSample(): String {
+        val chapter = ReadBook.curTextChapter ?: return ""
+        val text = chapter.pages.asSequence()
+            .take(4)
+            .joinToString(separator = "") { it.text }
+        return text.take(MAX_PREVIEW_SAMPLE)
+    }
+
+    /** 规则变更后刷新 ContentProcessor 缓存，并让手机阅读页重载当前章节（与 App 内改规则一致） */
+    private suspend fun refreshAfterReplaceRuleChange() {
+        withContext(Dispatchers.IO) {
+            val book = ReadBook.book
+            if (book != null) {
+                ContentProcessor.get(book.name, book.origin).upReplaceRules()
+                ReadBook.clearTextChapter()
+                ReadBook.loadContent(resetPageOffset = false)
+            } else {
+                ContentProcessor.upReplaceRules()
+            }
+        }
+    }
+
+    // ---------- 当前书全文搜索（Web 端） ----------
+
+    /**
+     * 搜索当前书已缓存章节：与 /api/content 走同一条正文处理链（含手动替换/繁简），
+     * 命中的 offset 与 Web 端正文偏移口径一致；未缓存章节跳过，不联网抓取。
+     *
+     * 支持分批：传 [count] > 0 时只处理 [start] 起最多 count 章（上限 [MAX_SEARCH_BATCH_CHAPTERS]），
+     * 单批处理超过 [SEARCH_BATCH_BUDGET_MS] 也会提前返回未处理的 nextStart，由调用方续拉；
+     * 不传 [count] 则一次搜完（兼容旧调用）。[maxMatches] 为本批最多返回命中数。
+     */
+    suspend fun search(
+        bookUrl: String,
+        query: String,
+        regex: Boolean,
+        start: Int = 0,
+        count: Int = 0,
+        maxMatches: Int? = null,
+    ): ReaderWebSearchResponse {
+        val q = query.trim()
+        if (q.isEmpty()) throw ReaderWebException(400, "搜索内容不能为空")
+        if (q.length > MAX_SEARCH_QUERY) throw ReaderWebException(400, "搜索内容过长")
+        val book = appDb.bookDao.getBook(bookUrl)
+            ?: throw ReaderWebException(404, "书籍不存在")
+        if (book.isPdf) throw ReaderWebException(400, "暂不支持 PDF")
+        if (appDb.bookChapterDao.getChapterList(bookUrl).isEmpty()) {
+            refreshToc(book)
+        }
+        val chapters = appDb.bookChapterDao.getChapterList(bookUrl)
+        val total = chapters.size
+        if (start < 0) throw ReaderWebException(400, "start 无效")
+        if (start >= total) {
+            return ReaderWebSearchResponse(
+                bookUrl = bookUrl,
+                query = q,
+                regex = regex,
+                totalChapters = total,
+                searchedChapters = 0,
+                skippedChapters = 0,
+                matches = emptyList(),
+                truncated = false,
+                nextStart = total,
+                done = true,
+            )
+        }
+        val batched = count > 0
+        val endIndex = if (batched) {
+            (start + count.coerceAtMost(MAX_SEARCH_BATCH_CHAPTERS)).coerceAtMost(total)
+        } else {
+            total
+        }
+        val limit = (maxMatches ?: MAX_SEARCH_MATCHES).coerceIn(1, MAX_SEARCH_MATCHES)
+        val pattern = try {
+            Pattern.compile(q, if (regex) 0 else Pattern.LITERAL)
+        } catch (_: PatternSyntaxException) {
+            throw ReaderWebException(400, "正则表达式无效")
+        }
+        return searchMutex.withLock {
+            // 用户正则统一走有界执行：Java 正则回溯无法可靠中断，超时直接返回 400
+            // 预算只统计正则匹配耗时，不把章节读取/正文处理的 IO 时间算进来
+            var regexBudgetMs = SEARCH_REGEX_BUDGET_MS
+            val matches = ArrayList<ReaderWebSearchMatch>()
+            var searched = 0
+            var skipped = 0
+            var truncated = false
+            val batchStartNanos = System.nanoTime()
+            var pos = start
+            while (pos < endIndex) {
+                currentCoroutineContext().ensureActive()
+                // 分批模式下单批超时即切段返回，剩余章节由前端续拉，保持每次请求短小
+                if (batched && pos > start &&
+                    (System.nanoTime() - batchStartNanos) / 1_000_000L >= SEARCH_BATCH_BUDGET_MS
+                ) {
+                    break
+                }
+                val chapter = chapters[pos]
+                val raw = BookHelp.getContent(book, chapter)
+                if (raw == null) {
+                    skipped++
+                    pos++
+                    continue
+                }
+                searched++
+                val (title, bookContent) = ReadBook.processChapterContent(book, chapter, raw)
+                val content = bookContent.toString()
+                val chapterTitle = title.ifBlank { chapter.title }
+                val chapterMaxMatches = limit - matches.size
+                val (ranges, hitLimit) = if (regex) {
+                    if (regexBudgetMs <= 0) throw ReaderWebException(400, "搜索超时，请简化正则")
+                    val startedAt = System.nanoTime()
+                    val result = runRegexWithTimeout(
+                        regexBudgetMs.coerceAtMost(SEARCH_REGEX_STEP_TIMEOUT_MS),
+                        "搜索超时，请简化正则",
+                    ) {
+                        findSearchRanges(pattern, content, chapterMaxMatches)
+                    }
+                    regexBudgetMs -= ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
+                    result
+                } else {
+                    findSearchRanges(pattern, content, chapterMaxMatches)
+                }
+                for (range in ranges) {
+                    val matchStart = range.first
+                    val matchEnd = range.last + 1
+                    val snippetStart = (matchStart - SNIPPET_RADIUS).coerceAtLeast(0)
+                    val snippetEnd = (matchEnd + SNIPPET_RADIUS).coerceAtMost(content.length)
+                    matches.add(
+                        ReaderWebSearchMatch(
+                            index = chapter.index,
+                            chapterTitle = chapterTitle,
+                            offset = matchStart,
+                            length = matchEnd - matchStart,
+                            snippet = content.substring(snippetStart, snippetEnd),
+                            snippetOffset = matchStart - snippetStart,
+                        )
+                    )
+                }
+                pos++
+                if (hitLimit || matches.size >= limit) {
+                    truncated = true
+                    break
+                }
+                // 让出线程，避免连续处理章节时堵住其它 IO 任务
+                yield()
+            }
+            val nextStart = pos
+            val done = truncated || nextStart >= total
+            ReaderWebSearchResponse(
+                bookUrl = bookUrl,
+                query = q,
+                regex = regex,
+                totalChapters = total,
+                searchedChapters = searched,
+                skippedChapters = skipped,
+                matches = matches,
+                truncated = truncated,
+                nextStart = if (done) total else nextStart,
+                done = done,
+            )
+        }
+    }
+
+    private fun findSearchRanges(
+        pattern: Pattern,
+        content: String,
+        max: Int,
+    ): Pair<List<IntRange>, Boolean> {
+        if (max <= 0) return emptyList<IntRange>() to true
+        val matcher = pattern.matcher(content)
+        val ranges = ArrayList<IntRange>()
+        var truncated = false
+        while (matcher.find()) {
+            val start = matcher.start()
+            val end = matcher.end()
+            if (end <= start) continue
+            if (ranges.size >= max) {
+                truncated = true
+                break
+            }
+            ranges.add(start until end)
+        }
+        return ranges to truncated
+    }
+
+    // ---------- 替换规则样本预览（真实 Java 正则引擎，带超时） ----------
+
+    fun replaceRulePreview(request: ReaderWebReplacePreviewRequest): ReaderWebReplacePreviewResponse {
+        val pattern = request.pattern?.trim().orEmpty()
+        if (pattern.isEmpty()) throw ReaderWebException(400, "匹配内容不能为空")
+        if (pattern.length > MAX_RULE_PATTERN) throw ReaderWebException(400, "匹配内容过长")
+        val replacement = request.replacement.orEmpty()
+        if (replacement.startsWith("@js:", ignoreCase = true)) {
+            throw ReaderWebException(400, "不支持 JS 替换")
+        }
+        if (replacement.length > MAX_RULE_REPLACEMENT) throw ReaderWebException(400, "替换内容过长")
+        val isRegex = request.isRegex ?: true
+        val sample = request.sample.orEmpty().take(MAX_PREVIEW_SAMPLE)
+        val after = if (isRegex) {
+            val compiled = try {
+                Pattern.compile(pattern)
+            } catch (_: PatternSyntaxException) {
+                throw ReaderWebException(400, "正则表达式无效")
+            }
+            try {
+                runRegexWithTimeout(PREVIEW_TIMEOUT_MS, "匹配超时，请简化正则") {
+                    compiled.matcher(sample).replaceAll(replacement)
+                }
+            } catch (_: IndexOutOfBoundsException) {
+                throw ReaderWebException(400, "替换内容中的 $ 或 \\ 写法无效")
+            } catch (_: IllegalArgumentException) {
+                throw ReaderWebException(400, "替换内容中的 $ 或 \\ 写法无效")
+            }
+        } else {
+            sample.replace(pattern, replacement)
+        }
+        return ReaderWebReplacePreviewResponse(
+            matched = after != sample,
+            before = sample,
+            after = after,
+        )
+    }
+
+    // ---------- AI 写规则：接口配置（key 存手机本机）与生成 ----------
+
+    private val aiPrefsLock = Any()
+
+    private fun aiPrefsStore() = appCtx.getSharedPreferences(AI_PREFS_FILE, 0)
+
+    fun aiConfigResponse(): ReaderWebAiConfigResponse = synchronized(aiPrefsLock) {
+        val store = aiPrefsStore()
+        val baseUrl = store.getString(KEY_AI_BASE_URL, "").orEmpty()
+        val model = store.getString(KEY_AI_MODEL, "").orEmpty()
+        val key = store.getString(KEY_AI_API_KEY, "").orEmpty()
+        ReaderWebAiConfigResponse(
+            baseUrl = baseUrl,
+            model = model,
+            hasKey = key.isNotEmpty(),
+            keyHint = when {
+                key.length > 4 -> "…" + key.takeLast(4)
+                key.isNotEmpty() -> "…" + key.takeLast(1)
+                else -> ""
+            },
+        )
+    }
+
+    fun saveAiConfig(request: ReaderWebAiConfig): ReaderWebAiConfigResponse = synchronized(aiPrefsLock) {
+        val store = aiPrefsStore()
+        val editor = store.edit()
+        val prevBaseUrl = store.getString(KEY_AI_BASE_URL, "").orEmpty()
+        val nextBaseUrl = request.baseUrl?.let { raw ->
+            val url = raw.trim().trimEnd('/')
+            if (url.isNotEmpty()) {
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    throw ReaderWebException(400, "接口地址需以 http:// 或 https:// 开头")
+                }
+                if (url.length > MAX_AI_BASE_URL) throw ReaderWebException(400, "接口地址过长")
+            }
+            url
+        }
+        nextBaseUrl?.let { editor.putString(KEY_AI_BASE_URL, it) }
+        request.model?.let { editor.putString(KEY_AI_MODEL, it.trim().take(MAX_AI_MODEL)) }
+        val key = request.apiKey?.trim().orEmpty()
+        val baseChanged = nextBaseUrl != null && nextBaseUrl != prevBaseUrl
+        when {
+            request.clearKey == true -> editor.remove(KEY_AI_API_KEY)
+            key.isNotEmpty() -> editor.putString(KEY_AI_API_KEY, key.take(MAX_AI_KEY))
+            // 接口地址变更且未重新输入 Key：清掉旧 Key，避免已存 Key 被发往新地址
+            baseChanged -> editor.remove(KEY_AI_API_KEY)
+        }
+        editor.apply()
+        aiConfigResponse()
+    }
+
+    /**
+     * 调 OpenAI 兼容的 /chat/completions 生成替换规则：
+     * 只发送用户描述与样本片段（≤800 字），不发送整章正文；返回前校验正则与替换文本，禁止 @js:。
+     */
+    suspend fun aiGenerateRule(request: ReaderWebAiRuleRequest): ReaderWebAiRuleResponse {
+        val description = request.description?.trim().orEmpty()
+        if (description.isEmpty()) throw ReaderWebException(400, "请填写描述")
+        if (description.length > MAX_AI_DESC) throw ReaderWebException(400, "描述过长")
+        val sample = request.sample?.trim().orEmpty().take(MAX_AI_SAMPLE)
+        val config = aiConfigResponse()
+        if (config.baseUrl.isBlank()) throw ReaderWebException(400, "未配置 AI 接口地址")
+        if (config.model.isBlank()) throw ReaderWebException(400, "未配置模型")
+        val apiKey = synchronized(aiPrefsLock) {
+            aiPrefsStore().getString(KEY_AI_API_KEY, "").orEmpty()
+        }
+        val messages = buildAiRuleMessages(description, sample, request.bookName?.trim().orEmpty())
+        val content = requestAiCompletion(config.baseUrl, config.model, apiKey, messages)
+        return parseAiRuleContent(content)
+    }
+
+    private fun buildAiRuleMessages(
+        description: String,
+        sample: String,
+        bookName: String,
+    ): List<Map<String, String>> {
+        val system = """
+            你是 Legado 阅读器的替换规则助手。根据用户的描述和样本，生成一条清理正文噪声的替换规则。
+            只输出一个 JSON 对象，不要输出解释或 Markdown 代码块，字段如下：
+            {"name":"规则中文名","pattern":"Java 正则表达式","replacement":"替换文本，删除时为空字符串","isRegex":true}
+            要求：
+            1. 只允许纯正则，replacement 禁止以 @js: 开头。
+            2. 只匹配要删除/替换的噪声本身，不能误删正常正文；整行匹配用 (?m) 与 ^...$，必要时用 \n? 吃掉换行。
+            3. 无法生成时输出 {"error":"原因"}。
+        """.trimIndent()
+        val user = buildString {
+            if (bookName.isNotBlank()) appendLine("书名：$bookName")
+            appendLine("描述：$description")
+            if (sample.isNotBlank()) {
+                appendLine("样本：")
+                append(sample)
+            }
+        }.trim()
+        return listOf(
+            mapOf("role" to "system", "content" to system),
+            mapOf("role" to "user", "content" to user),
+        )
+    }
+
+    private suspend fun requestAiCompletion(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        messages: List<Map<String, String>>,
+    ): String = withContext(Dispatchers.IO) {
+        val url = if (baseUrl.endsWith("/chat/completions")) {
+            baseUrl
+        } else {
+            "$baseUrl/chat/completions"
+        }
+        val payload = mapOf(
+            "model" to model,
+            "messages" to messages,
+            "temperature" to 0.2,
+            "stream" to false,
+        )
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .post(GSON.toJson(payload).toRequestBody("application/json; charset=utf-8".toMediaType()))
+        if (apiKey.isNotEmpty()) {
+            requestBuilder.header("Authorization", "Bearer $apiKey")
+        }
+        val response = try {
+            aiHttpClient.newCall(requestBuilder.build()).execute()
+        } catch (e: Exception) {
+            throw ReaderWebException(502, "AI 请求失败：${e.localizedMessage ?: e.javaClass.simpleName}")
+        }
+        response.use { resp ->
+            val text = resp.body.string()
+            if (!resp.isSuccessful) {
+                val brief = text.take(300)
+                throw ReaderWebException(502, "AI 接口返回 ${resp.code}${if (brief.isNotBlank()) "：$brief" else ""}")
+            }
+            val root = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
+            val content = runCatching {
+                root?.getAsJsonArray("choices")?.firstOrNull()?.asJsonObject
+                    ?.getAsJsonObject("message")?.get("content")
+                    ?.takeUnless { it.isJsonNull }
+                    ?.asString
+            }.getOrNull()
+            if (content.isNullOrBlank()) throw ReaderWebException(502, "AI 返回内容为空")
+            content
+        }
+    }
+
+    private fun parseAiRuleContent(content: String): ReaderWebAiRuleResponse {
+        val jsonText = extractJsonObject(content)
+            ?: throw ReaderWebException(502, "AI 返回内容无法解析")
+        val obj = runCatching { JsonParser.parseString(jsonText).asJsonObject }.getOrNull()
+            ?: throw ReaderWebException(502, "AI 返回内容无法解析")
+        val err = obj.strValue("error")
+        if (err.isNotBlank()) throw ReaderWebException(400, "AI 无法生成规则：$err")
+        val pattern = obj.strValue("pattern").trim()
+        if (pattern.isEmpty()) throw ReaderWebException(400, "AI 未返回匹配内容")
+        if (pattern.length > MAX_RULE_PATTERN) throw ReaderWebException(400, "AI 生成的匹配内容过长")
+        val replacement = obj.strValue("replacement")
+        if (replacement.length > MAX_RULE_REPLACEMENT) throw ReaderWebException(400, "AI 生成的替换内容过长")
+        if (replacement.startsWith("@js:", ignoreCase = true)) {
+            throw ReaderWebException(400, "不支持 JS 替换")
+        }
+        val isRegex = obj.boolValue("isRegex", true)
+        if (isRegex) {
+            try {
+                Pattern.compile(pattern)
+            } catch (_: PatternSyntaxException) {
+                throw ReaderWebException(400, "AI 生成的正则表达式无效")
+            }
+            if (pattern.endsWith('|') && !pattern.endsWith("\\|")) {
+                throw ReaderWebException(400, "AI 生成的正则表达式无效")
+            }
+        }
+        val name = obj.strValue("name").trim().take(40).ifEmpty { deriveReplaceRuleName(pattern) }
+        return ReaderWebAiRuleResponse(
+            name = name,
+            pattern = pattern,
+            replacement = replacement,
+            isRegex = isRegex,
+        )
+    }
+
+    private fun extractJsonObject(content: String): String? {
+        val cleaned = content
+            .replace(Regex("```[a-zA-Z]*\\s*"), "")
+            .replace("```", "")
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        if (start < 0 || end <= start) return null
+        return cleaned.substring(start, end + 1)
+    }
+
+    private fun JsonObject.strValue(key: String): String {
+        val element = get(key) ?: return ""
+        if (element.isJsonNull) return ""
+        return runCatching { element.asString }.getOrElse { element.toString() }
+    }
+
+    private fun JsonObject.boolValue(key: String, default: Boolean): Boolean {
+        val element = get(key) ?: return default
+        if (element.isJsonNull) return default
+        return runCatching { element.asBoolean }.getOrDefault(default)
     }
 
 }

@@ -32,6 +32,7 @@ class ReaderWebService : BaseService() {
     private var server: ReaderWebServer? = null
     private var startJob: Job? = null
     private var aloudHeartbeatJob: Job? = null
+    private var idleMonitorJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -52,6 +53,7 @@ class ReaderWebService : BaseService() {
             }
         }
         startAloudHeartbeat()
+        startIdleMonitor()
     }
 
     /**
@@ -66,6 +68,22 @@ class ReaderWebService : BaseService() {
                 if (BaseReadAloudService.isPlay()) {
                     // 只续期当前正在朗读的书，避免手机切到别的书后旧游标被心跳续命
                     ReaderWebState.touchAloud(bookUrl = BaseReadAloudService.currentSpeechBookUrl)
+                }
+            }
+        }
+    }
+
+    /**
+     * 超过 1 小时无局域网访问时自动关闭服务（每分钟检查一次）。
+     */
+    private fun startIdleMonitor() {
+        idleMonitorJob?.cancel()
+        idleMonitorJob = lifecycleScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                delay(60_000L)
+                if (ReaderWebState.isIdleTimeout()) {
+                    stopSelf()
+                    break
                 }
             }
         }
@@ -157,6 +175,8 @@ class ReaderWebService : BaseService() {
         startJob = null
         aloudHeartbeatJob?.cancel()
         aloudHeartbeatJob = null
+        idleMonitorJob?.cancel()
+        idleMonitorJob = null
         server?.stop()
         server = null
         if (ReaderWebState.status == ReaderWebState.Status.RUNNING ||

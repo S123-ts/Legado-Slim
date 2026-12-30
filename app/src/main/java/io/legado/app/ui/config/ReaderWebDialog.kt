@@ -1,27 +1,23 @@
 package io.legado.app.ui.config
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import io.legado.app.R
-import io.legado.app.base.BaseDialogFragment
 import io.legado.app.constant.IntentAction
 import io.legado.app.databinding.DialogReaderWebBinding
-import io.legado.app.help.config.AppConfig
 import io.legado.app.help.readerweb.ReaderWebState
 import io.legado.app.lib.theme.accentColor
 import io.legado.app.lib.theme.backgroundColor
 import io.legado.app.lib.theme.getPrimaryTextColor
 import io.legado.app.lib.theme.secondaryTextColor
 import io.legado.app.service.ReaderWebService
+import io.legado.app.ui.widget.dialog.AppBottomSheetDialogFragment
 import io.legado.app.utils.ColorUtils
 import io.legado.app.utils.sendToClip
-import io.legado.app.utils.setLayout
 import io.legado.app.utils.startService
 import io.legado.app.utils.stopService
 import io.legado.app.utils.toastOnUi
@@ -32,7 +28,7 @@ import kotlinx.coroutines.launch
 import splitties.views.onClick
 import java.util.Locale
 
-class ReaderWebDialog : BaseDialogFragment(R.layout.dialog_reader_web) {
+class ReaderWebDialog : AppBottomSheetDialogFragment(R.layout.dialog_reader_web) {
 
     private val binding by viewBinding(DialogReaderWebBinding::bind)
     private var currentLink: String? = null
@@ -40,19 +36,9 @@ class ReaderWebDialog : BaseDialogFragment(R.layout.dialog_reader_web) {
     private var lastRenderKey: String? = null
     private var lastDotRunning: Boolean? = null
 
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.setBackgroundDrawableResource(R.color.transparent)
-        setLayout(0.92f, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         // 每次打开弹窗都刷新访问密码，旧密码立即失效
         ReaderWebState.refreshPassword()
-        // 圆角卡片由 ll_card 自己绘制，根容器保持透明，避免直角底色盖住卡片圆角；墨水屏保留边框
-        if (!AppConfig.isEInkMode) {
-            binding.root.setBackgroundColor(Color.TRANSPARENT)
-        }
         applyThemeColors()
         binding.ivClose.onClick { dismiss() }
         binding.tvClose.onClick { dismiss() }

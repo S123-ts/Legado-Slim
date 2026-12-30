@@ -124,6 +124,7 @@ class ReaderWebServer(
                 readRequest(input)
             } catch (e: ReaderWebHttpException) {
                 writeResponse(output, jsonResponse(e.status, mapOf("error" to e.message.orEmpty())))
+                output.flush()
                 return
             } ?: return
             val response = try {
@@ -164,6 +165,8 @@ class ReaderWebServer(
                 ),
             )
         }
+        // 通过内网与封禁校验的请求都算一次访问，用于服务空闲自动关闭计时
+        ReaderWebState.touchAccess()
         // 浏览器扩展跨源请求的预检（token 走 Authorization 头，不带 Cookie）；仅 /api/* 支持
         if (request.method == "OPTIONS" && request.path.startsWith("/api/")) {
             return ReaderWebResponse(
@@ -284,6 +287,68 @@ class ReaderWebServer(
                 val prefs = GSON.fromJsonObject<ReaderWebPrefs>(body)
                     .getOrElse { throw ReaderWebException(400, "invalid json") }
                 jsonResponse(200, ReaderWebRepository.savePrefs(prefs))
+            }
+
+            // 替换规则：Web 端与浏览器扩展共用的列表/新增修改/删除
+            request.method == "GET" && path == "/api/replace-rules" -> {
+                jsonResponse(200, ReaderWebRepository.replaceRulesResponse())
+            }
+
+            request.method == "POST" && path == "/api/replace-rules/save" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val saveRequest = GSON.fromJsonObject<ReaderWebReplaceRuleRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.saveReplaceRule(saveRequest))
+            }
+
+            request.method == "POST" && path == "/api/replace-rules/delete" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val deleteRequest = GSON.fromJsonObject<ReaderWebReplaceRuleIdRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.deleteReplaceRule(deleteRequest))
+            }
+
+            // 当前书全文搜索（只搜已缓存章节，与手机端搜索一致）
+            request.method == "GET" && path == "/api/search" -> {
+                val bookUrl = request.query["bookUrl"].orEmpty()
+                if (bookUrl.isBlank()) throw ReaderWebException(400, "bookUrl required")
+                val query = request.query["q"].orEmpty()
+                val regex = request.query["regex"] == "1" || request.query["regex"] == "true"
+                // start/count 用于分批：前端每次只拉一小批章节，避免一次请求长时间占用手机 CPU
+                val start = request.query["start"]?.toIntOrNull() ?: 0
+                val count = request.query["count"]?.toIntOrNull() ?: 0
+                val limit = request.query["limit"]?.toIntOrNull()
+                jsonResponse(
+                    200,
+                    ReaderWebRepository.search(bookUrl, query, regex, start, count, limit),
+                )
+            }
+
+            // 替换规则样本预览（真实 Java 正则，与阅读时替换引擎一致）
+            request.method == "POST" && path == "/api/replace-rules/preview" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val previewRequest = GSON.fromJsonObject<ReaderWebReplacePreviewRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.replaceRulePreview(previewRequest))
+            }
+
+            // AI 写规则：接口配置（key 存手机本机）与生成（服务端代理，只发送描述与样本）
+            request.method == "GET" && path == "/api/ai/config" -> {
+                jsonResponse(200, ReaderWebRepository.aiConfigResponse())
+            }
+
+            request.method == "POST" && path == "/api/ai/config" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val config = GSON.fromJsonObject<ReaderWebAiConfig>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.saveAiConfig(config))
+            }
+
+            request.method == "POST" && path == "/api/ai/rule" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val aiRequest = GSON.fromJsonObject<ReaderWebAiRuleRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.aiGenerateRule(aiRequest))
             }
 
             // Web 端控制手机朗读：暂停/继续/上一句/下一句/上一章/下一章/停止
@@ -461,6 +526,7 @@ class ReaderWebServer(
             431 to "Request Header Fields Too Large",
             500 to "Internal Server Error",
             502 to "Bad Gateway",
+            503 to "Service Unavailable",
         )
     }
 }

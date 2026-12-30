@@ -100,7 +100,7 @@
                     <io.legado.app.ui.widget.text.AccentTextView
                         android:id="@+id/tv_copy"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
@@ -116,7 +116,7 @@
                     android:layout_marginTop="2dp"
                     android:background="@drawable/bg_reader_web_value"
                     android:gravity="center_vertical"
-                    android:minHeight="44dp"
+                    android:minHeight="48dp"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
@@ -203,7 +203,7 @@
                     <io.legado.app.ui.widget.text.AccentTextView
                         android:id="@+id/tv_copy_password"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="48dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
@@ -215,7 +215,7 @@
                 <io.legado.app.ui.widget.text.AccentTextView
                     android:id="@+id/tv_refresh_password"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="end"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:gravity="center"
@@ -261,7 +261,7 @@
                 <io.legado.app.ui.widget.text.AccentTextView
                     android:id="@+id/tv_unban"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="48dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:gravity="center"
                     android:paddingHorizontal="8dp"
@@ -279,7 +279,7 @@
                 <io.legado.app.ui.widget.text.AccentBgTextView
                     android:id="@+id/tv_toggle"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/reader_web_start"
@@ -289,7 +289,7 @@
                 <io.legado.app.ui.widget.text.AccentTextView
                     android:id="@+id/tv_close"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="10dp"
                     android:background="@drawable/bg_reader_web_secondary"
                     android:gravity="center"

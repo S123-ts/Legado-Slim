@@ -43,14 +43,19 @@ function flushSize() {
   } catch (e) { /* 忽略 */ }
 }
 
-function rememberSize(win) {
-  if (!win || win.state !== 'normal') return;
-  if (typeof win.width !== 'number' || typeof win.height !== 'number') return;
-  if (!isFinite(win.width) || !isFinite(win.height)) return;
-  if (win.width < MIN_WIDTH || win.height < MIN_HEIGHT) return;
-  pendingSize = { width: Math.round(win.width), height: Math.round(win.height) };
+function saveSize(size) {
+  if (!size) return;
+  if (typeof size.width !== 'number' || typeof size.height !== 'number') return;
+  if (!isFinite(size.width) || !isFinite(size.height)) return;
+  if (size.width < MIN_WIDTH || size.height < MIN_HEIGHT) return;
+  pendingSize = { width: Math.round(size.width), height: Math.round(size.height) };
   if (sizeTimer != null) clearTimeout(sizeTimer);
   sizeTimer = setTimeout(flushSize, 400);
+}
+
+function rememberSize(win) {
+  if (!win || win.state !== 'normal') return;
+  saveSize(win);
 }
 
 function saveWindowId(id) {
@@ -117,7 +122,18 @@ chrome.windows.onRemoved.addListener(function (id) {
 });
 
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
-  if (!msg || msg.type !== 'open-reader') return false;
+  if (!msg) return false;
+  if (msg.type === 'reader-window') {
+    // 阅读页在独立窗口加载/缩放后自报窗口尺寸：浏览器重启恢复的窗口拿不到 storage.session 的 id，靠它重新登记并立即保存；
+    // Chrome 应用窗口（开始菜单快捷方式）只记尺寸，不占用 popup 窗口 id，避免影响扩展图标「打开」的复用逻辑
+    if (msg.kind === 'popup' && typeof msg.windowId === 'number') saveWindowId(msg.windowId);
+    if (msg.state === 'normal') {
+      saveSize(msg);
+      flushSize();
+    }
+    return false;
+  }
+  if (msg.type !== 'open-reader') return false;
   focusOrCreate(sendResponse);
   return true;
 });

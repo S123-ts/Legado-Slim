@@ -105,7 +105,15 @@
     preloadSeq: 0,
     preloadTimer: 0,
     preloadIndex: -1,
-    preloadRetries: 0
+    preloadRetries: 0,
+    replaceRules: [],
+    searchResults: [],
+    searchQuery: '',
+    searchSummary: null,
+    searchBusy: false,
+    searchSeq: 0,
+    searchAbort: null,
+    searchHitEl: null
   };
 
   // ---------- 基础工具 ----------
@@ -248,7 +256,7 @@
     '--bg', '--fg', '--muted', '--line', '--line-soft', '--card',
     '--sidebar', '--sidebar-hover', '--sidebar-active', '--bar',
     '--appbar-bg', '--appbar-fg', '--appbar-border', '--appbar-muted', '--appbar-hover',
-    '--aloud-bg', '--accent', '--accent-fg'
+    '--aloud-bg', '--select-bg', '--accent', '--accent-fg'
   ];
 
   function normalizeHex(value) {
@@ -356,6 +364,7 @@
     s.setProperty('--appbar-muted', mixHex(bg, fg, 0.62));
     s.setProperty('--appbar-hover', rgbaHex(fg, 0.1));
     s.setProperty('--aloud-bg', rgbaHex(accent, 0.16));
+    s.setProperty('--select-bg', rgbaHex(accent, relLuminance(bg) < 0.5 ? 0.38 : 0.24));
     s.setProperty('--accent', accent);
     s.setProperty('--accent-fg', pickAccentFg(accent));
     s.colorScheme = relLuminance(bg) < 0.5 ? 'dark' : 'light';
@@ -654,6 +663,8 @@
   }
 
   function showLogin(message) {
+    hideSelBar();
+    closeRuleDialog();
     $('loginServer').value = serverUrl ? serverUrl.replace(/^https?:\/\//, '') : '';
     $('loginPassword').value = '';
     $('loginError').hidden = !message;
@@ -746,6 +757,11 @@
     try {
       resp = await fetch(serverUrl + path, Object.assign({}, options, { headers: headers }));
     } catch (e) {
+      if (e && e.name === 'AbortError') {
+        var aborted = new Error('aborted');
+        aborted.aborted = true;
+        throw aborted;
+      }
       setConn(false);
       if (!noFailover && await failoverServer()) {
         return api(path, options, true);
@@ -978,6 +994,10 @@
     closeToc();
     closeSettings();
     closePos();
+    closeReplace();
+    closeSearch();
+    closeRuleDialog();
+    hideSelBar();
   }
 
   function renderToc() {
@@ -1024,6 +1044,9 @@
     if (!anyPanelOpen()) rememberPanelFocus();
     closeSettings(true);
     closePos(true);
+    closeReplace(true);
+    closeSearch(true);
+    hideSelBar();
     var panel = $('tocPanel');
     panel.hidden = false;
     focusPanel(panel);
@@ -1041,7 +1064,11 @@
     if (!anyPanelOpen()) rememberPanelFocus();
     closeToc(true);
     closePos(true);
+    closeReplace(true);
+    closeSearch(true);
+    hideSelBar();
     syncSettingsUI();
+    loadAiConfig();
     $('serverInput').value = serverUrl ? displayServer(serverUrl) : '';
     renderServerList();
     var panel = $('settingsPanel');
@@ -1124,6 +1151,9 @@
     if (!anyPanelOpen()) rememberPanelFocus();
     closeToc(true);
     closeSettings(true);
+    closeReplace(true);
+    closeSearch(true);
+    hideSelBar();
     if (state.book) {
       try {
         var data = await api('/api/marks?bookUrl=' + encodeURIComponent(state.book.bookUrl));
@@ -1144,9 +1174,10 @@
     if (!silent) restorePanelFocusIfAllClosed();
   }
 
-  // 点正文时先收起已打开的面板（目录/位置/设置；设置项改动即时自动保存）
+  // 点正文时先收起已打开的面板（目录/位置/设置/替换；设置项改动即时自动保存）
   function anyPanelOpen() {
-    return !$('settingsPanel').hidden || !$('tocPanel').hidden || !$('posPanel').hidden;
+    return !$('settingsPanel').hidden || !$('tocPanel').hidden || !$('posPanel').hidden ||
+      !$('replacePanel').hidden || !$('searchPanel').hidden || !$('ruleDialog').hidden;
   }
 
   function closeOpenPanels() {
@@ -1154,14 +1185,20 @@
     closeToc();
     closePos();
     closeSettings();
+    closeReplace();
+    closeSearch();
+    closeRuleDialog();
     return true;
   }
 
   // 焦点陷阱：面板打开时 Tab / Shift+Tab 仅在面板内循环，首尾回绕（不落到背后正文）
   function activePanel() {
+    if (!$('ruleDialog').hidden) return $('ruleDialog');
     if (!$('tocPanel').hidden) return $('tocPanel');
     if (!$('posPanel').hidden) return $('posPanel');
     if (!$('settingsPanel').hidden) return $('settingsPanel');
+    if (!$('replacePanel').hidden) return $('replacePanel');
+    if (!$('searchPanel').hidden) return $('searchPanel');
     return null;
   }
 
@@ -1202,6 +1239,950 @@
     loadChapter(target.index, mark.durChapterPos || 0, false, true).then(function (ok) {
       if (ok && state.book) scheduleSave(600);
     });
+  }
+
+  // ---------- 划词操作条与替换规则管理（Web 端与扩展共用同一套交互） ----------
+
+  var REPLACE_SELECT_MAX = 300;
+  var selState = { visible: false, text: '' };
+  var selSwallowClick = false;
+  var selSuppressUntil = 0;
+  var ruleDialogRule = null;
+  var ruleDialogBusy = false;
+  var ruleDeleteTimers = {};
+
+  function hideSelBar() {
+    if (!selState.visible) return;
+    selState.visible = false;
+    var bar = $('selBar');
+    if (bar) bar.hidden = true;
+  }
+
+  function clearTextSelection() {
+    try {
+      var sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    } catch (e) { /* 忽略 */ }
+  }
+
+  // 只接受正文（#chapterBody）内的选区，返回文本与包围盒
+  function readBodySelection() {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    var body = $('chapterBody');
+    if (!body) return null;
+    var range = sel.getRangeAt(0);
+    if (!body.contains(range.commonAncestorContainer)) return null;
+    var text = String(range.toString() || '').trim();
+    if (!text) return null;
+    var rect = range.getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) {
+      var rects = range.getClientRects();
+      if (!rects || !rects.length) return null;
+      rect = rects[rects.length - 1];
+    }
+    return { text: text, rect: rect };
+  }
+
+  function positionSelBar(rect) {
+    var bar = $('selBar');
+    if (!bar || !rect) return;
+    bar.hidden = false;
+    selState.visible = true;
+    var bw = bar.offsetWidth;
+    var bh = bar.offsetHeight;
+    var vw = window.innerWidth || 0;
+    var vh = window.innerHeight || 0;
+    var left = rect.left + rect.width / 2 - bw / 2;
+    if (left < 8) left = 8;
+    if (left + bw > vw - 8) left = Math.max(8, vw - bw - 8);
+    var top = rect.top - bh - 10;
+    if (top < 8) top = Math.min(vh - bh - 8, rect.bottom + 10);
+    bar.style.left = Math.round(left) + 'px';
+    bar.style.top = Math.round(top) + 'px';
+  }
+
+  function refreshSelectionBar() {
+    if (!selState.visible) return;
+    if (state.view !== 'reader' || !state.book || anyPanelOpen()) { hideSelBar(); return; }
+    var info = readBodySelection();
+    if (!info) { hideSelBar(); return; }
+    selState.text = info.text;
+    positionSelBar(info.rect);
+  }
+
+  function onSelectionChange() {
+    if (state.view !== 'reader' || !state.book || anyPanelOpen()) { hideSelBar(); return; }
+    var info = readBodySelection();
+    if (!info) { hideSelBar(); return; }
+    selState.text = info.text;
+    positionSelBar(info.rect);
+    selSuppressUntil = Date.now() + 260;
+  }
+
+  function consumeSelClickGuard() {
+    if (selSwallowClick) { selSwallowClick = false; return true; }
+    return Date.now() < selSuppressUntil;
+  }
+
+  function copySelectedText() {
+    var text = selState.text;
+    if (!text) return;
+    var done = function () {
+      toast('已复制');
+      hideSelBar();
+      clearTextSelection();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) { done(); return; }
+    } catch (e) { /* 忽略 */ }
+    toast('复制失败');
+  }
+
+  function openReplace() {
+    if (!anyPanelOpen()) rememberPanelFocus();
+    closeToc(true);
+    closePos(true);
+    closeSettings(true);
+    closeSearch(true);
+    hideSelBar();
+    renderReplaceRules();
+    var panel = $('replacePanel');
+    panel.hidden = false;
+    focusPanel(panel);
+    refreshReplaceRules();
+  }
+
+  function closeReplace(silent) {
+    var panel = $('replacePanel');
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    if (!silent) restorePanelFocusIfAllClosed();
+  }
+
+  async function refreshReplaceRules() {
+    try {
+      var data = await api('/api/replace-rules');
+      state.replaceRules = (data && data.rules) || [];
+      renderReplaceRules();
+    } catch (e) {
+      if (!e.unauthorized) toast(e.message || '加载替换规则失败');
+    }
+  }
+
+  function ruleScopeLabel(rule) {
+    var scope = (rule.scope || '').trim();
+    if (state.book && (rule.bookUrl === state.book.bookUrl || (scope && scope === state.book.name))) return '本书';
+    if (rule.bookUrl || scope) return '指定书';
+    return '全部';
+  }
+
+  function renderReplaceRules() {
+    var list = $('replaceList');
+    if (!list) return;
+    var rules = state.replaceRules || [];
+    if (!rules.length) {
+      var empty = document.createElement('div');
+      empty.className = 'pos-empty';
+      empty.textContent = '暂无替换规则';
+      list.replaceChildren(empty);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    rules.forEach(function (rule) {
+      var item = document.createElement('div');
+      item.className = 'rule-item' + (rule.isEnabled ? '' : ' off');
+
+      var main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'rule-main';
+      var name = document.createElement('span');
+      name.className = 'rule-name';
+      name.textContent = rule.name || rule.pattern || '';
+      var summary = document.createElement('span');
+      summary.className = 'rule-summary';
+      summary.textContent = rule.replacement
+        ? (rule.pattern || '') + ' → ' + rule.replacement
+        : (rule.pattern || '');
+      var meta = document.createElement('span');
+      meta.className = 'rule-meta';
+      var tags = [ruleScopeLabel(rule)];
+      if (rule.isRegex) tags.push('正则');
+      if (!rule.isEnabled) tags.push('已停用');
+      meta.textContent = tags.join(' · ');
+      main.appendChild(name);
+      main.appendChild(summary);
+      main.appendChild(meta);
+      main.addEventListener('click', function () { openRuleDialog(rule); });
+
+      var actions = document.createElement('div');
+      actions.className = 'rule-actions';
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'rule-btn';
+      toggle.textContent = rule.isEnabled ? '停用' : '启用';
+      toggle.addEventListener('click', function () { toggleReplaceRule(rule, toggle); });
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'rule-btn rule-danger';
+      del.textContent = '删除';
+      del.addEventListener('click', function () { deleteReplaceRule(rule, del); });
+      actions.appendChild(toggle);
+      actions.appendChild(del);
+
+      item.appendChild(main);
+      item.appendChild(actions);
+      frag.appendChild(item);
+    });
+    list.replaceChildren(frag);
+  }
+
+  function replaceRulePayload(rule, overrides) {
+    var payload = {
+      id: rule.id,
+      name: rule.name || '',
+      pattern: rule.pattern || '',
+      replacement: rule.replacement || '',
+      isRegex: !!rule.isRegex,
+      isEnabled: !!rule.isEnabled,
+      scope: rule.scope || null,
+      bookUrl: rule.bookUrl || null
+    };
+    if (overrides) Object.assign(payload, overrides);
+    return payload;
+  }
+
+  async function toggleReplaceRule(rule, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      var data = await api('/api/replace-rules/save', {
+        method: 'POST',
+        body: JSON.stringify(replaceRulePayload(rule, { isEnabled: !rule.isEnabled }))
+      });
+      state.replaceRules = (data && data.rules) || [];
+      renderReplaceRules();
+      applyReplaceRulesChanged();
+      toast(rule.isEnabled ? '已停用' : '已启用');
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      if (!e.unauthorized) toast(e.message || '操作失败');
+    }
+  }
+
+  async function deleteReplaceRule(rule, btn) {
+    if (!btn) return;
+    if (btn.dataset.confirm !== '1') {
+      btn.dataset.confirm = '1';
+      btn.textContent = '确认';
+      clearTimeout(ruleDeleteTimers[rule.id]);
+      ruleDeleteTimers[rule.id] = setTimeout(function () {
+        delete ruleDeleteTimers[rule.id];
+        btn.dataset.confirm = '';
+        btn.textContent = '删除';
+      }, 2600);
+      return;
+    }
+    clearTimeout(ruleDeleteTimers[rule.id]);
+    delete ruleDeleteTimers[rule.id];
+    btn.disabled = true;
+    try {
+      var data = await api('/api/replace-rules/delete', {
+        method: 'POST',
+        body: JSON.stringify({ id: rule.id })
+      });
+      state.replaceRules = (data && data.rules) || [];
+      renderReplaceRules();
+      applyReplaceRulesChanged();
+      toast('已删除');
+    } catch (e) {
+      btn.disabled = false;
+      btn.dataset.confirm = '';
+      btn.textContent = '删除';
+      if (!e.unauthorized) toast(e.message || '删除失败');
+    }
+  }
+
+  function setRuleError(message) {
+    var el = $('ruleError');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+  }
+
+  function openRuleDialog(rule, prefill) {
+    prefill = prefill || {};
+    hideSelBar();
+    clearTextSelection();
+    ruleDialogRule = rule || null;
+    var isEdit = !!rule;
+    $('ruleDialogTitle').textContent = isEdit ? '编辑替换规则' : '新增替换规则';
+    $('ruleName').value = isEdit ? (rule.name || '') : '';
+    $('rulePattern').value = isEdit ? (rule.pattern || '') : (prefill.pattern || '');
+    $('ruleReplacement').value = isEdit ? (rule.replacement || '') : '';
+    $('ruleRegex').checked = isEdit ? !!rule.isRegex : (prefill.isRegex === true);
+    $('ruleEnabled').checked = isEdit ? !!rule.isEnabled : true;
+    $('ruleAiDesc').value = '';
+    $('ruleAiSample').value = prefill.sample || '';
+    $('ruleAiPaste').value = '';
+    setRuleAiStatus('');
+    setRuleAiPreview(null);
+    toggleRuleAi(false);
+    var scopeBook = $('ruleScopeBook');
+    var scoped = isEdit && !!(rule.bookUrl || (rule.scope && rule.scope.trim()));
+    scopeBook.checked = isEdit ? scoped : (!!state.book && prefill.scopeBook !== false);
+    scopeBook.disabled = !state.book && !isEdit;
+    setRuleError('');
+    $('ruleSave').disabled = false;
+    ruleDialogBusy = false;
+    $('ruleDialog').hidden = false;
+    var focusEl = isEdit ? $('ruleName') : (prefill.pattern ? $('ruleReplacement') : $('rulePattern'));
+    setTimeout(function () {
+      try { focusEl.focus(); } catch (e) { /* 忽略 */ }
+    }, 0);
+  }
+
+  function closeRuleDialog() {
+    var dialog = $('ruleDialog');
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    ruleDialogRule = null;
+    ruleDialogBusy = false;
+  }
+
+  async function submitRuleDialog(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (ruleDialogBusy) return;
+    var pattern = $('rulePattern').value.trim();
+    if (!pattern) { setRuleError('匹配内容不能为空'); return; }
+    var isRegex = $('ruleRegex').checked;
+    // 正则合法性交给服务端 Java Pattern 校验（JS RegExp 不认 (?m)/(?i) 等 Java 内联标志）
+    var name = $('ruleName').value.trim();
+    var replacement = $('ruleReplacement').value;
+    var scope = null;
+    var bookUrl = null;
+    if ($('ruleScopeBook').checked) {
+      var orig = ruleDialogRule;
+      var origScoped = orig && !!(orig.bookUrl || (orig.scope && orig.scope.trim()));
+      if (origScoped) {
+        scope = orig.scope || null;
+        bookUrl = orig.bookUrl || null;
+      } else if (state.book) {
+        scope = state.book.name || state.book.bookUrl || null;
+        bookUrl = state.book.bookUrl || null;
+      }
+    }
+    var payload = {
+      id: ruleDialogRule ? ruleDialogRule.id : null,
+      name: name,
+      pattern: pattern,
+      replacement: replacement,
+      isRegex: isRegex,
+      isEnabled: $('ruleEnabled').checked,
+      scope: scope,
+      bookUrl: bookUrl
+    };
+    ruleDialogBusy = true;
+    $('ruleSave').disabled = true;
+    setRuleError('');
+    try {
+      var data = await api('/api/replace-rules/save', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      ruleDialogBusy = false;
+      state.replaceRules = (data && data.rules) || [];
+      var wasEdit = !!ruleDialogRule;
+      closeRuleDialog();
+      renderReplaceRules();
+      applyReplaceRulesChanged();
+      toast(wasEdit ? '已保存' : '已添加');
+    } catch (err) {
+      ruleDialogBusy = false;
+      $('ruleSave').disabled = false;
+      if (!err.unauthorized) setRuleError(err.message || '保存失败');
+    }
+  }
+
+  // 规则变更后清空章节缓存并重载当前章节，保持页首段落位置不变
+  function applyReplaceRulesChanged() {
+    if (state.view !== 'reader' || !state.book || state.currentIndex == null) return;
+    var anchor = currentParagraph();
+    var pos = anchor ? anchor.start : currentCharPos();
+    var index = state.currentIndex;
+    hideSelBar();
+    clearTextSelection();
+    clearChapterCache();
+    loadChapter(index, pos, false, true).then(function () {
+      if (state.book && state.currentIndex === index) schedulePreload(index);
+    });
+  }
+
+  function bindBarAction(btn, handler) {
+    if (!btn) return;
+    var handledAt = 0;
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (Date.now() - handledAt < 600) return;
+      handler();
+    });
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') {
+        e.preventDefault();
+        handledAt = Date.now();
+        handler();
+      }
+    });
+  }
+
+  function bindReplaceFeature() {
+    var btnReplace = $('btnReplace');
+    if (btnReplace) btnReplace.addEventListener('click', openReplace);
+    $('btnReplaceClose').addEventListener('click', function () { closeReplace(); });
+    $('btnAddRule').addEventListener('click', function () { openRuleDialog(null, { scopeBook: true }); });
+    $('ruleForm').addEventListener('submit', submitRuleDialog);
+    $('ruleCancel').addEventListener('click', closeRuleDialog);
+    $('ruleDialogBackdrop').addEventListener('click', closeRuleDialog);
+    bindBarAction($('selCopy'), copySelectedText);
+    bindBarAction($('selReplace'), function () {
+      var text = selState.text;
+      hideSelBar();
+      clearTextSelection();
+      if (!text) return;
+      if (text.length > REPLACE_SELECT_MAX) {
+        toast('选中内容过长');
+        return;
+      }
+      openRuleDialog(null, { pattern: text, isRegex: false, scopeBook: true, sample: text });
+    });
+    var bar = $('selBar');
+    if (bar) {
+      bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    }
+    document.addEventListener('mousedown', function (e) {
+      if (!selState.visible) return;
+      if (e.target && e.target.closest && e.target.closest('#selBar')) return;
+      selSwallowClick = true;
+      setTimeout(function () { selSwallowClick = false; }, 400);
+    }, true);
+    document.addEventListener('touchstart', function (e) {
+      if (!selState.visible) return;
+      if (e.target && e.target.closest && e.target.closest('#selBar')) return;
+      selSwallowClick = true;
+      setTimeout(function () { selSwallowClick = false; }, 400);
+    }, { capture: true, passive: true });
+    document.addEventListener('selectionchange', onSelectionChange);
+  }
+
+  // ---------- 全书搜索（当前书已缓存章节） ----------
+
+  // 分批搜索参数：每批章节数与结果上限（对应 /api/search 的 count/limit）
+  var SEARCH_BATCH_CHAPTERS = 60;
+  var SEARCH_MAX_RESULTS = 200;
+
+  function openSearch() {
+    if (!anyPanelOpen()) rememberPanelFocus();
+    closeToc(true);
+    closePos(true);
+    closeSettings(true);
+    closeReplace(true);
+    hideSelBar();
+    renderSearchResults();
+    var panel = $('searchPanel');
+    panel.hidden = false;
+    focusPanel(panel);
+    setTimeout(function () {
+      try { $('searchInput').focus(); } catch (e) { /* 忽略 */ }
+    }, 0);
+  }
+
+  function closeSearch(silent) {
+    var panel = $('searchPanel');
+    if (!panel || panel.hidden) return;
+    cancelSearch(true);
+    panel.hidden = true;
+    if (!silent) restorePanelFocusIfAllClosed();
+  }
+
+  function setSearchStatus(text) {
+    var el = $('searchStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
+
+  function clearSearchHit() {
+    if (state.searchHitEl) {
+      state.searchHitEl.classList.remove('search-hit');
+      state.searchHitEl = null;
+    }
+  }
+
+  function abortSearchRequest() {
+    if (state.searchAbort) {
+      try { state.searchAbort.abort(); } catch (e) { /* 忽略 */ }
+      state.searchAbort = null;
+    }
+  }
+
+  // 取消在途搜索：seq 失效 + 中止当前 fetch，关闭面板或切书后手机端不再继续跑
+  function cancelSearch(keepStatus) {
+    abortSearchRequest();
+    if (!state.searchBusy) return;
+    state.searchSeq++;
+    state.searchBusy = false;
+    var btn = $('searchSubmit');
+    if (btn) btn.disabled = false;
+    if (state.searchSummary) {
+      state.searchSummary.running = false;
+      state.searchSummary.cancelled = true;
+    }
+    if (!keepStatus) setSearchStatus(searchStatusText(state.searchSummary));
+  }
+
+  function searchStatusText(summary) {
+    if (!summary) return '';
+    if (summary.running) {
+      return '正在搜索 ' + summary.searched + '/' + (summary.total || '?') + ' 章' +
+        (summary.found ? '，命中 ' + summary.found + ' 处' : '');
+    }
+    var parts = [];
+    parts.push(summary.found
+      ? ('共 ' + summary.found + ' 处' + (summary.truncated ? '（已截断）' : ''))
+      : '没有找到匹配内容');
+    if (summary.total > 0) {
+      parts.push('已搜 ' + summary.searched + '/' + summary.total + ' 章' +
+        (summary.skipped > 0 ? '，' + summary.skipped + ' 章未缓存跳过' : ''));
+    }
+    if (summary.cancelled) parts.push('已停止');
+    return parts.join(' · ');
+  }
+
+  function createSearchItem(m) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'search-item';
+    var title = document.createElement('span');
+    title.className = 'search-item-title';
+    title.textContent = m.chapterTitle || ('第 ' + (m.index + 1) + ' 章');
+    var snippet = document.createElement('span');
+    snippet.className = 'search-item-snippet';
+    appendHighlightedSnippet(snippet, m);
+    btn.appendChild(title);
+    btn.appendChild(snippet);
+    btn.addEventListener('click', function () { jumpToSearchMatch(m); });
+    return btn;
+  }
+
+  async function runSearch() {
+    if (state.searchBusy) return;
+    if (!state.book) { toast('请先打开一本书'); return; }
+    var query = ($('searchInput').value || '').trim();
+    if (!query) { toast('请输入搜索内容'); return; }
+    var regex = $('searchRegex').checked;
+    var bookUrl = state.book.bookUrl;
+    var seq = ++state.searchSeq;
+    state.searchBusy = true;
+    state.searchResults = [];
+    state.searchQuery = query;
+    state.searchSummary = {
+      running: true, total: 0, searched: 0, skipped: 0, found: 0, truncated: false, cancelled: false
+    };
+    renderSearchResults();
+    $('searchSubmit').disabled = true;
+    // 分批向手机请求（每批最多 SEARCH_BATCH_CHAPTERS 章）：结果边搜边显示，关面板/切书立即停止
+    var start = 0;
+    try {
+      while (true) {
+        if (seq !== state.searchSeq) return;
+        var remaining = SEARCH_MAX_RESULTS - state.searchResults.length;
+        if (remaining <= 0) { state.searchSummary.truncated = true; break; }
+        var controller = null;
+        try { controller = new AbortController(); } catch (e) { controller = null; }
+        state.searchAbort = controller;
+        var data = await api('/api/search?bookUrl=' + encodeURIComponent(bookUrl) +
+          '&q=' + encodeURIComponent(query) + '&regex=' + (regex ? '1' : '0') +
+          '&start=' + start + '&count=' + SEARCH_BATCH_CHAPTERS + '&limit=' + remaining,
+          controller ? { signal: controller.signal } : undefined);
+        if (seq !== state.searchSeq) return;
+        state.searchAbort = null;
+        if (!data) break;
+        var summary = state.searchSummary;
+        summary.total = data.totalChapters || 0;
+        summary.searched += data.searchedChapters || 0;
+        summary.skipped += data.skippedChapters || 0;
+        var batch = (data.matches || []);
+        if (batch.length) {
+          state.searchResults = state.searchResults.concat(batch);
+          appendSearchResults(batch);
+        }
+        summary.found = state.searchResults.length;
+        if (data.truncated) summary.truncated = true;
+        setSearchStatus(searchStatusText(summary));
+        if (data.done || summary.truncated) break;
+        var next = typeof data.nextStart === 'number'
+          ? data.nextStart
+          : (start + (data.searchedChapters || 0) + (data.skippedChapters || 0));
+        if (next <= start) break;
+        start = next;
+        // 让出主线程，避免连续渲染掉帧
+        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+      }
+      if (seq !== state.searchSeq) return;
+      state.searchSummary.running = false;
+      setSearchStatus(searchStatusText(state.searchSummary));
+    } catch (e) {
+      if (seq !== state.searchSeq) return;
+      state.searchSummary.running = false;
+      state.searchAbort = null;
+      if (e && e.aborted) {
+        state.searchSummary.cancelled = true;
+        setSearchStatus(searchStatusText(state.searchSummary));
+      } else if (!e.unauthorized) {
+        setSearchStatus(e.message || '搜索失败');
+      }
+    } finally {
+      if (seq === state.searchSeq) {
+        state.searchBusy = false;
+        state.searchAbort = null;
+        $('searchSubmit').disabled = false;
+      }
+    }
+  }
+
+  function renderSearchResults() {
+    var list = $('searchList');
+    if (!list) return;
+    var matches = state.searchResults || [];
+    var summary = state.searchSummary;
+    if (summary) setSearchStatus(searchStatusText(summary));
+    else setSearchStatus('');
+    if (!matches.length) {
+      var empty = document.createElement('div');
+      empty.className = 'pos-empty';
+      empty.textContent = summary && summary.running ? '正在搜索已缓存章节…' : '搜索当前书已缓存章节';
+      list.replaceChildren(empty);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    matches.forEach(function (m) { frag.appendChild(createSearchItem(m)); });
+    list.replaceChildren(frag);
+  }
+
+  // 分批结果到达后追加 DOM，不整表重绘
+  function appendSearchResults(newMatches) {
+    var list = $('searchList');
+    if (!list || !newMatches.length) return;
+    var empty = list.querySelector('.pos-empty');
+    if (empty) empty.remove();
+    var frag = document.createDocumentFragment();
+    newMatches.forEach(function (m) { frag.appendChild(createSearchItem(m)); });
+    list.appendChild(frag);
+  }
+
+  function appendHighlightedSnippet(el, m) {
+    var text = m.snippet || '';
+    var start = Math.max(0, Math.min(text.length, m.snippetOffset || 0));
+    var end = Math.max(start, Math.min(text.length, start + (m.length || 0)));
+    if (end <= start) {
+      el.textContent = text;
+      return;
+    }
+    el.appendChild(document.createTextNode(text.slice(0, start)));
+    var mark = document.createElement('mark');
+    mark.textContent = text.slice(start, end);
+    el.appendChild(mark);
+    el.appendChild(document.createTextNode(text.slice(end)));
+  }
+
+  function titleOffsetOf(title) {
+    return String(title || '').split('\n').reduce(function (sum, s) {
+      var t = s.trim();
+      return sum + (t.length ? t.length + 1 : 0);
+    }, 0);
+  }
+
+  async function jumpToSearchMatch(m) {
+    if (!state.book || !m) return;
+    closeSearch();
+    clearSearchHit();
+    if (state.currentIndex !== m.index) {
+      var ok = await loadChapter(m.index, 0, false);
+      if (!ok || !state.book || state.currentIndex !== m.index) return;
+    }
+    var pos = titleOffsetOf(state.chapterTitle) + (m.offset || 0);
+    restoreScroll(pos);
+    var hit = findParagraphForOffset(m.offset || 0);
+    if (hit) {
+      hit.classList.add('search-hit');
+      state.searchHitEl = hit;
+    }
+    updateNav();
+  }
+
+  function findParagraphForOffset(offset) {
+    var target = titleOffsetOf(state.chapterTitle) + offset;
+    var paragraphs = state.paragraphs || [];
+    var chosen = null;
+    for (var i = 0; i < paragraphs.length; i++) {
+      if (paragraphs[i].start <= target) chosen = paragraphs[i];
+      else break;
+    }
+    return chosen ? chosen.el : null;
+  }
+
+  // ---------- AI 写规则：接口配置（存手机本机）与半自动提示词 ----------
+
+  function setAiConfigStatus(text, isError) {
+    var el = $('aiConfigStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.classList.toggle('error', !!isError);
+  }
+
+  async function loadAiConfig() {
+    try {
+      var data = await api('/api/ai/config');
+      if (!data) return;
+      if ($('aiBaseUrl') && document.activeElement !== $('aiBaseUrl')) $('aiBaseUrl').value = data.baseUrl || '';
+      if ($('aiModel') && document.activeElement !== $('aiModel')) $('aiModel').value = data.model || '';
+      updateAiKeyPlaceholder(data);
+    } catch (e) {
+      if (!e.unauthorized) setAiConfigStatus(e.message || '读取 AI 配置失败', true);
+    }
+  }
+
+  function updateAiKeyPlaceholder(data) {
+    var el = $('aiApiKey');
+    if (!el) return;
+    el.value = '';
+    if (data && data.hasKey) {
+      el.placeholder = 'API Key 已保存' + (data.keyHint ? '（' + data.keyHint + '）' : '') + '，留空保持不变';
+    } else {
+      el.placeholder = 'API Key（本地模型可留空）';
+    }
+  }
+
+  async function saveAiConfig(clearKey) {
+    var payload = {
+      baseUrl: $('aiBaseUrl').value.trim(),
+      model: $('aiModel').value.trim()
+    };
+    if (clearKey) payload.clearKey = true;
+    else {
+      var key = $('aiApiKey').value.trim();
+      if (key) payload.apiKey = key;
+    }
+    setAiConfigStatus('');
+    try {
+      var data = await api('/api/ai/config', { method: 'POST', body: JSON.stringify(payload) });
+      if (data) {
+        $('aiBaseUrl').value = data.baseUrl || '';
+        $('aiModel').value = data.model || '';
+        updateAiKeyPlaceholder(data);
+      }
+      setAiConfigStatus(clearKey ? '已清除 Key' : '已保存');
+      setTimeout(function () { setAiConfigStatus(''); }, 1600);
+    } catch (e) {
+      if (!e.unauthorized) setAiConfigStatus(e.message || '保存失败', true);
+    }
+  }
+
+  function setRuleAiStatus(text, isError) {
+    var el = $('ruleAiStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.classList.toggle('error', !!isError);
+  }
+
+  function setRuleAiPreview(data) {
+    var box = $('ruleAiPreviewBox');
+    if (!box) return;
+    if (!data) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.replaceChildren();
+    var head = document.createElement('div');
+    head.textContent = data.matched ? '命中并替换：' : '样本未命中（不会改动正文）';
+    box.appendChild(head);
+    if (data.matched) {
+      var after = document.createElement('div');
+      after.textContent = '替换后：' + (data.after || '');
+      box.appendChild(after);
+    }
+    box.hidden = false;
+  }
+
+  function toggleRuleAi(forceOpen) {
+    var body = $('ruleAiBody');
+    if (!body) return;
+    var open = forceOpen === true ? true : (forceOpen === false ? false : body.hidden);
+    body.hidden = !open;
+    $('ruleAiToggle').textContent = open ? '收起' : '展开';
+  }
+
+  function buildAiPrompt() {
+    var desc = $('ruleAiDesc').value.trim();
+    var sample = $('ruleAiSample').value.trim();
+    return [
+      '你是 Legado 阅读器的替换规则助手。根据描述和样本，生成一条清理正文噪声的替换规则。',
+      '只输出一个 JSON 对象，不要输出解释或 Markdown 代码块，字段：',
+      '{"name":"规则中文名","pattern":"Java 正则表达式","replacement":"替换文本，删除时为空字符串","isRegex":true}',
+      '要求：',
+      '1. 只允许纯正则，replacement 禁止以 @js: 开头。',
+      '2. 只匹配要删除/替换的噪声本身，不能误删正常正文；整行匹配用 (?m) 与 ^...$，必要时用 \\n? 吃掉换行。',
+      '3. 无法生成时输出 {"error":"原因"}。',
+      '',
+      '描述：' + (desc || '（未填写）'),
+      '样本：',
+      sample
+    ].join('\n');
+  }
+
+  function copyRuleAiPrompt() {
+    var prompt = buildAiPrompt();
+    var done = function () { setRuleAiStatus('提示词已复制，粘贴给任意 AI 后把结果贴回下方'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(prompt).then(done).catch(function () { fallbackCopy(prompt, done); });
+    } else {
+      fallbackCopy(prompt, done);
+    }
+  }
+
+  function applyAiRuleResult(data) {
+    if (!data) return;
+    $('ruleName').value = data.name || '';
+    $('rulePattern').value = data.pattern || '';
+    $('ruleReplacement').value = data.replacement || '';
+    $('ruleRegex').checked = data.isRegex !== false;
+  }
+
+  function parseAiResultText(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return null;
+    var cleaned = raw.replace(/```[a-zA-Z]*\s*/g, '').replace(/```/g, '');
+    var start = cleaned.indexOf('{');
+    var end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      var obj = null;
+      try { obj = JSON.parse(cleaned.slice(start, end + 1)); } catch (e) { obj = null; }
+      if (obj && obj.error) throw new Error(String(obj.error));
+      if (obj && obj.pattern) {
+        return {
+          name: obj.name || '',
+          pattern: obj.pattern,
+          replacement: obj.replacement || '',
+          isRegex: obj.isRegex !== false
+        };
+      }
+    }
+    return { name: '', pattern: raw.replace(/^`+|`+$/g, ''), replacement: '', isRegex: true };
+  }
+
+  async function ruleAiApply() {
+    var paste = $('ruleAiPaste').value.trim();
+    if (!paste) { setRuleAiStatus('先粘贴 AI 返回内容', true); return; }
+    try {
+      var parsed = parseAiResultText(paste);
+      if (!parsed || !parsed.pattern) { setRuleAiStatus('无法解析 AI 返回内容', true); return; }
+      applyAiRuleResult(parsed);
+      setRuleAiStatus('已回填到下方表单，可先预览再保存');
+      await previewRuleDialogSample();
+    } catch (e) {
+      setRuleAiStatus(e.message || '解析失败', true);
+    }
+  }
+
+  async function ruleAiGenerate() {
+    var desc = $('ruleAiDesc').value.trim();
+    if (!desc) { setRuleAiStatus('请先填写描述', true); return; }
+    var sample = $('ruleAiSample').value.trim();
+    var btn = $('ruleAiGenerate');
+    if (btn) btn.disabled = true;
+    setRuleAiStatus('正在生成…');
+    setRuleAiPreview(null);
+    try {
+      var data = await api('/api/ai/rule', {
+        method: 'POST',
+        body: JSON.stringify({
+          description: desc,
+          sample: sample,
+          bookName: state.book ? (state.book.name || '') : ''
+        })
+      });
+      applyAiRuleResult(data);
+      setRuleAiStatus('已生成并回填，可先预览再保存');
+      await previewRuleDialogSample();
+    } catch (e) {
+      if (!e.unauthorized) setRuleAiStatus(e.message || '生成失败', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function previewRuleDialogSample() {
+    var pattern = $('rulePattern').value.trim();
+    if (!pattern) { setRuleAiStatus('匹配内容为空，无法预览', true); return; }
+    var sample = $('ruleAiSample').value;
+    if (!sample) { setRuleAiStatus('样本为空，跳过预览'); return; }
+    try {
+      var data = await api('/api/replace-rules/preview', {
+        method: 'POST',
+        body: JSON.stringify({
+          pattern: pattern,
+          replacement: $('ruleReplacement').value,
+          isRegex: $('ruleRegex').checked,
+          sample: sample
+        })
+      });
+      setRuleAiPreview(data);
+      setRuleAiStatus(data && data.matched ? '预览命中，确认无误后点保存' : '预览未命中样本，请检查规则或样本');
+    } catch (e) {
+      setRuleAiPreview(null);
+      if (!e.unauthorized) setRuleAiStatus(e.message || '预览失败', true);
+    }
+  }
+
+  function bindSearchAndAiFeature() {
+    var btnSearch = $('btnSearch');
+    if (btnSearch) btnSearch.addEventListener('click', openSearch);
+    $('btnSearchClose').addEventListener('click', function () { closeSearch(); });
+    $('searchSubmit').addEventListener('click', runSearch);
+    $('searchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+    $('aiSave').addEventListener('click', function () { saveAiConfig(false); });
+    $('aiClearKey').addEventListener('click', function () { saveAiConfig(true); });
+    $('ruleAiToggle').addEventListener('click', function () { toggleRuleAi(); });
+    $('ruleAiGenerate').addEventListener('click', ruleAiGenerate);
+    $('ruleAiCopyPrompt').addEventListener('click', copyRuleAiPrompt);
+    $('ruleAiApply').addEventListener('click', ruleAiApply);
+    $('ruleAiPreview').addEventListener('click', previewRuleDialogSample);
   }
 
   // ---------- 章节预加载缓存（内存有上限，LRU 淘汰） ----------
@@ -1334,6 +2315,10 @@
     try {
       var toc = await api('/api/toc?bookUrl=' + encodeURIComponent(book.bookUrl));
       flushProgress();
+      hideSelBar();
+      closeRuleDialog();
+      closeSearch(true);
+      resetPagerAnchor();
       resetAloudState();
       state.aloudDetached = false;
       state.aloudFollow = true;
@@ -1409,6 +2394,7 @@
   function renderChapter(title, content) {
     // 与手机端 TextChapter 偏移体系对齐：标题每个非空行占「行文本长度 + 1（换行）」，
     // 正文每段占「段长 + 1（段尾换行）」；两端一致后朗读 chapterStart 与 durChapterPos 可直接对齐
+    hideSelBar();
     var titleOffset = title.split('\n').reduce(function (sum, s) {
       var t = s.trim();
       return sum + (t.length ? t.length + 1 : 0);
@@ -1569,7 +2555,7 @@
   // 阅读区手势/滚轮目标过滤：按钮、面板、侧栏、翻页条与信息条不参与翻页手势
   function readerUiTarget(target) {
     if (!target || !target.closest) return true;
-    return !!target.closest('button, a, input, textarea, select, label, #sidebar, #topbar, #appbar, #pager, #aloudBar, #tocPanel, #posPanel, #settingsPanel, #loginOverlay, #loginForm, #tokenBox, #chapterInfo, #pinOverlay');
+    return !!target.closest('button, a, input, textarea, select, label, #sidebar, #topbar, #appbar, #pager, #aloudBar, #tocPanel, #posPanel, #settingsPanel, #replacePanel, #searchPanel, #ruleDialog, #selBar, #loginOverlay, #loginForm, #tokenBox, #chapterInfo, #pinOverlay');
   }
 
   // 滚轮：按整页上下翻（左右翻页模式下兼容横向滚轮/触控板）
@@ -1598,7 +2584,7 @@
     }
   }
 
-  // 点击分区：阅读区左 30% 上一页、右 30% 下一页、中间切换顶栏（按正文区宽度算，窄窗边栏不收挤压左区）
+  // 点击分区（与手机一致，按宽度三等分）：左 1/3 上一页、右 1/3 下一页、中间 1/3 切换顶栏（按正文区宽度算，窄窗边栏不收挤压左区）
   function readerZone(e) {
     var left = 0;
     var w = window.innerWidth || 0;
@@ -1611,8 +2597,8 @@
     var x = e.clientX;
     if (!(w > 0) || typeof x !== 'number') return 0;
     var r = (x - left) / w;
-    if (r < 0.3) return -1;
-    if (r > 0.7) return 1;
+    if (r < 1 / 3) return -1;
+    if (r > 2 / 3) return 1;
     return 0;
   }
 
@@ -1628,12 +2614,18 @@
   function onReaderTouchMove(e) {
     if (!touchState.active) return;
     if (!e.touches || e.touches.length !== 1) { touchState.active = false; return; }
+    // 触屏长按拖选时保留原生选区操作，不拦截移动
+    if (window.getSelection && String(window.getSelection()).trim()) {
+      touchState.active = false;
+      return;
+    }
     if (e.cancelable) e.preventDefault();
   }
 
   function onReaderTouchEnd(e) {
     if (!touchState.active) return;
     touchState.active = false;
+    if (window.getSelection && String(window.getSelection()).trim()) return;
     var t = e.changedTouches && e.changedTouches[0];
     if (!t) return;
     var dx = t.clientX - touchState.x;
@@ -1976,6 +2968,7 @@
     layout.pager = pagerH;
     // 翻页条实测高度写入 --pager-h（专注模式下翻页条常驻，同样按实测高度）
     document.documentElement.style.setProperty('--pager-h', pagerH + 'px');
+    keepPagerRightEdge();
     var padMask = $('pagePadMask');
     if (padMask) {
       padMask.hidden = !(state.view === 'reader' && prefs.pageMode !== 'horizontal'
@@ -2391,9 +3384,41 @@
     return data;
   }
 
+  // ---------- 底栏：轨道靠右对齐，按钮显隐只向左扩展，右缘保持不动 ----------
+  function pagerTrack() {
+    return document.querySelector('#pager .pager-track');
+  }
+
+  // 内容超出底栏宽度时滚到最右端，保证右侧主按钮可见、内容向左延伸；
+  // 只在内容宽度变化（或强制）时对齐，避免用户手动横滑后被拉回
+  var pagerLastScrollWidth = 0;
+  function keepPagerRightEdge(force) {
+    var pager = $('pager');
+    if (!pager || pager.hidden) return;
+    var width = pager.scrollWidth;
+    if (width <= pager.clientWidth) { pagerLastScrollWidth = width; return; }
+    if (!force && width === pagerLastScrollWidth) return;
+    pagerLastScrollWidth = width;
+    pager.scrollLeft = width;
+  }
+
+  function resetPagerAnchor() {
+    keepPagerRightEdge(true);
+  }
+
+  // 包住会增删底栏按钮的 DOM 变更：变更后保持右缘对齐（只向左扩展）
+  function preservePagerAnchor(mutate) {
+    mutate();
+    keepPagerRightEdge();
+  }
+
   // 听书控制条：并入底部翻页条，与翻页按钮同一行；手机朗读中（含朗读别的书）常驻显示，停止/离开阅读视图后收起
   // 按钮：本页开始 / 原进度（脱离跟随时显示）/ 暂停|继续 / 停止；翻页按钮只翻页，不控制朗读
   function updateAloudBar() {
+    preservePagerAnchor(syncAloudBar);
+  }
+
+  function syncAloudBar() {
     var bar = $('aloudBar');
     if (!bar) return;
     var aloud = state.aloudGlobal;
@@ -2695,6 +3720,10 @@
   // 所有功能按钮并入底部翻页条一行；同步仅在与手机进度不一致时显示；
   // 「听」仅在本书未在朗读时显示（手机读本书时由朗读条「本页开始/暂停」接管，读别的书时仍可切到本书）
   function updateRightDock() {
+    preservePagerAnchor(syncRightDock);
+  }
+
+  function syncRightDock() {
     var pagerSync = $('btnPagerSync');
     var pagerListen = $('btnPagerListen');
     if (state.view !== 'reader' || !state.book) {
@@ -2724,8 +3753,10 @@
     } catch (e) { /* 忽略位置刷新失败 */ }
   }
 
-  function postSyncedProgress(chapterIndex, pos, title) {
+  function postSyncedProgress(chapterIndex, pos, title, expectedBookUrl) {
     if (!state.book) return;
+    // 同步请求在途时切书：旧书位置不能以 force 写给新书
+    if (expectedBookUrl && state.book.bookUrl !== expectedBookUrl) return;
     state.syncGuardUntil = Date.now() + 3000;
     var payload = {
       bookUrl: state.book.bookUrl,
@@ -2754,11 +3785,12 @@
 
   async function syncToPhoneMark() {
     if (!state.book || state.currentIndex == null) return;
+    var bookUrl = state.book.bookUrl;
     var syncButtons = [$('btnPagerSync')].filter(function (b) { return !!b; });
     syncButtons.forEach(function (b) { b.disabled = true; });
     try {
-      var data = await api('/api/marks?bookUrl=' + encodeURIComponent(state.book.bookUrl));
-      if (!state.book || !data) return;
+      var data = await api('/api/marks?bookUrl=' + encodeURIComponent(bookUrl));
+      if (!state.book || state.book.bookUrl !== bookUrl || !data) return;
       state.marks = normalizeMarks(data.marks);
       var phone = state.marks.phone;
       if (!phone) {
@@ -2787,9 +3819,9 @@
         updateNav();
       } else {
         await loadChapter(targetIndex, targetPos, false, true, false, false);
-        if (!state.book || state.currentIndex !== targetIndex) return;
+        if (!state.book || state.book.bookUrl !== bookUrl || state.currentIndex !== targetIndex) return;
       }
-      postSyncedProgress(targetIndex, targetPos, targetTitle);
+      postSyncedProgress(targetIndex, targetPos, targetTitle, bookUrl);
       updateRightDock();
       scheduleAloudFollowCheck();
     } catch (e) {
@@ -2943,10 +3975,67 @@
       state.pinned = false;
       state.pipWindow = null;
       showPinOverlay(false);
+      // 失败前可能已清掉轮询：恢复，避免朗读高亮/进度/配色/偏好同步停摆到刷新
+      if (!state.pollTimer) pollProgress();
       toast((e && e.message) || '无法锁定到屏幕');
     } finally {
       if (btn) btn.disabled = false;
     }
+  }
+
+  // 独立阅读窗口（popup 或 Chrome 应用窗口）把当前窗口大小报给后台记住；普通标签页、置顶画中画 iframe 不处理
+  function reportReaderWindowBounds() {
+    try {
+      if (window.top !== window) return;
+      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.id || !chrome.windows) return;
+      if (new URLSearchParams(location.search || '').get('pip') === '1') return;
+      chrome.windows.getCurrent(function (win) {
+        if (!win) return;
+        var kind = '';
+        if (win.type === 'popup') kind = 'popup';
+        else if (win.type === 'app' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) kind = 'app';
+        if (!kind) return;
+        try {
+          chrome.runtime.sendMessage({
+            type: 'reader-window',
+            kind: kind,
+            windowId: win.id,
+            width: win.width,
+            height: win.height,
+            state: win.state
+          }, function () { void chrome.runtime.lastError; });
+        } catch (e) { /* 后台不可用 */ }
+      });
+    } catch (e) { /* 非扩展页面 */ }
+  }
+
+  // 应用窗口（开始菜单/桌面快捷方式打开 reader.html）由 Chrome 创建，后台无法指定初始尺寸，这里读取记忆尺寸自行 resizeTo
+  function restoreAppWindowSize() {
+    return new Promise(function (resolve) {
+      try {
+        if (window.top !== window) { resolve(); return; }
+        if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) { resolve(); return; }
+        if (new URLSearchParams(location.search || '').get('pip') === '1') { resolve(); return; }
+        var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+        chrome.windows.getCurrent(function (win) {
+          var isApp = win && (win.type === 'app' || (win.type !== 'popup' && standalone));
+          if (!isApp) { resolve(); return; }
+          chrome.storage.local.get('reader_window_size', function (res) {
+            try {
+              var s = res && res.reader_window_size;
+              if (s && typeof s.width === 'number' && typeof s.height === 'number' && isFinite(s.width) && isFinite(s.height)) {
+                var w = Math.max(420, Math.round(s.width));
+                var h = Math.max(360, Math.round(s.height));
+                if (Math.abs(window.outerWidth - w) > 4 || Math.abs(window.outerHeight - h) > 4) {
+                  window.resizeTo(w, h);
+                }
+              }
+            } catch (e) { /* 忽略 */ }
+            resolve();
+          });
+        });
+      } catch (e) { resolve(); }
+    });
   }
 
   function bindEvents() {
@@ -3052,6 +4141,7 @@
     var target = e.target;
     if (!target || !target.closest) return;
     if (readerUiTarget(target)) return;
+    if (consumeSelClickGuard()) return;
     if (window.getSelection && String(window.getSelection()).trim()) return;
     if (Date.now() - lastSwipeAt < 400) return;
     if (closeOpenPanels()) return;
@@ -3169,9 +4259,12 @@
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
+        reportReaderWindowBounds();
         var anchor = state.view === 'reader' && state.currentIndex != null ? currentCharPos() : null;
+        resetPagerAnchor();
         measureLayout();
         updateRightDock();
+        refreshSelectionBar();
         if (anchor != null && state.view === 'reader' && state.currentIndex != null) {
           restoreScroll(anchor);
           updateNav();
@@ -3190,6 +4283,7 @@
       scheduleRightDockUpdate();
       scheduleSave(1200);
       scheduleAloudFollowCheck();
+      refreshSelectionBar();
     }, { passive: true });
 
     window.addEventListener('wheel', onReaderWheel, { passive: false });
@@ -3199,6 +4293,7 @@
     document.addEventListener('touchcancel', function () { touchState.active = false; }, { passive: true });
 
     window.addEventListener('pagehide', function () {
+      reportReaderWindowBounds();
       if (state.view === 'reader') flushProgress(true);
     });
     document.addEventListener('visibilitychange', function () {
@@ -3208,6 +4303,10 @@
 
     document.addEventListener('keydown', function (e) {
       if (state.pinned || !$('loginOverlay').hidden) return;
+      if (e.key === 'Escape' && !$('ruleDialog').hidden) {
+        closeRuleDialog();
+        return;
+      }
       if (e.key === 'Tab' && anyPanelOpen()) {
         trapPanelTab(e);
         return;
@@ -3232,6 +4331,8 @@
         if (document.body.classList.contains('focus-mode')) setFocusMode(false);
       }
     });
+    bindReplaceFeature();
+    bindSearchAndAiFeature();
   }
 
   async function boot() {
@@ -3243,8 +4344,10 @@
     syncSettingsUI();
     $('btnFocus').textContent = prefs.focusMode ? '退出专注' : '专注';
     $('btnFocus').hidden = true;
+    await restoreAppWindowSize();
     measureLayout();
     bindEvents();
+    reportReaderWindowBounds();
     if (pipMode) {
       document.body.classList.add('pip-mode');
       $('btnPin').hidden = true;
