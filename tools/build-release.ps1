@@ -352,14 +352,14 @@ if ($isReleasePackage -and $null -ne $apkInfo) {
         Write-Step ("已归档到：{0}（{1} 字节，SHA-256 {2}）" -f $archiveDir, $size, $hash)
         Write-Host ""
         Write-Host "后续发布须由你确认后手动执行（本脚本不会自动发布）："
-        Write-Host ("  1. 内网更新：先确认 8765 服务在跑，再用 tools/intranet-update/serve-update.ps1 指定 -Apk 为上述目录内的 APK 路径（同目录已备 output-metadata.json）")
-        Write-Host ("  2. 外网更新：tools/intranet-update/push-github.ps1（目标仓 S123-ts/Legado-Slim，与代码仓 origin 不同，需单独确认）")
+        Write-Host ("  1. 内网更新：先确认 8765 服务在跑，再用 tools/update/update.ps1 serve -Apk 指定上述目录内的 APK 路径（同目录已备 output-metadata.json；服务同时提供书源清单与包）")
+        Write-Host ("  2. 外网更新：tools/update/update.ps1 push（目标仓 S123-ts/Legado-Slim，与代码仓 origin 不同，需单独确认）")
     } else {
         Write-Step "已指定 -NoArchive，跳过归档；APK 保留在 build 输出目录"
     }
 
     if ($LanUpdate) {
-        $serveScript = Join-Path $RepoRoot "tools\intranet-update\serve-update.ps1"
+        $serveScript = Join-Path $RepoRoot "tools\update\update.ps1"
         $manifestUrl = "http://127.0.0.1:8765/update.json"
         function Get-ManifestVersionCode {
             try {
@@ -389,7 +389,7 @@ if ($isReleasePackage -and $null -ne $apkInfo) {
         }
         if ($needStart) {
             Start-Process -FilePath "powershell.exe" -ArgumentList @(
-                "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $serveScript, "-Port", "8765"
+                "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $serveScript, "serve", "-Port", "8765"
             ) -WindowStyle Hidden
             for ($i = 0; $i -lt 20; $i++) {
                 Start-Sleep -Milliseconds 500
