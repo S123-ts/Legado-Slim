@@ -98,8 +98,8 @@ class ReplacePurifyDialog : AppBottomSheetDialogFragment(R.layout.dialog_replace
         for (i in 0 until binding.rgReplaceMode.childCount) {
             binding.rgReplaceMode.getChildAt(i).isEnabled = enabled
         }
-        binding.tvFooterLeft.visible = selectedMode
-        binding.rvReplaceRules.visible = selectedMode
+        binding.tvFooterLeft.visible(selectedMode)
+        binding.rvReplaceRules.visible(selectedMode)
         val active = when {
             !enabled -> 0
             isSelectedMode() -> candidates.count { it.id in selectedIds }
@@ -107,7 +107,7 @@ class ReplacePurifyDialog : AppBottomSheetDialogFragment(R.layout.dialog_replace
         }
         binding.tvReplaceCount.text = getString(R.string.replace_purify_count, active)
         val all = selectedIds.size == candidates.size && candidates.isNotEmpty()
-        binding.tvFooterLeft.setText(
+        binding.tvFooterLeft.text = getString(
             if (all) R.string.select_cancel_count else R.string.select_all_count,
             selectedIds.size,
             candidates.size
