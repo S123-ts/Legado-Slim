@@ -204,6 +204,7 @@ class ReadBookActivity : BaseReadBookActivity(),
     TxtTocRuleDialog.CallBack,
     ColorPickerDialogListener,
     HighlightStyleDialog.StyleHost,
+    ReplacePurifyDialog.Host,
     LayoutProgressListener {
 
     private val tocActivity =
@@ -640,14 +641,6 @@ class ReadBookActivity : BaseReadBookActivity(),
                 R.id.menu_group_text -> item.isVisible = book.isLocalTxt
                 R.id.menu_group_epub -> item.isVisible = book.isEpub
                 else -> when (item.itemId) {
-                    R.id.menu_enable_replace -> {
-                        item.isVisible = true
-                        item.isChecked = book.getUseReplaceRule()
-                    }
-                    R.id.menu_manual_replace_rule -> {
-                        item.isVisible = true
-                        item.isChecked = book.config.manualReplaceRuleEnabled
-                    }
                     R.id.menu_re_segment -> item.isChecked = book.getReSegment()
 
                     R.id.menu_reimport_source -> item.isVisible = onLine
@@ -934,9 +927,7 @@ class ReadBookActivity : BaseReadBookActivity(),
                 loadChapterList(it)
             }
 
-            R.id.menu_enable_replace -> changeReplaceRuleState()
-            R.id.menu_replace_rules -> openReplaceRule()
-            R.id.menu_manual_replace_rule -> showDialogFragment<ManualReplaceRulesDialog>()
+            R.id.menu_replace_purify -> showDialogFragment<ReplacePurifyDialog>()
             R.id.menu_re_segment -> ReadBook.book?.let {
                 it.setReSegment(!it.getReSegment())
                 item.isChecked = it.getReSegment()
@@ -1864,6 +1855,13 @@ class ReadBookActivity : BaseReadBookActivity(),
         replaceActivity.launch(
             ReplaceRuleActivity.startIntent(this, ReadBook.book?.name, ReadBook.book?.bookUrl)
         )
+    }
+
+    override fun openReplaceRuleFromPurifyPanel() {
+        supportFragmentManager.fragments.filterIsInstance<ReplacePurifyDialog>()
+            .forEach { it.dismissAllowingStateLoss() }
+        supportFragmentManager.executePendingTransactions()
+        openReplaceRule()
     }
 
     override fun openChapterList() {
@@ -3091,7 +3089,6 @@ class ReadBookActivity : BaseReadBookActivity(),
         ReadBook.book?.let {
             it.setUseReplaceRule(!it.getUseReplaceRule())
             ReadBook.saveRead()
-            menu?.findItem(R.id.menu_enable_replace)?.isChecked = it.getUseReplaceRule()
             viewModel.replaceRuleChanged()
         }
     }

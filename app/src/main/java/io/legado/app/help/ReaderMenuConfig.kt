@@ -45,8 +45,6 @@ data class ReaderMenuConfig(
             "reverseContent",
             "simulatedReading",
             "replace",
-            "manualReplace",
-            "replaceRules",
             "sameTitleRemoved",
             "reSegment",
             "delRubyTag",
