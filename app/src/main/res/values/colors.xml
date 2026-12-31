@@ -10,7 +10,6 @@
 
 
     <color name="error">#C9372A</color>
-    <color name="success">#439b53</color>
 
 
     <color name="background">@color/md_grey_50</color>
@@ -29,7 +28,6 @@
     <color name="overlay_pin_badge">#99000000</color>
     <color name="overlay_chip_dark">#73000000</color>
 
-    <color name="highlight">#d3321b</color>
 
     <color name="btn_bg_press">#63ACACAC</color>
     <color name="btn_bg_press_2">#63858585</color>
@@ -107,6 +105,5 @@
     <!---->
 
     <color name="reviewContentText">#CC000000</color>
-    <color name="reviewCardStroke">#16000000</color>
     <color name="reviewBadgeBg">#12000000</color>
 </resources>

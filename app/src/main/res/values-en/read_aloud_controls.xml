@@ -18,7 +18,6 @@
     <string name="timer_not_set">Off</string>
     <string name="read_aloud_back_short">Speech</string>
     <string name="read_aloud_here_short">Here</string>
-    <string name="close_read_aloud_ball">Close floating ball</string>
     <string name="read_aloud_stopped_hint">Read-aloud stopped. Start it again in the book.</string>
     <string name="system_speech_punctuation">Phrasing</string>
     <string name="system_speech_punctuation_auto">Auto</string>

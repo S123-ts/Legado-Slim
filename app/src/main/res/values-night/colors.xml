@@ -38,6 +38,5 @@
 
     <!--statusBarBackground-->
     <color name="reviewContentText">#E6FFFFFF</color>
-    <color name="reviewCardStroke">#33FFFFFF</color>
     <color name="reviewBadgeBg">#26FFFFFF</color>
 </resources>

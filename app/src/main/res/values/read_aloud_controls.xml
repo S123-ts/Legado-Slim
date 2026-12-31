@@ -21,7 +21,6 @@
     <string name="read_aloud_start">起始朗读位置</string>
     <string name="read_aloud_start_page">页首开始朗读</string>
     <string name="read_aloud_start_sentence">句首开始朗读</string>
-    <string name="close_read_aloud_ball">关闭悬浮球</string>
     <string name="read_aloud_stopped_hint">朗读已停止，请在书籍中重新开始</string>
     <string-array name="read_aloud_start_entries">
         <item>@string/read_aloud_start_page</item>

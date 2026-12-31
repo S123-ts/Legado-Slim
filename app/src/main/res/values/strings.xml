@@ -8,7 +8,6 @@
 
     <!--Other-->
     <string name="backup_path">Backup to</string>
-    <string name="select_backup_path">Please select a backup path.</string>
     <string name="menu_import_old_version">Import legacy data</string>
     <string name="menu_replace_rule">Replacement</string>
 
@@ -33,9 +32,7 @@
     <string name="custom_export_section">Custom export chapter of epub</string>
     <string name="replace">Replace</string>
     <string name="replace_purify">Replacement</string>
-    <string name="replace_purify_desc">Configure replacement rules</string>
     <string name="enable">Enable</string>
-    <string name="replace_purify_search">Search Replacement</string>
     <string name="bookshelf">Bookshelf</string>
     <string name="favorites">Favorites</string>
     <string name="favorite">Favorite</string>
@@ -48,8 +45,6 @@
     <string name="update_log">What\'s new</string>
     <string name="update_channel_lan">LAN</string>
     <string name="update_channel_github">GitHub</string>
-    <string name="update_summary_lan">LAN: %1$s</string>
-    <string name="update_summary_github">GitHub: %1$s</string>
     <string name="bookshelf_empty">The bookshelf is still empty. Search for books or add them from discovery!</string>
     <string name="action_download">Download</string>
     <string name="layout_list">List</string>
@@ -59,13 +54,7 @@
     <string name="book_local">Import books</string>
     <string name="book_source">Book sources</string>
     <string name="book_source_manage">Sources management</string>
-    <string name="book_source_manage_desc">Create/Import/Edit/Manage Book sources</string>
     <string name="setting">Settings</string>
-    <string name="theme_setting">Theme settings</string>
-    <string name="theme_setting_s">Some settings related to interface or color</string>
-    <string name="other_setting">Other settings</string>
-    <string name="other_setting_s">Some function-related settings</string>
-    <string name="about">About</string>
     <string name="exit">Exit</string>
     <string name="exit_no_save">It has not been saved. Do you want to continue editing?</string>
     <string name="version">Version</string>
@@ -87,7 +76,6 @@
     </string>
     <string name="app_share_description">Legado (YueDu 3.0)</string>
     <string name="pt_auto_refresh">Update books on startup</string>
-    <string name="ps_auto_refresh">Update books automatically when opening the software</string>
     <string name="backup_restore">Backup and restore</string>
     <string name="backup">Backup</string>
     <string name="backup_now">Back up now</string>
@@ -261,7 +249,6 @@
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="delete_page_bookmarks">This page contains %1$d bookmarks. Delete them all?</string>
     <string name="pull_to_toggle_bookmark">Pull down to toggle bookmark</string>
-    <string name="pull_to_toggle_bookmark_summary">Works in paged modes and at the top of a chapter in scroll mode</string>
     <string name="pull_bookmark_distance_title">Pull bookmark threshold</string>
     <string name="pull_bookmark_distance_dialog_title">Pull bookmark threshold (0 = default)</string>
     <string name="pull_bookmark_distance_summary">System default %s px</string>
@@ -363,7 +350,6 @@
     <string name="auto_next_page_stop">Stop Auto scroll</string>
     <string name="book_info">Book information</string>
     <string name="book_info_edit">Edit book information</string>
-    <string name="ps_default_read">Use Bookshelf as start page</string>
     <string name="pt_default_read">Auto jump to Recent list</string>
     <string name="replace_scope">Replacement object. Book name or source url is available</string>
     <string name="menu_action_group">Groups</string>
@@ -394,9 +380,7 @@
     <string name="read_y">Read: %s</string>
     <string name="local_book">Local books</string>
     <string name="local_book_identity_conflict">A book named "%1$s" by "%2$s" is already on the bookshelf</string>
-    <string name="status_bar_immersion">The status bar color becomes transparent</string>
     <string name="imm_navigation_bar">immersion navigation bar</string>
-    <string name="imm_navigation_bar_s">The navigation bar becomes transparent</string>
     <string name="add_to_bookshelf">Add to Bookshelf</string>
     <string name="import_directory_group_title">Import folder group</string>
     <string name="import_directory_group">Create a bookshelf group for this folder</string>
@@ -500,7 +484,6 @@
     <string name="share_selected_source">Share selected sources</string>
     <string name="scan_qr_code">Scan QR code</string>
     <string name="theme_mode">Theme mode</string>
-    <string name="theme_mode_desc">Select a theme you want</string>
     <string name="discovery">Discovery</string>
     <string name="get_storage_per">requires storage permission</string>
     <string name="double_click_exit">Tap again to exit the program</string>
@@ -549,7 +532,6 @@
     <string name="load_with_base_url">Load BaseUrl</string>
     <string name="all_source">All Sources</string>
     <string name="cannot_empty">The input content cannot be empty</string>
-    <string name="change_icon_summary">Switch the software icon displayed on the desktop</string>
     <string name="help">Help</string>
     <string name="my">Me</string>
     <string name="reading">Read</string>
@@ -557,7 +539,6 @@
     <string name="brightness_auto">Auto-Brightness %s</string>
     <string name="read_aloud_by_page">Speak by pages</string>
     <string name="read_aloud_follow_manual_page">Follow manual page turns</string>
-    <string name="read_aloud_follow_manual_page_summary">Restart speaking from the newly displayed page after a manual page turn; when disabled, speaking continues from its original position</string>
     <string name="speak_engine">Speak Engine</string>
     <string name="bg_image">Background images</string>
     <string name="bg_color">Background color</string>
@@ -614,11 +595,9 @@
     <string name="sys_folder_picker">System folder picker</string>
     <string name="app_folder_picker">App folder picker</string>
     <string name="app_file_picker">App file picker</string>
-    <string name="add_to_text_context_menu_s">Long tap to display Legado·Search in the operation menu</string>
     <string name="add_to_text_context_menu_t">Text operation display Search</string>
     <string name="record_log">Record log</string>
     <string name="record_http_log">Record HTTP requests</string>
-    <string name="record_http_log_summary">Keep the latest 50 sanitized request and response records in memory</string>
     <string name="log">Log</string>
     <string name="no_log">No logs</string>
     <string name="clear_log_confirm">Clear all logs? HTTP request records will also be cleared.</string>
@@ -627,9 +606,7 @@
     <string name="aloud_config">Speech settings</string>
     <string name="selectText">Long Tap to select text</string>
     <string name="long_press_select_paragraph">Select paragraph on long press</string>
-    <string name="long_press_select_paragraph_summary">Select the visible part of the paragraph on the current page</string>
     <string name="two_finger_replace_preview">Preview replacements with two-finger hold</string>
-    <string name="two_finger_replace_preview_summary">Temporarily switch replacement effects for the current chapter while holding two fingers</string>
     <string name="header">Header</string>
     <string name="main_body">Content</string>
     <string name="footer">Footer</string>
@@ -667,8 +644,6 @@
     <string name="read_body_to_lh">Extend to cutout</string>
     <string name="toc_updateing">Updating Chapters</string>
     <string name="media_button_on_exit_title">Headset buttons are always available</string>
-    <string name="media_button_on_exit_summary">Headset buttons are available even exit the app.</string>
-    <string name="contributors">Contributors</string>
     <string name="license">License</string>
     <string name="other">Other</string>
     <string name="source_auto_changing">Changing source</string>
@@ -684,22 +659,12 @@
     <string name="background_color">Background color</string>
     <string name="navbar_color">NavBar color</string>
     <string name="day">Day</string>
-    <string name="day_color_primary">Day,Primary</string>
-    <string name="day_color_accent">Day,Accent</string>
-    <string name="day_background_color">Day,Background color</string>
-    <string name="day_navbar_color">Day,NavBar color</string>
     <string name="night">Night</string>
-    <string name="night_primary">Night,Primary</string>
-    <string name="night_accent">Night,Accent</string>
-    <string name="night_background_color">Night,Background color</string>
-    <string name="night_navbar_color">Night,NavBar color</string>
     <string name="auto_change_source">Change source automatically</string>
     <string name="text_full_justify">Text justified</string>
     <string name="text_bottom_justify">Text align bottom</string>
     <string name="hanging_punctuation">Hanging punctuation</string>
-    <string name="hanging_punctuation_summary">Hang the opening quote at paragraph start into the indent, so the first character aligns with other paragraphs</string>
     <string name="punctuation_compress">Punctuation compression</string>
-    <string name="punctuation_compress_summary">Trim the blank space inside the em box of full width punctuation. Works best with Chinese layout enabled</string>
     <string name="punctuation_compress_none">Off (full width)</string>
     <string name="punctuation_compress_line_end">Line end</string>
     <string name="punctuation_compress_adjacent">Adjacent punctuation</string>
@@ -716,13 +681,9 @@
     <string name="safe_code_editor">Safe text editor</string>
     <string name="safe_code_editor_load_failed">The safe editor is not ready. Please wait, or go back to discard changes if loading keeps failing.</string>
     <string name="safe_code_editor_read_failed">Unable to read the safe editor content. Please try again.</string>
-    <string name="contributors_summary">gedoor,Invinciblelee,Xwite etc. Checking in github for details</string>
-    <string name="clear_cache_summary">Clear the cache of the downloaded books and fonts</string>
     <string name="default_cover">Default cover</string>
     <string name="restore_ignore">Ignore on restore</string>
-    <string name="restore_ignore_summary">Ignore some contents while restoring</string>
     <string name="backup_content">Backup content</string>
-    <string name="backup_content_summary">Select the data and media included in the local backup</string>
     <string name="backup_content_bookshelf">Bookshelf and groups</string>
     <string name="backup_content_annotations">Bookmarks and annotations</string>
     <string name="backup_content_sources">Sources and subscriptions</string>
@@ -740,7 +701,6 @@
     <string name="group_name">Group name</string>
     <string name="note_content">Remarks section</string>
     <string name="replace_enable_default_t">Enable replace rule by default</string>
-    <string name="replace_enable_default_s">For new added books</string>
     <string name="select_restore_file">Select restore file</string>
     <string name="day_background_too_dark">Day background can not be too dark!</string>
     <string name="night_background_too_light">Night background can not be too bright!</string>
@@ -750,23 +710,16 @@
     <string name="language">Language</string>
     <string name="import_rss_source">Import rss source</string>
     <string name="read_record">Read record</string>
-    <string name="read_record_summary">Read record summary</string>
     <string name="show_search_read_record">Mark read books</string>
     <string name="thread_count">Thread count</string>
     <string name="all_read_time">Total read time</string>
     <string name="import_str">Import</string>
     <string name="export_str">Export</string>
     <string name="save_theme_config">Save as custom theme</string>
-    <string name="save_day_theme_summary">Save day theme config</string>
-    <string name="save_night_theme_summary">Save night theme config</string>
     <string name="theme_list">Theme list</string>
-    <string name="theme_list_summary">Save, Import, Share theme</string>
     <string name="disable_predictive_back">Disable predictive back animation</string>
-    <string name="disable_predictive_back_summary">Disable predictive back animations globally when enabled</string>
     <string name="wallpaper_color_follow">Follow wallpaper colors</string>
-    <string name="wallpaper_color_follow_summary">Use the system wallpaper palette for day and night themes (Android 12+)</string>
     <string name="wallpaper_color_auto_update">Update when wallpaper changes</string>
-    <string name="wallpaper_color_auto_update_summary">Apply the new palette automatically after the system wallpaper changes</string>
     <string name="wallpaper_colors_unavailable">Wallpaper colors are unavailable</string>
     <string name="sort_by_lastUpdateTime">Sort by update time</string>
     <string name="sort_by_respondTime">Sort by respond time</string>
@@ -776,7 +729,6 @@
     <string name="page_key_set_help">Focusing on the input box and pressing a physical key will automatically enter the value of the key, and multiple keys will be automatically separated by commas.</string>
     <string name="theme_name">Theme name</string>
     <string name="auto_clear_expired">"Clear expired search histories automatically "</string>
-    <string name="auto_clear_expired_summary">Search histories more than one day</string>
     <string name="re_segment">Re-segment</string>
     <string name="style_name">Style name:</string>
     <string name="empty_msg_import_book">Click the folder icon in the upper right corner and select the folder</string>
@@ -830,7 +782,6 @@
     <string name="read_progress_standard">Standard (2dp)</string>
     <string name="read_progress_enhanced">Enhanced (4dp)</string>
     <string name="use_default_cover">Always show default cover</string>
-    <string name="use_default_cover_s">Always show the default cover, do not show the network cover</string>
     <string name="search_src">Search source code</string>
     <string name="boo_src">Book source code</string>
     <string name="toc_src">Chapters source code</string>
@@ -856,17 +807,13 @@
     <string name="end">end</string>
     <string name="custom_group_summary">Turn off Replace Group / Turn on Add Group</string>
     <string name="pref_media_button_per_next">Media keys switch chapters</string>
-    <string name="pref_media_button_per_next_summary">Previous Paragraph|Next Paragraph/Previous Chapter|Next Chapter</string>
-    <string name="read_aloud_by_page_summary">Split speech at pages for engines without word progress; words across pages may be split</string>
     <string name="need_login">need login</string>
     <string name="anti_alias">Anti-Aliasing</string>
-    <string name="pref_anti_alias_summary">Anti-Aliasing when draw picture</string>
     <string name="upload_url">upload url</string>
     <string name="download_url_rule">downloadUrlRule(downloadUrls)</string>
     <string name="export_success">export success</string>
     <string name="path">path</string>
     <string name="direct_link_upload_rule">Straight chain upload rule</string>
-    <string name="direct_link_upload_rule_summary">Used to generate direct link url when exporting book source, book list</string>
     <string name="direct_link_upload_config">Direct link upload configuration</string>
     <string name="copy_play_url">Copy Play Url</string>
     <string name="skip_book_credits">Skip opening and closing</string>
@@ -878,17 +825,11 @@
     <string name="set_book_variable">Set book variable</string>
     <string name="summary">summary</string>
     <string name="cover_config">cover config</string>
-    <string name="cover_config_summary">Generic Cover Rules and Default Cover Style</string>
     <string name="cover_show_name">show name</string>
-    <string name="cover_show_name_summary">Book title shown on cover</string>
     <string name="cover_show_author">show author</string>
-    <string name="cover_show_author_summary">Author shown on cover</string>
     <string name="cover_horizontal">Horizontal cover text</string>
-    <string name="cover_horizontal_summary">Draw the title at the top and the author at the lower right</string>
     <string name="cover_title_adaptive">Adaptive first title row or column</string>
-    <string name="cover_title_adaptive_summary">Adjust title size to its length; when off, enlarge the first row or column</string>
     <string name="cover_keep_punctuation">Keep title and author punctuation</string>
-    <string name="cover_keep_punctuation_summary">Do not remove punctuation from generated cover text</string>
     <string name="read_aloud_prev_paragraph">Read aloud the previous paragraph</string>
     <string name="read_aloud_next_paragraph">Read aloud the next paragraph</string>
     <string name="wait_download">wait download</string>
@@ -922,7 +863,6 @@
     <string name="tts_speech_add">Increase speech speed</string>
     <string name="open_sys_dir_picker_error">Error opening system folder selector, automatically open application folder selector</string>
     <string name="book_tree_uri_t">Book Save Location</string>
-    <string name="book_tree_uri_s">Save location for books opened from other apps</string>
     <string name="select_book_folder">Select the folder where the books are saved</string>
     <string name="user_agent">User agent</string>
     <string name="bg_alpha">Background alpha</string>
@@ -935,7 +875,6 @@
     <string name="seconds">Seconds</string>
     <string name="less_than">Less than</string>
     <string name="check_source_config_summary">%1$ss · %2$d items</string>
-    <string name="record_debug_log">Record debug log</string>
     <string name="general">General</string>
     <string name="use_replace">Use replace</string>
     <string name="scope_title">Act on the title</string>
@@ -968,18 +907,13 @@
     <string name="auto_complete">Automatic completion</string>
     <string name="sort_by_size">Sort by size</string>
     <string name="welcome_style">Welcome page</string>
-    <string name="welcome_style_summary">Startup screen image and whether to display text, etc.</string>
     <string name="show_welcome_text">Display text</string>
-    <string name="welcome_text">阅读|享受美好时光</string>
     <string name="custom_welcome">Customize the welcome page</string>
-    <string name="custom_welcome_summary">Whether to use a customized welcome page</string>
     <string name="show_icon">Show icon</string>
-    <string name="show_default_book_icon">Show default book icon</string>
     <string name="cache_export">Cache / Export</string>
     <string name="assists_key_config">Secondary button configuration</string>
     <string name="url_option">Url parameter</string>
     <string name="only_wifi">WIFI only</string>
-    <string name="only_wifi_summary">Load network cover only under wifi</string>
     <string name="sys_tts_config">System tts Settings</string>
     <string name="sys_tts_config_summary">Open the system tts settings interface</string>
     <string name="all_bookmark">All bookmarks</string>
@@ -1018,7 +952,6 @@
     <string name="no_limit">Unlimited</string>
     <string name="check_selected_interval">Select zones</string>
     <string name="show_add_to_shelf_alert_title">Prompt to add to bookshelf when return</string>
-    <string name="show_add_to_shelf_alert_summary">Prompt to add to bookshelf when return from reading books that are not on the bookshelf</string>
     <string name="review">Review</string>
     <string name="rule_review_summary_url">Review summary URL (reviewSummaryUrl)</string>
     <string name="rule_review_summary_list">Review summary list (summaryListRule)</string>
@@ -1049,7 +982,6 @@
     <string name="like_source">Like</string>
     <string name="not_like_source">Not like</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
-    <string name="ignore_audio_focus_summary">Allow audio to be played at the same time as other applications</string>
     <string name="refresh_sort">Refresh sort</string>
     <string name="cover_decode_js">Decode Cover Js(coverDecodeJs)</string>
     <string name="net_no_group">Network ungrouped</string>
@@ -1063,7 +995,6 @@
     <string name="sure_clear_search_history">Are you sure to clear all search history</string>
     <string name="no_anim_scroll_page">Disable scroll click animation</string>
     <string name="read_aloud_wake_lock">Read aloud service wake-up lock</string>
-    <string name="read_aloud_wake_lock_summary">The wake-up lock is enabled when reading aloud is enabled, and the wake-up lock on some mobile phones will be killed in the background.</string>
     <string name="audio_play_wake_lock">Audio service wake-up lock</string>
     <string name="copy_rule">Copy Rule</string>
     <string name="paste_rule">Paste Rule</string>
@@ -1083,10 +1014,7 @@
     <string name="confirm">Confirm</string>
     <string name="jump_to_another_app">Jump to another app</string>
     <string name="clear_webview_data">Clear WebView Data</string>
-    <string name="clear_webview_data_summary">Clear all data in WebView</string>
     <string name="source_tab_list">List</string>
-    <string name="create">Create</string>
-    <string name="config_txt_toc_rule">Configure txt catalog rules</string>
     <string name="keep_group">Keep group</string>
     <string name="unsupport_archivefile_entry">Cannot find supported files in archive</string>
     <string name="no_books_dir">There is no book save location set!</string>
@@ -1096,11 +1024,9 @@
     <string name="agree">Agree</string>
     <string name="refuse">Refuse</string>
     <string name="file_manage">File management</string>
-    <string name="file_manage_summary">Managing files in the application\'s private folder</string>
     <string name="create_folder">Create Folder</string>
     <string name="allow_drop_down_refresh">Allow drop-down refresh</string>
     <string name="only_update_read">Update finished books only</string>
-    <string name="ps_only_update_read">自动刷新时，只更新已读完的书籍</string>
     <string name="text_underline">Text underline</string>
     <string name="underline_color">Underline color</string>
     <string name="underline_width">Underline width</string>
@@ -1115,7 +1041,6 @@
     <string name="cookie_backup_password_required">Set a non-empty local password before backing up or restoring persistent cookies.</string>
     <string name="source_variables_backup_password_required">Set a non-empty local password before backing up or restoring source variables.</string>
     <string name="only_latest_backup_t">Keep only the latest backup</string>
-    <string name="only_latest_backup_s">Local backup keeps only the latest backup file</string>
     <string name="respondTime">respondTime: %1$d ms</string>
     <string name="load_word_count">Load word count</string>
     <string name="change_source_sort_respond_time">Sort by response time</string>
@@ -1134,7 +1059,6 @@
     <string name="file_contains_number">The number of chapters contained in each file</string>
     <string name="export_chapter_index">The section index that needs to be exported</string>
     <string name="shrink_database">Shrink database</string>
-    <string name="shrink_database_summary">Reduce the size of the database file</string>
     <string name="is_compress">Compressed or not</string>
     <string name="sort_desc">Descend order</string>
     <string name="test">Test</string>
@@ -1164,7 +1088,6 @@
     <string name="key_page_on_long_press">Press and hold the key to turn the page</string>
     <string name="save_log">Save logs</string>
     <string name="create_heap_dump">Create heap dump</string>
-    <string name="record_heap_dump_s">Saving a heap dump when the application crashes by OOM</string>
     <string name="record_heap_dump_t">Capture heap dump</string>
     <string name="font_weight_text">N/B/L</string>
     <string name="keep_swipe_tip">Keep swiping to load the next chapter…</string>
@@ -1179,12 +1102,9 @@
     <string name="beta_release_version">测试版</string>
     <string name="beta_releaseS_version" translatable="false">正式版</string>
     <string name="stream_read_aloud_audio">流式播放音频</string>
-    <string name="stream_read_aloud_audio_summary">即边下边播，网络不好时播放会断断续续，仅TTS源有效</string>
     <string name="pause_read_aloud_while_phone_calls_title">来电期间暂停朗读</string>
-    <string name="pause_read_aloud_while_phone_calls_summary">在通话期间暂停朗读，需要读取手机状态权限</string>
     <string name="read_aloud_read_phone_state_permission_rationale">阅读需要读取手机状态实现来电期间暂停朗读功能</string>
     <string name="read_aloud_by_media_button_title">耳机按键启动朗读</string>
-    <string name="read_aloud_by_media_button_summary">通过耳机按键来启动朗读</string>
     <string name="group_sources_by_domain">按域名分组显示</string>
     <string name="builtin_source">内置</string>
     <string name="imported_source">导入</string>
@@ -1202,7 +1122,6 @@
     <string name="next">下一首</string>
     <string name="previous">上一首</string>
     <string name="custom_hosts">Custom Hosts</string>
-    <string name="custom_hosts_summary">Domain name to IP mapping</string>
     <string name="source_tab_start">启动</string>
     <string name="r_startHtml">启动页html文本（startHtml）</string>
     <string name="r_startStyle">启动页style文本（startStyle）</string>
@@ -1249,7 +1168,6 @@
     <string name="time_hour">小时</string>
     <string name="custom_button">定制按钮</string>
     <string name="welcome_show_time">欢迎页显示时间</string>
-    <string name="welcome_show_time_summary">设为0不显示欢迎页</string>
     <string name="domain">域名</string>
     <string name="history">历史记录</string>
     <string name="sure_cache_book">是否确认开始缓存？</string>
@@ -1278,8 +1196,6 @@
     <string name="system_auto">跟随系统</string>
     <string name="sys_image_picker">系统图片选择器</string>
     <string name="immersion_nav_bar">沉浸式操作栏</string>
-    <string name="day_nav_bar_immersion">白天操作栏颜色透明</string>
-    <string name="night_nav_bar_immersion">夜间操作栏颜色透明</string>
     <string name="manual_input_img_src">手动输入图片链接</string>
     <string name="enter_img_src_path">请输入图片链接</string>
     <string name="empty_img_src_input">图片链接不能为空</string>
@@ -1292,7 +1208,6 @@
     <string name="share_expiry_days">分享有效期（天，0为永久）</string>
     <string name="invalid_share_expiry_days">分享有效期必须为0到36500天</string>
     <string name="text_select_menu_config">Customize selection menu</string>
-    <string name="text_select_menu_config_summary">Reorder actions shown in the floating bar and More</string>
     <string name="text_menu_zone_bar">Floating bar</string>
     <string name="text_menu_zone_more">More</string>
     <string name="process_text_actions">Other app actions</string>
@@ -1300,7 +1215,6 @@
     <string name="move_to_more">Move to More</string>
     <string name="move_to_floating_bar">Move to floating bar</string>
     <string name="reader_menu_config">Customize reader menu</string>
-    <string name="reader_menu_config_summary">Choose and reorder actions in the reader overflow menu</string>
     <string name="reader_menu_aa">Aa</string>
     <string name="reader_brightness_follow_system">Follow system</string>
     <string name="reader_aa_decrease">A-</string>
@@ -1359,7 +1273,6 @@
     <string name="review_icon_color_reset">Icon color reset to follow theme</string>
     <string name="review_resize_handle">Resize paragraph reviews</string>
     <string name="bottom_bar_skin">Bottom bar icon pack</string>
-    <string name="bottom_bar_skin_summary">Import bottom bar icons from a zip</string>
     <string name="bottom_bar_skin_assign">Assign Icons</string>
     <string name="bottom_bar_skin_name">Icon pack name</string>
     <string name="bottom_bar_skin_slot_selected">Selected</string>
@@ -1373,9 +1286,7 @@
     <string name="bottom_bar_skin_invalid">Invalid icon pack</string>
     <string name="bottom_bar_skin_delete_confirm">Delete this icon pack?</string>
     <string name="auto_task_manage">Automatic tasks</string>
-    <string name="auto_task_manage_desc">Manage scheduled JavaScript tasks</string>
     <string name="auto_task_service">Run automatic tasks</string>
-    <string name="auto_task_service_desc">Persist schedules across restarts; Android may defer execution</string>
     <string name="auto_task_add">Add task</string>
     <string name="create_book_update_task">Create book update task</string>
     <string name="auto_task_book_update_name">Update %1$s</string>
@@ -1431,7 +1342,6 @@
     <string name="curl_converter_no_output">Convert content first</string>
     <string name="curl_converter_insert_failed">The editor is not ready</string>
     <string name="live_update_notifications">Live update notifications</string>
-    <string name="live_update_notifications_summary">Promote supported progress notifications on Android 16 when allowed by the system</string>
     <string name="show_explore_categories">Show all categories</string>
     <string name="read_record_simple_layout">Simple layout</string>
     <string name="read_record_use_days">Show days</string>
@@ -1451,7 +1361,6 @@
     <string name="backup_content_read_record_covers">Reading history cover snapshots</string>
     <string name="book_memo">Memo</string>
     <string name="show_book_memo">Show book memo</string>
-    <string name="show_book_memo_summary">Add a memo button to the bottom reading menu</string>
     <string name="book_memo_hint">Write a memo in Markdown</string>
     <string name="book_memo_empty">No memo yet. Tap Edit to add one.</string>
     <string name="book_memo_updated">Updated: %1$s</string>
@@ -1462,7 +1371,6 @@
     <string name="view_in_code_editor">View in editor</string>
     <string name="code_editor_result_error">Could not read the editor result. The preview has been kept.</string>
     <string name="reimport_book_source">Reimport this book’s source</string>
-    <string name="bookshelf_ungrouped">Ungrouped</string>
     <string name="bookshelf_section_count">%1$d books</string>
     <string name="collection_rename">Rename group</string>
     <string name="collection_dissolve">Dissolve group</string>
@@ -1483,7 +1391,7 @@
     <string name="intranet_server_tip">Start the push script on a computer in the same LAN, then fill in its address here, e.g. 192.168.1.10:8765</string>
     <string name="intranet_server_invalid">Invalid address, e.g. 192.168.1.10:8765</string>
     <string name="github_repo_address">GitHub repo (owner/repo)</string>
-    <string name="github_repo_tip">e.g. S123-ts/Legado-Slim. The latest Release of that repo must carry update.json and the apk as assets.</string>
+    <string name="github_repo_tip">e.g. S123-ts/Legado-Slim. The latest Release of that repo must carry update.json, the apk, booksource.json and bookSources.json as assets.</string>
     <string name="github_repo_invalid">Invalid repo, e.g. S123-ts/Legado-Slim</string>
     <string name="intranet_check_update">Check</string>
     <string name="intranet_checking">Checking for updates…</string>
@@ -1494,17 +1402,11 @@
     <string name="copy">Copy</string>
 
     <!-- 书源在线更新 -->
-    <string name="booksource_update">Book source update</string>
-    <string name="booksource_update_summary">Check online book source package</string>
-    <string name="booksource_check_update">Check</string>
-    <string name="booksource_checking">Checking for book source updates…</string>
     <string name="booksource_new_version">New book source version</string>
     <string name="booksource_latest_version">Already the latest book source version</string>
     <string name="booksource_unit">sources</string>
     <string name="booksource_downloading">Downloading and verifying…</string>
     <string name="booksource_update_download">Download and import</string>
-    <string name="booksource_update_lan_tip">Start the book source push service on a LAN computer, then fill in its address here.</string>
-    <string name="booksource_update_github_tip">The latest Release of that repo must carry booksource.json and bookSources.json.</string>
     <string name="booksource_synced">Book sources synced</string>
     <string name="content_search_scope_all">Whole book</string>
     <string name="content_search_scope_down">From here down</string>
@@ -1589,9 +1491,7 @@
     <string name="rank_follow_done">Followed "%1$s"</string>
     <string name="rank_unfollow_done">Unfollowed "%1$s"</string>
     <string name="rank_source">Ranking source</string>
-    <string name="rank_data_source_notice">Ranking data comes from public Fanqie Novel rankings, for book discovery only</string>
     <string name="reader_web">Read on Web</string>
-    <string name="reader_web_summary">Read in a computer browser on the same LAN; chapter and position sync back to the phone</string>
     <string name="reader_web_start">Start service</string>
     <string name="reader_web_running">Service running. Open the address in a computer browser on the same Wi-Fi and enter the password.</string>
     <string name="reader_web_stopped">Service stopped</string>
@@ -1618,14 +1518,9 @@
     <string name="reader_web_chapter_index">Chapter %1$d</string>
     <string name="read_setting">Reading settings</string>
     <string name="aloud_setting">Listening settings</string>
-    <string name="category_read_content">Reading</string>
-    <string name="category_appearance">Appearance</string>
-    <string name="category_system">System</string>
-    <string name="category_update_about">Updates &amp; about</string>
     <string name="advanced_settings">Advanced</string>
     <string name="advanced_appearance">Advanced appearance</string>
     <string name="general_settings">General</string>
-    <string name="source_tools_debug">Source tools &amp; debug</string>
     <string name="category_display">Display</string>
     <string name="category_page_turn">Page turning &amp; gestures</string>
     <string name="category_typesetting">Typography</string>
@@ -1656,4 +1551,17 @@
     <string name="backup_selected_count">%1$d/%2$d selected</string>
     <string name="theme_color_custom">Customize current theme colors</string>
     <string name="appearance_experiments">Appearance experiments</string>
+    <string name="update_item_app">App</string>
+    <string name="update_item_booksource">Book sources</string>
+    <string name="update_all_items">Update all</string>
+    <string name="update_none_found">Everything is up to date</string>
+    <string name="update_found_count">%1$d updates available</string>
+    <string name="update_checking_item">Checking…</string>
+    <string name="update_check_failed">Check failed: %1$s</string>
+    <string name="update_apply_failed">Update failed: %1$s</string>
+    <string name="update_current_summary">App %1$s · Book sources %2$d</string>
+    <string name="update_applying">Updating…</string>
+    <string name="replace_purify_mode_all">All enabled rules</string>
+    <string name="replace_purify_mode_selected">Selected rules only</string>
+    <string name="replace_purify_count">%1$d active</string>
 </resources>

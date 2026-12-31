@@ -8,7 +8,6 @@
 
     <!--Other-->
     <string name="backup_path">Đường dẫn sao lưu</string>
-    <string name="select_backup_path">Vui lòng chọn đường dẫn sao lưu.</string>
     <string name="menu_import_old_version">Nhập dữ liệu phiên bản cũ</string>
     <string name="menu_replace_rule">Thay thế</string>
 
@@ -32,9 +31,7 @@
     <string name="delete_all">Xóa tất cả</string>
     <string name="replace">Thay thế</string>
     <string name="replace_purify">Thay thế và lọc</string>
-    <string name="replace_purify_desc">Cấu hình quy tắc thay thế</string>
     <string name="enable">Kích hoạt</string>
-    <string name="replace_purify_search">Tìm kiếm thay thế</string>
     <string name="bookshelf">Tủ sách</string>
     <string name="favorites">Yêu thích</string>
     <string name="favorite">Yêu thích</string>
@@ -54,13 +51,7 @@
     <string name="book_local">Nhập sách cục bộ</string>
     <string name="book_source">Nguồn sách</string>
     <string name="book_source_manage">Quản lý nguồn</string>
-    <string name="book_source_manage_desc">Tạo/Nhập/Sửa/Quản lý nguồn sách</string>
     <string name="setting">Cài đặt</string>
-    <string name="theme_setting">Cài đặt chủ đề</string>
-    <string name="theme_setting_s">Một số cài đặt liên quan đến giao diện hoặc màu sắc</string>
-    <string name="other_setting">Cài đặt khác</string>
-    <string name="other_setting_s">Một số cài đặt liên quan đến chức năng</string>
-    <string name="about">Giới thiệu</string>
     <string name="exit">Thoát</string>
     <string name="exit_no_save">Chưa được lưu. Bạn có muốn tiếp tục chỉnh sửa?</string>
     <string name="version">Phiên bản</string>
@@ -77,7 +68,6 @@
     <string name="about_description">Đây là một phần mềm đọc mã nguồn mở được phát triển mới bằng Kotlin, chào mừng bạn tham gia.</string>
     <string name="app_share_description">Legado (YueDu 3.0)</string>
     <string name="pt_auto_refresh">Tự động làm mới</string>
-    <string name="ps_auto_refresh">Tự động cập nhật sách khi mở phần mềm</string>
     <string name="backup_restore">Sao lưu và khôi phục</string>
     <string name="backup">Sao lưu</string>
     <string name="restore">Khôi phục</string>
@@ -238,7 +228,6 @@
     <string name="auto_next_page_stop">Dừng tự động cuộn</string>
     <string name="book_info">Thông tin sách</string>
     <string name="book_info_edit">Sửa thông tin sách</string>
-    <string name="ps_default_read">Sử dụng Tủ sách làm trang bắt đầu</string>
     <string name="pt_default_read">Tự động chuyển đến danh sách Gần đây</string>
     <string name="replace_scope">Đối tượng thay thế. Tên sách hoặc URL nguồn có sẵn</string>
     <string name="menu_action_group">Nhóm</string>
@@ -263,9 +252,7 @@
     <string name="go_to_bottom">Cuộn xuống cuối</string>
     <string name="read_y">Đã đọc: %s</string>
     <string name="local_book">Sách cục bộ</string>
-    <string name="status_bar_immersion">Màu thanh trạng thái trở nên trong suốt</string>
     <string name="imm_navigation_bar">Thanh điều hướng chìm</string>
-    <string name="imm_navigation_bar_s">Thanh điều hướng trở nên trong suốt</string>
     <string name="add_to_bookshelf">Thêm vào tủ sách</string>
     <string name="continue_read">Tiếp tục đọc</string>
     <string name="cover_path">Đường dẫn bìa</string>
@@ -354,7 +341,6 @@
     <string name="share_selected_source">Chia sẻ nguồn đã chọn</string>
     <string name="scan_qr_code">Quét mã QR</string>
     <string name="theme_mode">Chế độ chủ đề</string>
-    <string name="theme_mode_desc">Chọn chủ đề bạn muốn</string>
     <string name="discovery">Khám phá</string>
     <string name="get_storage_per">cần quyền truy cập bộ nhớ</string>
     <string name="double_click_exit">Chạm lần nữa để thoát chương trình</string>
@@ -399,7 +385,6 @@
     <string name="load_with_base_url">Tải URL cơ sở</string>
     <string name="all_source">Tất cả nguồn</string>
     <string name="cannot_empty">Nội dung nhập không được để trống</string>
-    <string name="change_icon_summary">Chuyển đổi biểu tượng phần mềm hiển thị trên màn hình chính</string>
     <string name="help">Trợ giúp</string>
     <string name="my">Của tôi</string>
     <string name="reading">Đọc</string>
@@ -461,7 +446,6 @@
     <string name="sys_folder_picker">Bộ chọn thư mục hệ thống</string>
     <string name="app_folder_picker">Bộ chọn thư mục ứng dụng</string>
     <string name="app_file_picker">Bộ chọn tệp ứng dụng</string>
-    <string name="add_to_text_context_menu_s">Nhấn giữ để hiển thị Legado·Tìm kiếm trong menu thao tác</string>
     <string name="add_to_text_context_menu_t">Thao tác văn bản hiển thị Tìm kiếm</string>
     <string name="record_log">Ghi nhật ký</string>
     <string name="log">Nhật ký</string>
@@ -500,8 +484,6 @@
     <string name="read_body_to_lh">Mở rộng đến phần cắt</string>
     <string name="toc_updateing">Đang cập nhật chương</string>
     <string name="media_button_on_exit_title">Nút tai nghe luôn khả dụng</string>
-    <string name="media_button_on_exit_summary">Nút tai nghe khả dụng ngay cả khi thoát ứng dụng.</string>
-    <string name="contributors">Người đóng góp</string>
     <string name="license">Giấy phép</string>
     <string name="other">Khác</string>
     <string name="source_auto_changing">Đang đổi nguồn</string>
@@ -517,15 +499,7 @@
     <string name="background_color">Màu nền</string>
     <string name="navbar_color">Màu thanh điều hướng</string>
     <string name="day">Ngày</string>
-    <string name="day_color_primary">Ngày, Chính</string>
-    <string name="day_color_accent">Ngày, Nhấn</string>
-    <string name="day_background_color">Ngày, Màu nền</string>
-    <string name="day_navbar_color">Ngày, Màu thanh điều hướng</string>
     <string name="night">Đêm</string>
-    <string name="night_primary">Đêm, Chính</string>
-    <string name="night_accent">Đêm, Nhấn</string>
-    <string name="night_background_color">Đêm, Màu nền</string>
-    <string name="night_navbar_color">Đêm, Màu thanh điều hướng</string>
     <string name="auto_change_source">Tự động đổi nguồn</string>
     <string name="text_full_justify">Văn bản căn đều</string>
     <string name="text_bottom_justify">Văn bản căn dưới</string>
@@ -535,16 +509,12 @@
     <string name="disabled">Đã tắt</string>
     <string name="enabled_explore">Đã bật khám phá</string>
     <string name="disabled_explore">Đã tắt khám phá</string>
-    <string name="contributors_summary">gedoor, Invinciblelee, Xwite, v.v. Kiểm tra trên github để biết chi tiết</string>
-    <string name="clear_cache_summary">Xóa bộ đệm của sách và phông chữ đã tải xuống</string>
     <string name="default_cover">Bìa mặc định</string>
     <string name="restore_ignore">Danh sách bỏ qua</string>
-    <string name="restore_ignore_summary">Bỏ qua một số nội dung khi khôi phục</string>
     <string name="read_config">Cài đặt giao diện đọc</string>
     <string name="group_name">Tên nhóm</string>
     <string name="note_content">Phần ghi chú</string>
     <string name="replace_enable_default_t">Kích hoạt quy tắc thay thế theo mặc định</string>
-    <string name="replace_enable_default_s">Đối với sách mới được thêm vào</string>
     <string name="select_restore_file">Chọn tệp khôi phục</string>
     <string name="day_background_too_dark">Nền ban ngày không được quá tối!</string>
     <string name="night_background_too_light">Nền ban đêm không được quá sáng!</string>
@@ -554,16 +524,12 @@
     <string name="language">Ngôn ngữ</string>
     <string name="import_rss_source">Nhập nguồn RSS</string>
     <string name="read_record">Lịch sử đọc</string>
-    <string name="read_record_summary">Tóm tắt lịch sử đọc</string>
     <string name="thread_count">Số luồng</string>
     <string name="all_read_time">Tổng thời gian đọc</string>
     <string name="import_str">Nhập</string>
     <string name="export_str">Xuất</string>
     <string name="save_theme_config">Lưu cấu hình chủ đề</string>
-    <string name="save_day_theme_summary">Lưu cấu hình chủ đề ban ngày</string>
-    <string name="save_night_theme_summary">Lưu cấu hình chủ đề ban đêm</string>
     <string name="theme_list">Danh sách chủ đề</string>
-    <string name="theme_list_summary">Lưu, Nhập, Chia sẻ chủ đề</string>
     <string name="sort_by_lastUpdateTime">Sắp xếp theo thời gian cập nhật</string>
     <string name="sort_by_respondTime">Sắp xếp theo thời gian phản hồi</string>
     <string name="search_content">Tìm kiếm nội dung</string>
@@ -572,7 +538,6 @@
     <string name="page_key_set_help">Tập trung vào hộp nhập và nhấn một phím vật lý sẽ tự động nhập giá trị của phím, và nhiều phím sẽ được tự động phân tách bằng dấu phẩy.</string>
     <string name="theme_name">Tên chủ đề</string>
     <string name="auto_clear_expired">Tự động xóa lịch sử tìm kiếm đã hết hạn</string>
-    <string name="auto_clear_expired_summary">Lịch sử tìm kiếm quá một ngày</string>
     <string name="re_segment">Phân đoạn lại</string>
     <string name="style_name">Tên kiểu:</string>
     <string name="empty_msg_import_book">Nhấp vào biểu tượng thư mục ở góc trên bên phải và chọn thư mục</string>
@@ -617,7 +582,6 @@
     <string name="complete">Hoàn thành</string>
     <string name="show_unread">Hiển thị cờ chưa đọc</string>
     <string name="use_default_cover">Luôn hiển thị bìa mặc định</string>
-    <string name="use_default_cover_s">Luôn hiển thị bìa mặc định, không hiển thị bìa từ mạng</string>
     <string name="search_src">Tìm kiếm mã nguồn</string>
     <string name="boo_src">Mã nguồn sách</string>
     <string name="toc_src">Mã nguồn chương</string>
@@ -639,29 +603,22 @@
     <string name="end">kết thúc</string>
     <string name="custom_group_summary">Tắt thay thế nhóm / Bật thêm nhóm</string>
     <string name="pref_media_button_per_next">Nút phương tiện • Trước | Sau</string>
-    <string name="pref_media_button_per_next_summary">Đoạn trước|Đoạn sau/Chương trước|Chương sau</string>
-    <string name="read_aloud_by_page_summary">Lật trang kịp thời, có tạm dừng khi lật trang</string>
     <string name="need_login">cần đăng nhập</string>
     <string name="anti_alias">Chống răng cưa</string>
-    <string name="pref_anti_alias_summary">Chống răng cưa khi vẽ ảnh</string>
     <string name="upload_url">tải lên url</string>
     <string name="download_url_rule">Quy tắc URL tải xuống(downloadUrls)</string>
     <string name="respondTime">Thời gian phản hồi: %1$d ms</string>
     <string name="export_success">xuất thành công</string>
     <string name="path">đường dẫn</string>
     <string name="direct_link_upload_rule">Quy tắc tải lên liên kết trực tiếp</string>
-    <string name="direct_link_upload_rule_summary">Được sử dụng để tạo URL liên kết trực tiếp khi xuất nguồn sách, danh sách sách</string>
     <string name="direct_link_upload_config">Cấu hình tải lên liên kết trực tiếp</string>
     <string name="copy_play_url">Sao chép URL phát</string>
     <string name="set_source_variable">Đặt biến nguồn</string>
     <string name="set_book_variable">Đặt biến sách</string>
     <string name="summary">tóm tắt</string>
     <string name="cover_config">cấu hình bìa</string>
-    <string name="cover_config_summary">Quy tắc bìa chung và kiểu bìa mặc định</string>
     <string name="cover_show_name">hiển thị tên</string>
-    <string name="cover_show_name_summary">Tên sách hiển thị trên bìa</string>
     <string name="cover_show_author">hiển thị tác giả</string>
-    <string name="cover_show_author_summary">Tác giả hiển thị trên bìa</string>
     <string name="read_aloud_prev_paragraph">Đọc to đoạn trước</string>
     <string name="read_aloud_next_paragraph">Đọc to đoạn sau</string>
     <string name="wait_download">đợi tải xuống</string>
@@ -690,7 +647,6 @@
     <string name="tts_speech_add">Tăng tốc độ đọc</string>
     <string name="open_sys_dir_picker_error">Lỗi khi mở bộ chọn thư mục hệ thống, tự động mở bộ chọn thư mục ứng dụng</string>
     <string name="book_tree_uri_t">Vị trí lưu sách</string>
-    <string name="book_tree_uri_s">Vị trí lưu sách được mở từ các ứng dụng khác</string>
     <string name="select_book_folder">Chọn thư mục lưu sách</string>
     <string name="user_agent">User agent</string>
     <string name="bg_alpha">Độ trong suốt của nền</string>
@@ -701,7 +657,6 @@
     <string name="seconds">giây</string>
     <string name="less_than">nhỏ hơn</string>
     <string name="check_source_config_summary">Thời gian chờ xác minh: %1$s giây\nMục xác minh:%2$s</string>
-    <string name="record_debug_log">Ghi nhật ký gỡ lỗi</string>
     <string name="general">Toàn cục</string>
     <string name="use_replace">Sử dụng thay thế</string>
     <string name="scope_title">Áp dụng cho tiêu đề</string>
@@ -718,18 +673,13 @@
     <string name="auto_complete">Tự động hoàn thành</string>
     <string name="sort_by_size">Sắp xếp theo kích thước</string>
     <string name="welcome_style">Kiểu giao diện khởi động</string>
-    <string name="welcome_style_summary">Hình ảnh giao diện khởi động và có hiển thị văn bản hay không, v.v.</string>
     <string name="show_welcome_text">Hiển thị văn bản</string>
-    <string name="welcome_text">Đọc|Tận hưởng thời gian tuyệt vời</string>
     <string name="custom_welcome">Tùy chỉnh trang chào mừng</string>
-    <string name="custom_welcome_summary">Có sử dụng trang chào mừng tùy chỉnh hay không</string>
     <string name="show_icon">Hiển thị biểu tượng</string>
-    <string name="show_default_book_icon">Hiển thị biểu tượng sách mặc định</string>
     <string name="cache_export">Bộ đệm/Xuất</string>
     <string name="assists_key_config">Cấu hình phím phụ</string>
     <string name="url_option">Tham số URL</string>
     <string name="only_wifi">Chỉ WIFI</string>
-    <string name="only_wifi_summary">Chỉ tải bìa mạng khi có WIFI</string>
     <string name="sys_tts_config">Cài đặt TTS hệ thống</string>
     <string name="sys_tts_config_summary">Mở giao diện cài đặt TTS hệ thống</string>
     <string name="all_bookmark">Tất cả dấu trang</string>
@@ -763,7 +713,6 @@
     <string name="page_touch_slop_summary">Trượt bao xa để kích hoạt lật trang (mặc định hệ thống %s px)</string>
     <string name="check_selected_interval">Chọn khoảng đã chọn</string>
     <string name="show_add_to_shelf_alert_title">Nhắc thêm vào tủ sách khi quay lại</string>
-    <string name="show_add_to_shelf_alert_summary">Nhắc thêm vào tủ sách khi quay lại từ việc đọc sách không có trên tủ sách</string>
     <string name="review">Đánh giá</string>
     <string name="rule_review_quote">URL trả lời đánh giá đoạn (reviewQuoteUrl)</string>
     <string name="tag_explore_enabled">Cờ: đã bật khám phá</string>
@@ -775,7 +724,6 @@
     <string name="like_source">Thích</string>
     <string name="not_like_source">Không thích</string>
     <string name="ignore_audio_focus_title">Bỏ qua tiêu điểm âm thanh</string>
-    <string name="ignore_audio_focus_summary">Cho phép phát âm thanh cùng lúc với các ứng dụng khác</string>
     <string name="refresh_sort">Làm mới sắp xếp</string>
     <string name="cover_decode_js">Giải mã JS bìa (coverDecodeJs)</string>
     <string name="net_no_group">Mạng chưa được nhóm</string>
@@ -789,7 +737,6 @@
     <string name="sure_clear_search_history">Bạn có chắc chắn muốn xóa tất cả lịch sử tìm kiếm không</string>
     <string name="no_anim_scroll_page">Vô hiệu hóa hoạt ảnh nhấp chuột cuộn</string>
     <string name="read_aloud_wake_lock">Khóa đánh thức dịch vụ đọc thành tiếng</string>
-    <string name="read_aloud_wake_lock_summary">Khóa đánh thức được bật khi đọc thành tiếng được bật và khóa đánh thức trên một số điện thoại di động sẽ bị tắt ở chế độ nền.</string>
     <string name="audio_play_wake_lock">Khóa đánh thức dịch vụ âm thanh</string>
     <string name="copy_rule">Sao chép quy tắc</string>
     <string name="paste_rule">Dán quy tắc</string>
@@ -806,10 +753,7 @@
     <string name="confirm">Xác nhận</string>
     <string name="jump_to_another_app">Chuyển sang ứng dụng khác</string>
     <string name="clear_webview_data">Xóa dữ liệu WebView</string>
-    <string name="clear_webview_data_summary">Xóa tất cả dữ liệu của trình duyệt tích hợp</string>
     <string name="source_tab_list">Danh sách</string>
-    <string name="create">Tạo mới</string>
-    <string name="config_txt_toc_rule">Cấu hình quy tắc thư mục TXT</string>
     <string name="keep_group">Giữ nhóm</string>
     <string name="unsupport_archivefile_entry">Không thể tìm thấy các tệp được hỗ trợ trong kho lưu trữ</string>
     <string name="no_books_dir">Không có vị trí lưu sách nào được đặt!</string>
@@ -819,7 +763,6 @@
     <string name="agree">Đồng ý</string>
     <string name="refuse">Từ chối</string>
     <string name="file_manage">Quản lý tệp</string>
-    <string name="file_manage_summary">Quản lý các tệp trong thư mục riêng của ứng dụng</string>
     <string name="create_folder">Tạo thư mục</string>
     <string name="allow_drop_down_refresh">Cho phép làm mới bằng cách kéo xuống</string>
     <string name="text_underline">Gạch chân văn bản</string>
@@ -828,7 +771,6 @@
     <string name="set_local_password">Đặt mật khẩu cục bộ</string>
     <string name="set_local_password_summary">Mật khẩu cục bộ được sử dụng để mã hóa và giải mã thông tin nhạy cảm của bản sao lưu, nếu cần đồng bộ hóa giữa các thiết bị khác nhau, mật khẩu cục bộ phải nhất quán.</string>
     <string name="only_latest_backup_t">Chỉ giữ bản sao lưu mới nhất</string>
-    <string name="only_latest_backup_s">Sao lưu cục bộ chỉ giữ tệp sao lưu mới nhất</string>
     <string name="load_word_count">Tải số từ</string>
     <string name="replace_exclude_scope">Phạm vi loại trừ, tên sách tùy chọn hoặc URL nguồn sách</string>
     <string name="format_js_rule">Quy tắc định dạng (formatJs)</string>
@@ -838,7 +780,6 @@
     <string name="file_contains_number">Số chương chứa trong mỗi tệp</string>
     <string name="export_chapter_index">Chỉ mục phần cần xuất</string>
     <string name="shrink_database">Thu nhỏ cơ sở dữ liệu</string>
-    <string name="shrink_database_summary">Giảm kích thước của tệp cơ sở dữ liệu</string>
     <string name="is_compress">Có nén không</string>
     <string name="sort_desc">Thứ tự giảm dần</string>
     <string name="test">Kiểm tra</string>
@@ -867,7 +808,6 @@
     <string name="key_page_on_long_press">Nhấn giữ phím để lật trang</string>
     <string name="save_log">Lưu nhật ký</string>
     <string name="create_heap_dump">Tạo heap dump</string>
-    <string name="record_heap_dump_s">Lưu heap dump khi ứng dụng gặp sự cố OOM</string>
     <string name="record_heap_dump_t">Ghi heap dump</string>
     <string name="font_weight_text">Thường/Đậm/Nhạt</string>
     <string name="keep_swipe_tip">Tiếp tục vuốt để tải chương tiếp theo…</string>
@@ -881,12 +821,9 @@
     <string name="default_version">Hiện tại</string>
     <string name="beta_release_version">Phiên bản beta</string>
     <string name="stream_read_aloud_audio">Phát âm thanh trực tuyến</string>
-    <string name="stream_read_aloud_audio_summary">Tức là vừa tải vừa phát, khi mạng kém thì phát sẽ bị gián đoạn, chỉ có nguồn TTS mới có hiệu lực</string>
     <string name="pause_read_aloud_while_phone_calls_title">Tạm dừng đọc trong khi gọi điện</string>
-    <string name="pause_read_aloud_while_phone_calls_summary">Tạm dừng đọc trong khi gọi điện, cần quyền đọc trạng thái điện thoại</string>
     <string name="read_aloud_read_phone_state_permission_rationale">Đọc cần đọc trạng thái điện thoại để thực hiện chức năng tạm dừng đọc trong khi gọi</string>
     <string name="read_aloud_by_media_button_title">Nút tai nghe bắt đầu đọc</string>
-    <string name="read_aloud_by_media_button_summary">Bắt đầu đọc bằng nút tai nghe</string>
     <string name="group_sources_by_domain">Nhóm nguồn theo tên miền</string>
     <string name="theme_config">Cấu hình chủ đề</string>
     <string name="menu_download_after">Tải xuống chương tiếp theo</string>
@@ -901,4 +838,17 @@
     <string name="backup_selected_count">Đã chọn %1$d/%2$d</string>
     <string name="theme_color_custom">Tùy chỉnh màu chủ đề hiện tại</string>
     <string name="appearance_experiments">Thí nghiệm giao diện</string>
+    <string name="update_item_app">Ứng dụng</string>
+    <string name="update_item_booksource">Nguồn sách</string>
+    <string name="update_all_items">Cập nhật tất cả</string>
+    <string name="update_none_found">Tất cả đã là mới nhất</string>
+    <string name="update_found_count">Có %1$d bản cập nhật</string>
+    <string name="update_checking_item">Đang kiểm tra…</string>
+    <string name="update_check_failed">Kiểm tra thất bại: %1$s</string>
+    <string name="update_apply_failed">Cập nhật thất bại: %1$s</string>
+    <string name="update_current_summary">Ứng dụng %1$s · Nguồn sách %2$d</string>
+    <string name="update_applying">Đang cập nhật…</string>
+    <string name="replace_purify_mode_all">Tất cả quy tắc đang bật</string>
+    <string name="replace_purify_mode_selected">Chỉ quy tắc đã chọn</string>
+    <string name="replace_purify_count">%1$d quy tắc</string>
 </resources>
