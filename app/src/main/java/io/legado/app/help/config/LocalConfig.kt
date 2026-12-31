@@ -99,7 +99,8 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
         // 2026-12-29 提到 4：「删除孤立符号行」扩展引号/括号（整行仅符号与空白），旧版 1000004 未被改过时升级
         // 2026-12-29 提到 5：新增「删除乱码噪声行」（1000005，整行仅标点/数字且含问号的短行），补入置顶
         // 2026-12-30 提到 6：网址行/裸域名行改为「行内任意位置含网址/裸域名即删整行」，上一版 1000002/1000003 未被改过时升级
-        get() = !isLastVersion(6, "replaceRuleVersion")
+        // 2026-12-30 提到 7：新增「删除问号噪声行」(1000006)，行内含连续 2 个以上「?」即删整行
+        get() = !isLastVersion(7, "replaceRuleVersion")
 
     val needUpBookManualReplaceRule: Boolean
         // 2026-12-29 手动替换由全局开关下沉为每本书配置：旧开关打开时把手动选过规则的书迁成书级手动，

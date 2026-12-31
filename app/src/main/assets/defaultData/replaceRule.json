@@ -83,5 +83,22 @@
     "timeoutMillisecond": 3000,
     "order": 0,
     "bookUrl": null
+  },
+  {
+    "id": 1000006,
+    "name": "删除问号噪声行",
+    "group": null,
+    "pattern": "(?m)^[^\\n]*\\?{2,}[^\\n]*$\\n?",
+    "replacement": "",
+    "scope": null,
+    "scopeTitle": false,
+    "scopeSource": false,
+    "scopeContent": true,
+    "excludeScope": null,
+    "isEnabled": true,
+    "isRegex": true,
+    "timeoutMillisecond": 3000,
+    "order": 0,
+    "bookUrl": null
   }
 ]
