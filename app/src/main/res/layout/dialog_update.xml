@@ -24,7 +24,7 @@
             app:displayHomeAsUp="false"
             app:fitStatusBar="false"
             app:popupTheme="@style/AppTheme.PopupOverlay"
-            app:title="@string/booksource_update"
+            app:title="@string/app_update"
             app:titleTextAppearance="@style/ToolbarTitle" />
 
         <LinearLayout
@@ -79,7 +79,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/booksource_update_lan_tip"
+                android:text="@string/intranet_server_tip"
                 android:textColor="@color/secondaryText"
                 android:textSize="12sp" />
 
@@ -105,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/booksource_update_github_tip"
+                android:text="@string/github_repo_tip"
                 android:textColor="@color/secondaryText"
                 android:textSize="12sp" />
 
@@ -123,14 +123,14 @@
                     android:layout_weight="1"
                     android:textColor="@color/primaryText"
                     android:textSize="14sp"
-                    tools:text="当前书源版本 8" />
+                    tools:text="应用 3.26123014 · 书源 10" />
 
                 <Button
                     android:id="@+id/btn_check"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="40dp"
-                    android:text="@string/booksource_check_update" />
+                    android:text="@string/intranet_check_update" />
             </LinearLayout>
 
             <TextView
@@ -140,6 +140,60 @@
                 android:layout_marginTop="8dp"
                 android:textColor="@color/primaryText"
                 android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_app_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primaryText"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_app_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:textColor="@color/primaryText"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_source_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primaryText"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_source_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:textColor="@color/primaryText"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <androidx.core.widget.NestedScrollView
                 android:layout_width="match_parent"
@@ -164,7 +218,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:minHeight="44dp"
-                android:text="@string/booksource_update_download"
+                android:text="@string/update_all_items"
                 android:visibility="gone"
                 tools:visibility="visible" />
 

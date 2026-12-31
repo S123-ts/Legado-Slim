@@ -15,7 +15,6 @@ import io.legado.app.utils.showDialogFragment
 object AppUpdatePreferences {
 
     const val APP_UPDATE = "app_update"
-    const val BOOKSOURCE_UPDATE = "booksource_update"
     const val UPDATE_LOG = "update_log"
 
     /**
@@ -24,10 +23,12 @@ object AppUpdatePreferences {
     fun refreshSummary(fragment: PreferenceFragmentCompat) {
         fragment.findPreference<Preference>(UPDATE_LOG)?.summary =
             "${fragment.getString(R.string.version)} ${appInfo.versionName}"
-        fragment.findPreference<Preference>(APP_UPDATE)?.summary = null
-        fragment.findPreference<Preference>(BOOKSOURCE_UPDATE)?.summary =
-            fragment.getString(R.string.booksource_latest_version) +
-                    " ${LocalConfig.onlineBookSourceVersion}"
+        fragment.findPreference<Preference>(APP_UPDATE)?.summary =
+            fragment.getString(
+                R.string.update_current_summary,
+                appInfo.versionName,
+                LocalConfig.onlineBookSourceVersion
+            )
     }
 
     fun onPreferenceClick(fragment: PreferenceFragmentCompat, key: String?): Boolean {
@@ -41,8 +42,7 @@ object AppUpdatePreferences {
                 )
             }
 
-            APP_UPDATE -> fragment.showDialogFragment<AppUpdateDialog>()
-            BOOKSOURCE_UPDATE -> fragment.showDialogFragment<BookSourceUpdateDialog>()
+            APP_UPDATE -> fragment.showDialogFragment<UpdateDialog>()
             else -> return false
         }
         return true

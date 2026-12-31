@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
  * - 外网 [AppUpdate.CHANNEL_GITHUB]：自己仓库的 release 资产
  *
  * 清单固定名 [MANIFEST_NAME]，包固定名 [PACKAGE_NAME]。
- * 注意这里不打包进 apk：包可用 publish-booksource.ps1 -SyncAssets 在下次出包时写回 assets。
+ * 注意这里不打包进 apk：包可用 tools/update/update.ps1 booksource -SyncAssets 在下次出包时写回 assets。
  */
 object BookSourceUpdate {
 

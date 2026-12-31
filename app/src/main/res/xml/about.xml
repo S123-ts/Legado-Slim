@@ -15,11 +15,6 @@
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference
-            android:key="booksource_update"
-            android:title="@string/booksource_update"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
             android:key="update_log"
             android:title="@string/update_log"
             app:iconSpaceReserved="false" />
