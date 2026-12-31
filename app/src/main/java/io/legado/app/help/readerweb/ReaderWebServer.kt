@@ -308,6 +308,13 @@ class ReaderWebServer(
                 jsonResponse(200, ReaderWebRepository.deleteReplaceRule(deleteRequest))
             }
 
+            request.method == "POST" && path == "/api/replace-rules/mode" -> {
+                val body = request.body.toString(StandardCharsets.UTF_8)
+                val modeRequest = GSON.fromJsonObject<ReaderWebBookReplaceModeRequest>(body)
+                    .getOrElse { throw ReaderWebException(400, "invalid json") }
+                jsonResponse(200, ReaderWebRepository.setBookReplaceMode(modeRequest))
+            }
+
             // 当前书全文搜索（只搜已缓存章节，与手机端搜索一致）
             request.method == "GET" && path == "/api/search" -> {
                 val bookUrl = request.query["bookUrl"].orEmpty()

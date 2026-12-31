@@ -219,8 +219,52 @@ data class ReaderWebReplaceRuleItem(
     val scopeSource: Boolean = false,
 )
 
+/** 当前书替换净化模式（Web 端与手机端共用） */
+data class ReaderWebBookReplaceState(
+    val useReplaceRule: Boolean = true,
+    val manualReplaceRuleEnabled: Boolean = false,
+    val selectedRuleIds: List<Long> = emptyList(),
+)
+
+/** 设置当前书替换净化模式请求 */
+data class ReaderWebBookReplaceModeRequest(
+    val useReplaceRule: Boolean? = null,
+    val manualReplaceRuleEnabled: Boolean? = null,
+    val selectedRuleIds: List<Long>? = null,
+)
+
+/** 当前书替换净化模式的最终落库值（由 [resolveBookReplaceMode] 算出） */
+data class ReaderWebBookReplaceModeState(
+    val useReplaceRule: Boolean,
+    val manualReplaceRuleEnabled: Boolean,
+    val selectedRuleIds: List<Long>,
+)
+
+/**
+ * 计算 /api/replace-rules/mode 的最终状态，口径与 App 内 ReplacePurifyDialog 一致：
+ * - 总开关以请求为准：显式传 false 时不得被手动模式回写成 true；
+ * - 请求未传总开关且手动模式生效（选中列表非空）时自动开启总开关，避免手动规则静默无效；
+ * - 选中规则为空时手动模式不生效。
+ */
+internal fun resolveBookReplaceMode(
+    currentUseReplaceRule: Boolean,
+    currentManualReplaceRuleEnabled: Boolean,
+    currentSelectedRuleIds: List<Long>,
+    request: ReaderWebBookReplaceModeRequest,
+): ReaderWebBookReplaceModeState {
+    val selected = request.selectedRuleIds?.distinct() ?: currentSelectedRuleIds
+    val manual = request.manualReplaceRuleEnabled ?: currentManualReplaceRuleEnabled
+    val manualEnabled = manual && selected.isNotEmpty()
+    val use = request.useReplaceRule
+        ?: if (manualEnabled) true else currentUseReplaceRule
+    return ReaderWebBookReplaceModeState(use, manualEnabled, selected)
+}
+
 /** GET /api/replace-rules 与保存/删除后的统一响应 */
-data class ReaderWebReplaceRulesResponse(val rules: List<ReaderWebReplaceRuleItem>)
+data class ReaderWebReplaceRulesResponse(
+    val rules: List<ReaderWebReplaceRuleItem>,
+    val bookReplace: ReaderWebBookReplaceState? = null,
+)
 
 /** 新增/修改替换规则请求：id 为空或 <=0 表示新建，未传字段沿用原值或默认值 */
 data class ReaderWebReplaceRuleRequest(
@@ -934,7 +978,37 @@ object ReaderWebRepository {
     // ---------- 替换规则（Web 端与扩展共用，落库到手机端 replace_rules） ----------
 
     fun replaceRulesResponse(): ReaderWebReplaceRulesResponse =
-        ReaderWebReplaceRulesResponse(appDb.replaceRuleDao.all.map(::toWebReplaceRule))
+        ReaderWebReplaceRulesResponse(
+            rules = appDb.replaceRuleDao.all.map(::toWebReplaceRule),
+            bookReplace = currentBookReplaceState(),
+        )
+
+    private fun currentBookReplaceState(): ReaderWebBookReplaceState? =
+        ReadBook.book?.let { book ->
+            ReaderWebBookReplaceState(
+                useReplaceRule = book.getUseReplaceRule(),
+                manualReplaceRuleEnabled = book.config.manualReplaceRuleEnabled,
+                selectedRuleIds = book.config.manualReplaceRuleIds,
+            )
+        }
+
+    suspend fun setBookReplaceMode(
+        request: ReaderWebBookReplaceModeRequest,
+    ): ReaderWebReplaceRulesResponse {
+        val book = ReadBook.book ?: throw ReaderWebException(404, "当前未打开书籍")
+        val mode = resolveBookReplaceMode(
+            currentUseReplaceRule = book.getUseReplaceRule(),
+            currentManualReplaceRuleEnabled = book.config.manualReplaceRuleEnabled,
+            currentSelectedRuleIds = book.config.manualReplaceRuleIds,
+            request = request,
+        )
+        book.setUseReplaceRule(mode.useReplaceRule)
+        book.config.manualReplaceRuleEnabled = mode.manualReplaceRuleEnabled
+        book.config.manualReplaceRuleIds = mode.selectedRuleIds
+        ReadBook.saveRead()
+        refreshAfterReplaceRuleChange()
+        return replaceRulesResponse()
+    }
 
     /**
      * 新增或修改替换规则：
@@ -1011,7 +1085,14 @@ object ReaderWebRepository {
                 scopeContent = true,
                 order = appDb.replaceRuleDao.maxOrder + 1,
             )
-            appDb.replaceRuleDao.insert(rule).firstOrNull()?.let { rowId -> rule.id = rowId }
+            appDb.replaceRuleDao.insert(rule).firstOrNull()?.let { rowId ->
+                rule.id = rowId
+                // 手动替换模式下新建的规则自动纳入当前书勾选列表，避免加了规则却不生效
+                ReadBook.book?.takeIf { it.config.manualReplaceRuleEnabled }?.let { book ->
+                    book.config.manualReplaceRuleIds = book.config.manualReplaceRuleIds + rowId
+                    ReadBook.saveRead()
+                }
+            }
         }
         refreshAfterReplaceRuleChange()
         return replaceRulesResponse()

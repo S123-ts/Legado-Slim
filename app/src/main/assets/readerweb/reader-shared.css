@@ -530,6 +530,8 @@ button {
   font-weight: 600;
 }
 .replace-toolbar button:hover { background: var(--sidebar-active); }
+.replace-mode-check { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 8px; font-size: 14px; }
+#replaceModeCount { display: block; padding: 6px 0; font-size: 13px; color: var(--muted); }
 #replaceList { flex: 1; overflow-y: auto; padding: var(--space-3) var(--space-4) 24px; }
 .rule-item {
   display: flex;

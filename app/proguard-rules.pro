@@ -160,6 +160,8 @@ cn.hutool.core.util.**{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebReplaceRulesResponse{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebReplaceRuleRequest{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebReplaceRuleIdRequest{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebBookReplaceState{*;}
+-keep class io.legado.app.help.readerweb.ReaderWebBookReplaceModeRequest{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebSearchMatch{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebSearchResponse{*;}
 -keep class io.legado.app.help.readerweb.ReaderWebReplacePreviewRequest{*;}

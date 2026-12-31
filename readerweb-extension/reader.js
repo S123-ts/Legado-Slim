@@ -1364,6 +1364,24 @@
     closeSettings(true);
     closeSearch(true);
     hideSelBar();
+    var modeBar = $('replaceModeBar');
+    if (modeBar && !modeBar.dataset.bound) {
+      modeBar.dataset.bound = '1';
+      $('chkReplaceEnable').addEventListener('change', function () {
+        saveReplaceMode({ useReplaceRule: this.checked });
+      });
+      $('btnReplaceMode').addEventListener('click', function () {
+        var br = state.bookReplace || {};
+        var manual = !br.manualReplaceRuleEnabled;
+        var ids = manual
+          ? ((br.selectedRuleIds && br.selectedRuleIds.length)
+            ? br.selectedRuleIds
+            : (state.replaceRules || []).filter(function (r) { return r.isEnabled; })
+              .map(function (r) { return r.id; }))
+          : [];
+        saveReplaceMode({ manualReplaceRuleEnabled: manual, selectedRuleIds: ids });
+      });
+    }
     renderReplaceRules();
     var panel = $('replacePanel');
     panel.hidden = false;
@@ -1382,9 +1400,47 @@
     try {
       var data = await api('/api/replace-rules');
       state.replaceRules = (data && data.rules) || [];
+      state.bookReplace = (data && data.bookReplace) || null;
       renderReplaceRules();
     } catch (e) {
       if (!e.unauthorized) toast(e.message || '加载替换规则失败');
+    }
+  }
+
+  function renderReplaceMode() {
+    var bar = $('replaceModeBar');
+    if (!bar) return;
+    var br = state.bookReplace || {};
+    var enabled = br.useReplaceRule !== false;
+    var manual = !!br.manualReplaceRuleEnabled;
+    var rules = state.replaceRules || [];
+    var chk = $('chkReplaceEnable');
+    var btn = $('btnReplaceMode');
+    chk.checked = enabled;
+    btn.disabled = !enabled;
+    btn.textContent = manual ? '仅选中的规则' : '全部启用规则';
+    var active = !enabled ? 0 : (manual
+      ? rules.filter(function (r) {
+          return r.isEnabled && (br.selectedRuleIds || []).indexOf(r.id) >= 0;
+        }).length
+      : rules.filter(function (r) { return r.isEnabled; }).length);
+    $('replaceModeCount').textContent = active + ' 条';
+  }
+
+  async function saveReplaceMode(overrides) {
+    try {
+      var data = await api('/api/replace-rules/mode', {
+        method: 'POST',
+        body: JSON.stringify(overrides || {})
+      });
+      state.replaceRules = (data && data.rules) || [];
+      state.bookReplace = (data && data.bookReplace) || null;
+      renderReplaceMode();
+      renderReplaceRules();
+      applyReplaceRulesChanged();
+    } catch (e) {
+      if (!e.unauthorized) toast(e.message || '操作失败');
+      renderReplaceMode();
     }
   }
 
@@ -1398,6 +1454,7 @@
   function renderReplaceRules() {
     var list = $('replaceList');
     if (!list) return;
+    renderReplaceMode();
     var rules = state.replaceRules || [];
     if (!rules.length) {
       var empty = document.createElement('div');
@@ -1478,6 +1535,7 @@
         body: JSON.stringify(replaceRulePayload(rule, { isEnabled: !rule.isEnabled }))
       });
       state.replaceRules = (data && data.rules) || [];
+      state.bookReplace = (data && data.bookReplace) || null;
       renderReplaceRules();
       applyReplaceRulesChanged();
       toast(rule.isEnabled ? '已停用' : '已启用');
@@ -1509,6 +1567,7 @@
         body: JSON.stringify({ id: rule.id })
       });
       state.replaceRules = (data && data.rules) || [];
+      state.bookReplace = (data && data.bookReplace) || null;
       renderReplaceRules();
       applyReplaceRulesChanged();
       toast('已删除');
@@ -1609,6 +1668,7 @@
       });
       ruleDialogBusy = false;
       state.replaceRules = (data && data.rules) || [];
+      state.bookReplace = (data && data.bookReplace) || null;
       var wasEdit = !!ruleDialogRule;
       closeRuleDialog();
       renderReplaceRules();
